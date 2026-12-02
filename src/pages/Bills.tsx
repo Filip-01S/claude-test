@@ -3,6 +3,10 @@ import { Empty, Icon, Sheet, errorText, useToast } from '../components/ui';
 import { saveFile } from '../lib/csv';
 import { billsToICS } from '../lib/ics';
 import { useData } from '../lib/data';
+import { useMeta } from '../lib/meta';
+import { normaliseAutoBills } from '../lib/autoLog';
+import { merchantKey } from '../lib/bankImport';
+import { useAnalysis } from './Savings';
 import {
   FREQUENCY_LABEL,
   daysUntil,
@@ -29,6 +33,8 @@ const badgeMonth = new Intl.DateTimeFormat('en-GB', { month: 'short' });
 
 export function BillRow({ bill, compact, onEdit }: { bill: Bill; compact?: boolean; onEdit?: (b: Bill) => void }) {
   const { update, remove, insert, categories, categoryById } = useData();
+  const [autoBills] = useMeta('auto_bills', normaliseAutoBills);
+  const isAuto = autoBills.includes(bill.id);
   const toast = useToast();
   const days = daysUntil(bill.next_due);
   const status = days < 0 ? 'overdue' : days <= DUE_SOON_DAYS ? 'soon' : '';
@@ -64,6 +70,7 @@ export function BillRow({ bill, compact, onEdit }: { bill: Bill; compact?: boole
         <span className="row-title">{bill.name}</span>
         <span className="row-sub">
           {ukDate(bill.next_due)} · {FREQUENCY_LABEL[bill.frequency]}
+          {isAuto ? ' · logs itself' : ''}
           {!compact && catName ? ` · ${catName}` : ''}
         </span>
       </button>
@@ -116,14 +123,16 @@ export function Bills() {
           <Empty icon="🧾">No bills yet. Add rent, your phone contract, insurance instalments or subscriptions.</Empty>
         </section>
       )}
+      <SpottedRepeats />
+
       {bills.length > 0 && (
         <>
           <button type="button" className="btn ghost wide" onClick={() => void saveFile('quid-bills.ics', billsToICS(bills), 'text/calendar')}>
             Add bills to Calendar
           </button>
           <p className="muted small center">
-            Tap ✓ when you've paid a bill – it logs the spending and moves the due date on. Calendar events repeat and remind you the
-            day before; re-add them if you change a bill.
+            Tap ✓ when you've paid a bill – it logs the spending and moves the due date on. Or tick “Log it automatically” on a bill
+            for direct debits. Calendar events repeat and remind you the day before; re-add them if you change a bill.
           </p>
         </>
       )}
@@ -133,9 +142,62 @@ export function Bills() {
   );
 }
 
+/** Regular payments found in your spending that aren't bills yet – usually subscriptions. */
+function SpottedRepeats() {
+  const { bills, expenses, insert } = useData();
+  const analysis = useAnalysis();
+  const toast = useToast();
+  const [busy, setBusy] = useState<string | null>(null);
+  const known = new Set(bills.map((b) => merchantKey(b.name)).filter(Boolean));
+  const spotted = analysis.recurring.filter((r) => !known.has(r.key)).slice(0, 8);
+  if (!spotted.length) return null;
+
+  async function add(r: (typeof spotted)[number]) {
+    setBusy(r.key);
+    // Next due: a month after the latest payment to this merchant.
+    const last = expenses.filter((e) => e.note && merchantKey(e.note) === r.key).reduce((m, e) => (e.date > m ? e.date : m), '');
+    const next = last ? nextDueDate(last, 'monthly') : today();
+    try {
+      await insert('bills', { name: r.name.slice(0, 80), amount: Math.round(r.monthly * 100) / 100, frequency: 'monthly', next_due: next < today() ? nextDueDate(next, 'monthly') : next, category_id: r.categoryId, note: null });
+      toast({ text: `${r.name} added to bills` });
+    } catch (e) {
+      toast({ text: errorText(e), error: true });
+    }
+    setBusy(null);
+  }
+
+  const total = spotted.reduce((s, r) => s + r.monthly, 0);
+  return (
+    <section className="card">
+      <h3>Spotted regular payments</h3>
+      <p className="muted small" style={{ marginTop: -4 }}>
+        These look like subscriptions or memberships – about {money(total)} a month ({money(total * 12)} a year). Add them as bills to track
+        them, or cancel any you don't use.
+      </p>
+      <ul className="list">
+        {spotted.map((r) => (
+          <li key={r.key} className="row">
+            <span className="row-main">
+              <span className="row-title">{r.name}</span>
+              <span className="row-sub">
+                {money(r.monthly)}/month · seen in {r.months} months
+              </span>
+            </span>
+            <button type="button" className="btn soft small" disabled={busy === r.key} onClick={() => void add(r)}>
+              Add as bill
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function BillSheet({ bill, onClose }: { bill: Bill | null; onClose: () => void }) {
   const { insert, update, remove, categories } = useData();
   const toast = useToast();
+  const [autoBills, setAutoBills] = useMeta('auto_bills', normaliseAutoBills);
+  const [auto, setAuto] = useState(bill ? autoBills.includes(bill.id) : false);
   const [name, setName] = useState(bill?.name ?? '');
   const [amount, setAmount] = useState(bill ? bill.amount.toFixed(2) : '');
   const [frequency, setFrequency] = useState<Frequency>(bill?.frequency ?? 'monthly');
@@ -151,8 +213,10 @@ function BillSheet({ bill, onClose }: { bill: Bill | null; onClose: () => void }
     setBusy(true);
     const row = { name: name.trim(), amount: value, frequency, next_due: nextDue, category_id: categoryId || null, note: note.trim() || null };
     try {
-      if (bill) await update('bills', bill.id, row);
-      else await insert('bills', row);
+      const saved = bill ? await update('bills', bill.id, row) : await insert('bills', row);
+      const has = autoBills.includes(saved.id);
+      if (auto !== has) await setAutoBills(auto ? [...autoBills, saved.id] : autoBills.filter((x) => x !== saved.id));
+      if (auto && saved.next_due <= today()) toast({ text: 'Saved – it will be logged next time Quid opens' });
       onClose();
     } catch (err) {
       toast({ text: errorText(err), error: true });
@@ -214,6 +278,10 @@ function BillSheet({ bill, onClose }: { bill: Bill | null; onClose: () => void }
         <label>
           Note
           <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Optional" maxLength={500} />
+        </label>
+        <label className="check-row">
+          <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
+          <span>Log it as spending automatically on the due date (for direct debits and standing orders)</span>
         </label>
         <div className="actions">
           {bill && (

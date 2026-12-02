@@ -1,6 +1,7 @@
 # dependencies & build
 node_modules/
 dist/
+dist-test/
 dev-dist/
 
 # env files (never commit keys)

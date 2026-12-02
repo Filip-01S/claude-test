@@ -39,6 +39,22 @@ function reminderCalendars(): Plugin {
   };
 }
 
+/** Only when the optional CAPTCHA is configured: let the Cloudflare Turnstile widget load. */
+function captchaCsp(): Plugin {
+  let on = false;
+  return {
+    name: 'captcha-csp',
+    configResolved(c) {
+      on = !!c.env.VITE_TURNSTILE_SITE_KEY;
+    },
+    transformIndexHtml(html) {
+      if (!on) return html;
+      const cf = 'https://challenges.cloudflare.com';
+      return html.replace("script-src 'self'", `script-src 'self' ${cf}`).replace("object-src 'none'", `frame-src ${cf}; object-src 'none'`);
+    },
+  };
+}
+
 // GitHub Pages serves the app from /<repo-name>/
 const base = process.env.VITE_BASE ?? '/claude-test/';
 
@@ -47,6 +63,7 @@ export default defineConfig({
   plugins: [
     react(),
     reminderCalendars(),
+    captchaCsp(),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],

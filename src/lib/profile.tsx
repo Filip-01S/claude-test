@@ -12,6 +12,10 @@ export interface Profile {
   requested_via_app: boolean;
   created_at: string;
   approved_at: string | null;
+  /** Added by migration 004 – undefined before it's run. */
+  terms_version?: string | null;
+  terms_accepted_at?: string | null;
+  age_confirmed?: boolean;
 }
 
 interface Ctx {

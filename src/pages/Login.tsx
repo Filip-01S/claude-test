@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { markUnlocked } from '../lib/lock';
+import { TERMS_VERSION } from '../lib/legal';
+import { Captcha, TURNSTILE_SITE_KEY, type CaptchaHandle } from '../components/Captcha';
 
 type Mode = 'password' | 'link' | 'request';
 
-export function Login({ onPrivacy }: { onPrivacy: () => void }) {
+export function Login({ onPrivacy, onTerms }: { onPrivacy: () => void; onTerms: () => void }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
@@ -14,14 +16,23 @@ export function Login({ onPrivacy }: { onPrivacy: () => void }) {
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [password2, setPassword2] = useState('');
+  const [agreed, setAgreed] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const captcha = useRef<CaptchaHandle>(null);
+  const needsCaptcha = !!TURNSTILE_SITE_KEY && !(mode === 'link' && sentTo);
 
   async function requestAccess() {
     if (password.length < 10) return setMsg({ text: 'Use at least 10 characters for your password.', error: true });
     if (password !== password2) return setMsg({ text: "The passwords don't match.", error: true });
+    if (!agreed) return setMsg({ text: 'Please confirm you are 18 or over and agree to the terms.', error: true });
     const { data, error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
-      options: { data: { signup: 'app', name: name.trim().slice(0, 80) }, emailRedirectTo: window.location.origin + import.meta.env.BASE_URL },
+      options: {
+        data: { signup: 'app', name: name.trim().slice(0, 80), terms_version: TERMS_VERSION },
+        emailRedirectTo: window.location.origin + import.meta.env.BASE_URL,
+        captchaToken: captchaToken ?? undefined,
+      },
     });
     if (error)
       setMsg({
@@ -37,7 +48,7 @@ export function Login({ onPrivacy }: { onPrivacy: () => void }) {
     const { error } = await supabase.auth.signInWithOtp({
       email: addr,
       // Never create new accounts from the app.
-      options: { shouldCreateUser: false, emailRedirectTo: window.location.origin + import.meta.env.BASE_URL },
+      options: { shouldCreateUser: false, emailRedirectTo: window.location.origin + import.meta.env.BASE_URL, captchaToken: captchaToken ?? undefined },
     });
     if (error) {
       const rateLimited = error.status === 429 || /rate|seconds/i.test(error.message);
@@ -59,12 +70,13 @@ export function Login({ onPrivacy }: { onPrivacy: () => void }) {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (needsCaptcha && !captchaToken) return setMsg({ text: 'Please complete the security check first.', error: true });
     setBusy(true);
     setMsg(null);
     if (mode === 'request') {
       await requestAccess();
     } else if (mode === 'password') {
-      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password, options: { captchaToken: captchaToken ?? undefined } });
       if (error) setMsg({ text: 'Incorrect email or password.', error: true });
       else markUnlocked(); // you've just proved it's you
     } else if (sentTo) {
@@ -72,6 +84,7 @@ export function Login({ onPrivacy }: { onPrivacy: () => void }) {
     } else {
       await sendLink();
     }
+    if (needsCaptcha) captcha.current?.reset();
     setBusy(false);
   }
 
@@ -87,10 +100,19 @@ export function Login({ onPrivacy }: { onPrivacy: () => void }) {
 
   return (
     <div className="login">
-      <div className="login-card">
+      <section className="login-intro" aria-label="About Quid">
         <img src={`${import.meta.env.BASE_URL}pwa-192.png`} alt="" width={64} height={64} className="login-logo" />
         <h1>Quid</h1>
-        <p className="muted">{mode === 'request' ? 'Ask for an account. The owner approves every one.' : 'Private – sign in to continue.'}</p>
+        <p className="login-tagline">Budgeting that never sees your bank login.</p>
+        <ul className="login-points">
+          <li><strong>Months that follow your payday</strong>, not the calendar.</li>
+          <li><strong>Quick to log</strong> – or import a bank statement, read on your phone and never uploaded.</li>
+          <li><strong>Private by design</strong> – no ads, no tracking, delete everything whenever you like.</li>
+        </ul>
+      </section>
+      <div className="login-card">
+        <h2 className="login-heading">{mode === 'request' ? 'Request an account' : 'Sign in'}</h2>
+        <p className="muted">{mode === 'request' ? 'Accounts are approved by hand while Quid is in beta.' : 'Welcome back.'}</p>
         <form onSubmit={submit}>
           {mode === 'request' && (
             <input autoComplete="name" placeholder="Your name" aria-label="Your name" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
@@ -119,6 +141,17 @@ export function Login({ onPrivacy }: { onPrivacy: () => void }) {
           {mode === 'request' && (
             <input type="password" autoComplete="new-password" placeholder="Password again" aria-label="Confirm password" required value={password2} onChange={(e) => setPassword2(e.target.value)} />
           )}
+          {mode === 'request' && (
+            <label className="check-row">
+              <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} required />
+              <span>
+                I'm 18 or over and agree to the{' '}
+                <button type="button" className="link-btn" onClick={onTerms}>terms</button>. How my data is used is in the{' '}
+                <button type="button" className="link-btn" onClick={onPrivacy}>privacy notice</button>.
+              </span>
+            </label>
+          )}
+          {needsCaptcha && <Captcha ref={captcha} onToken={setCaptchaToken} />}
           {mode === 'link' && sentTo && (
             <input
               inputMode="numeric"
@@ -155,10 +188,14 @@ export function Login({ onPrivacy }: { onPrivacy: () => void }) {
           </button>
         </div>
         <p className="login-foot">
-          Private app – accounts by approval ·{' '}
           <button type="button" className="link-btn" onClick={onPrivacy}>
-            Privacy &amp; cookies
-          </button>
+            Privacy
+          </button>{' '}
+          ·{' '}
+          <button type="button" className="link-btn" onClick={onTerms}>
+            Terms
+          </button>{' '}
+          · No cookies or tracking
         </p>
       </div>
     </div>

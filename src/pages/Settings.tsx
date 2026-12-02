@@ -8,15 +8,21 @@ import { useData } from '../lib/data';
 import { useMonths } from '../lib/months';
 import { today, ukDate } from '../lib/format';
 import { supabase } from '../lib/supabase';
+import { TwoFactorSettings, useMfa } from '../components/TwoFactor';
+import { ContactCard } from '../components/Contact';
+import { useProfile } from '../lib/profile';
 
 export type Theme = 'system' | 'light' | 'dark';
 
-export function Settings({ email, theme, setTheme, onPrivacy }: { email: string; theme: Theme; setTheme: (t: Theme) => void; onPrivacy: () => void }) {
+export function Settings({ email, theme, setTheme, onPrivacy, onTerms }: { email: string; theme: Theme; setTheme: (t: Theme) => void; onPrivacy: () => void; onTerms: () => void }) {
   const data = useData();
   const months = useMonths();
   const toast = useToast();
   const [confirmClear, setConfirmClear] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const mfa = useMfa();
+  const { legacy } = useProfile();
 
   async function exportAll() {
     await saveFile(`quid-${today()}.csv`, exportAllCSV({ ...data, incomeMonth: months.incomeMonth, expenseMonth: months.expenseMonth }));
@@ -74,7 +80,7 @@ export function Settings({ email, theme, setTheme, onPrivacy }: { email: string;
           <section className="card">
             <h3>Import from your bank</h3>
             <p className="muted small" style={{ marginTop: -4 }}>
-              Bring in transactions from a Lloyds PDF statement (or a CSV export). You review everything before it's added, and
+              Bring in transactions from a Lloyds or Halifax PDF statement, or a CSV from Monzo, Starling, Revolut and most other UK banks. You review everything before it's added, and
               anything already in the app is skipped.
             </p>
             <button type="button" className="btn soft wide" onClick={() => setImporting(true)}>
@@ -102,6 +108,10 @@ export function Settings({ email, theme, setTheme, onPrivacy }: { email: string;
 
           <LockSettings email={email} />
 
+          <TwoFactorSettings mfa={mfa} />
+
+          <ContactCard />
+
           <section className="card">
             <h3>Account</h3>
             <p className="muted small" style={{ marginTop: -4 }}>Signed in as {email}</p>
@@ -119,17 +129,39 @@ export function Settings({ email, theme, setTheme, onPrivacy }: { email: string;
             <button type="button" className="btn danger wide" onClick={() => setConfirmClear(true)}>
               <Icon name="trash" size={18} /> Delete all my data
             </button>
+            {!legacy && (
+              <>
+                <h3 style={{ marginTop: 18 }}>Delete my account</h3>
+                <p className="muted small" style={{ marginTop: -4 }}>
+                  Closes your account for good: your sign-in, everything you've entered, your settings and your messages.
+                </p>
+                <button type="button" className="btn danger wide" onClick={() => setDeleting(true)}>
+                  <Icon name="trash" size={18} /> Delete my account
+                </button>
+              </>
+            )}
           </section>
         </div>
       </div>
       <p className="muted small center">
         Quid · no cookies or tracking ·{' '}
         <button type="button" className="link-btn small" onClick={onPrivacy}>
-          Privacy &amp; cookies
+          Privacy
+        </button>{' '}
+        ·{' '}
+        <button type="button" className="link-btn small" onClick={onTerms}>
+          Terms
         </button>
       </p>
 
       {importing && <ImportSheet onClose={() => setImporting(false)} />}
+      {deleting && (
+        <DeleteAccountSheet
+          email={email}
+          onExport={() => void exportAll().catch((e) => toast({ text: errorText(e), error: true }))}
+          onClose={() => setDeleting(false)}
+        />
+      )}
       {confirmClear && (
         <ClearAllSheet
           counts={counts}
@@ -138,6 +170,75 @@ export function Settings({ email, theme, setTheme, onPrivacy }: { email: string;
         />
       )}
     </div>
+  );
+}
+
+function DeleteAccountSheet({ email, onExport, onClose }: { email: string; onExport: () => void; onClose: () => void }) {
+  const [typed, setTyped] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const armed = typed.trim().toLowerCase() === email.toLowerCase();
+
+  async function run(e: React.FormEvent) {
+    e.preventDefault();
+    if (!armed) return;
+    setBusy(true);
+    setErr(null);
+    const { error } = await supabase.rpc('delete_my_account', { confirm_email: typed.trim() });
+    if (error) {
+      setErr(errorText(error));
+      setBusy(false);
+      return;
+    }
+    // The account no longer exists – clear this device too.
+    for (const k of ['pending-entries', 'lock-credential', 'backup-month', 'savings-view', 'reminder-time']) {
+      try {
+        localStorage.removeItem(k);
+      } catch {
+        /* ignore */
+      }
+    }
+    await supabase.auth.signOut({ scope: 'local' });
+  }
+
+  return (
+    <Sheet title="Delete your account?" onClose={busy ? () => {} : onClose}>
+      <form className="form" onSubmit={run}>
+        <div className="warn-box">
+          <Icon name="alert" size={20} />
+          <div>
+            This permanently deletes your sign-in and <strong>everything</strong> in Quid – entries, bills, goals, settings and
+            messages. It can't be undone, and you'd need to request a new account to come back.
+          </div>
+        </div>
+        <button type="button" className="btn ghost wide" onClick={onExport} disabled={busy}>
+          <Icon name="download" size={18} /> Export a copy first
+        </button>
+        <label>
+          Type your email address to confirm
+          <input
+            type="email"
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+            placeholder={email}
+            autoComplete="off"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            aria-label="Type your email address to confirm"
+          />
+        </label>
+        {err && <p className="error-text small">{err}</p>}
+        <div className="actions">
+          <button type="button" className="btn ghost" onClick={onClose} disabled={busy}>
+            Cancel
+          </button>
+          <button type="submit" className="btn danger solid" disabled={!armed || busy}>
+            {busy ? 'Deleting…' : 'Delete for good'}
+          </button>
+        </div>
+      </form>
+    </Sheet>
   );
 }
 

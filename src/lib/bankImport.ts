@@ -1,5 +1,6 @@
 /**
- * Bank statement CSV import (Lloyds first, plus common generic layouts).
+ * Bank statement CSV import: Lloyds/Halifax, Monzo, Starling, Revolut, Barclays,
+ * Nationwide, HSBC (no header row) and most other UK layouts.
  *
  * Lloyds online banking "Download transactions" (CSV) columns:
  *   Transaction Date, Transaction Type, Sort Code, Account Number,
@@ -101,18 +102,45 @@ export function cleanDescription(raw: string): string {
 
 const norm = (h: string) => h.toLowerCase().replace(/[^a-z]/g, '');
 
+/** Which bank a CSV came from, judging by its column names (only used as a label). */
+function detectBank(h: string[]): string {
+  if (h.includes('transactiondescription') && h.includes('debitamount') && h.includes('sortcode')) return 'Lloyds / Halifax';
+  if (h.includes('emoji') && h.includes('transactionid')) return 'Monzo';
+  if (h.includes('counterparty') && h.includes('spendingcategory')) return 'Starling';
+  if (h.includes('starteddate') && h.includes('completeddate')) return 'Revolut';
+  if (h.includes('subcategory') && h.includes('memo')) return 'Barclays';
+  if (h.includes('paidout') && h.includes('paidin') && h.includes('transactiontype')) return 'Nationwide';
+  return 'Bank CSV';
+}
+
+/** HSBC and some others export just "date, description, amount" with no header row. */
+function headerless(rows: string[][]): string[][] | null {
+  const looks = rows.filter((r) => r.length >= 3 && parseUKDate(r[0] ?? '') && Number.isFinite(parseAmount(r[r.length - 1] ?? '')));
+  if (looks.length < Math.max(1, rows.length * 0.8)) return null;
+  return [['Date', 'Description', 'Amount'], ...rows.map((r) => [r[0], r.slice(1, -1).join(', '), r[r.length - 1]])];
+}
+
 export function parseBankCSV(text: string): ParseResult {
-  const rows = parseCSV(text);
-  if (rows.length < 2) throw new Error('That file has no transactions in it.');
+  let rows = parseCSV(text);
+  if (rows.length < 1) throw new Error('That file has no transactions in it.');
 
   // Find the header row (some banks put account info above it).
-  const hIdx = rows.findIndex((r) => r.some((c) => /date/i.test(c)) && r.some((c) => /desc|details|narrative|payee|reference|memo|name/i.test(c)));
+  const findHeader = (rs: string[][]) => rs.findIndex((r) => r.some((c) => /date/i.test(c)) && r.some((c) => /desc|details|narrative|payee|reference|memo|name|counter ?party/i.test(c)));
+  let hIdx = findHeader(rows);
+  if (hIdx < 0) {
+    const h = headerless(rows);
+    if (h) {
+      rows = h;
+      hIdx = 0;
+    }
+  }
   if (hIdx < 0) throw new Error("Couldn't find a header row with Date and Description columns. Is this a bank statement CSV?");
   const header = rows[hIdx].map(norm);
   const col = (...names: string[]) => header.findIndex((h) => names.includes(h));
 
   const iDate = col('transactiondate', 'date', 'postingdate', 'bookingdate', 'completeddate');
-  const iDesc = col('transactiondescription', 'description', 'details', 'narrative', 'payee', 'name', 'memo', 'reference', 'merchant');
+  const iDesc = col('transactiondescription', 'description', 'details', 'narrative', 'payee', 'name', 'counterparty', 'memo', 'reference', 'merchant');
+  const iState = col('state', 'status');
   const iType = col('transactiontype', 'type');
   const iDebit = col('debitamount', 'debit', 'paidout', 'moneyout', 'out', 'withdrawals', 'spent');
   const iCredit = col('creditamount', 'credit', 'paidin', 'moneyin', 'in', 'deposits', 'received');
@@ -123,13 +151,18 @@ export function parseBankCSV(text: string): ParseResult {
   if (iDate < 0 || iDesc < 0 || (iAmount < 0 && iDebit < 0 && iCredit < 0)) {
     throw new Error('This CSV needs Date, Description and amount columns (Debit/Credit, Paid out/Paid in, or a signed Amount).');
   }
-  const isLloyds = header.includes('transactiondescription') && header.includes('debitamount') && header.includes('sortcode');
 
   const txns: BankTxn[] = [];
   let skipped = 0;
   const seen = new Map<string, number>();
   for (const r of rows.slice(hIdx + 1)) {
-    const date = parseUKDate(r[iDate] ?? '');
+    // Revolut and others list declined / reverted / pending payments – they never left the account.
+    if (iState >= 0 && /revert|declin|fail|cancel|pending/i.test(r[iState] ?? '')) {
+      skipped++;
+      continue;
+    }
+    // Drop any time of day ("2026-12-01 10:15:00", "01/12/2026 10:15").
+    const date = parseUKDate((r[iDate] ?? '').trim().replace(/[ T]\d{1,2}:\d{2}(:\d{2})?.*$/, ''));
     const raw = (r[iDesc] ?? '').trim();
     let amount = NaN;
     let direction: 'out' | 'in' = 'out';
@@ -175,7 +208,7 @@ export function parseBankCSV(text: string): ParseResult {
     const newestFirst = balances[0].date >= balances[balances.length - 1].date;
     closingBalance = (newestFirst ? balances[0] : balances[balances.length - 1]).balance;
   }
-  return { txns, format: isLloyds ? 'Lloyds' : 'Bank CSV', skipped, closingBalance };
+  return { txns, format: detectBank(header), skipped, closingBalance };
 }
 
 // ---------------------------------------------------------------- Categorising

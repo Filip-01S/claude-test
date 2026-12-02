@@ -9,6 +9,8 @@ import { MetaProvider } from './lib/meta';
 import { AppLock } from './components/AppLock';
 import { makeCategoriser, normaliseRules } from './lib/bankImport';
 import { useMeta } from './lib/meta';
+import { useAutoLog } from './lib/autoLog';
+import { Onboarding, useNeedsOnboarding } from './components/Onboarding';
 import { money, parseAmount, today } from './lib/format';
 import { useToast } from './components/ui';
 import { configError, supabase } from './lib/supabase';
@@ -17,6 +19,7 @@ import { Dashboard } from './pages/Dashboard';
 import { Savings } from './pages/Savings';
 import { Login } from './pages/Login';
 import { Privacy } from './pages/Privacy';
+import { Terms } from './pages/Terms';
 import { Admin, usePendingCount } from './pages/Admin';
 import { AccessGate } from './pages/AccessGate';
 import { ProfileProvider, useProfile } from './lib/profile';
@@ -75,27 +78,36 @@ export default function App() {
     }
   };
 
-  // Privacy page: an overlay reachable from anywhere (including the login screen) via #privacy.
-  const [privacy, setPrivacy] = useState(() => location.hash === '#privacy');
+  // Privacy notice and terms: overlays reachable from anywhere (including the login screen) via #privacy / #terms.
+  type LegalPage = 'privacy' | 'terms';
+  const hashPage = (): LegalPage | null => (location.hash === '#privacy' ? 'privacy' : location.hash === '#terms' ? 'terms' : null);
+  const [legalPage, setLegalPage] = useState<LegalPage | null>(hashPage);
   const [returnHash, setReturnHash] = useState('');
   useEffect(() => {
-    const onHash = () => location.hash === '#privacy' && setPrivacy(true);
+    const onHash = () => {
+      const p = hashPage();
+      if (p) setLegalPage(p);
+    };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
-  const openPrivacy = () => {
-    setReturnHash(location.hash === '#privacy' ? '' : location.hash);
-    setPrivacy(true);
-    history.pushState(null, '', '#privacy');
+  const openLegal = (p: LegalPage) => {
+    if (!legalPage) setReturnHash(hashPage() ? '' : location.hash);
+    setLegalPage(p);
+    history.pushState(null, '', `#${p}`);
+    window.scrollTo(0, 0);
   };
-  const closePrivacy = () => {
-    setPrivacy(false);
+  const openPrivacy = () => openLegal('privacy');
+  const openTerms = () => openLegal('terms');
+  const closeLegal = () => {
+    setLegalPage(null);
     history.replaceState(null, '', returnHash || location.pathname);
   };
   const legal = (low: boolean) => (
     <>
-      {privacy && <Privacy onBack={closePrivacy} />}
-      {!privacy && <StorageNotice onPrivacy={openPrivacy} low={low} />}
+      {legalPage === 'privacy' && <Privacy onBack={closeLegal} onTerms={openTerms} />}
+      {legalPage === 'terms' && <Terms onBack={closeLegal} onPrivacy={openPrivacy} />}
+      {!legalPage && <StorageNotice onPrivacy={openPrivacy} low={low} />}
     </>
   );
 
@@ -110,7 +122,7 @@ export default function App() {
   if (!session)
     return (
       <>
-        <Login onPrivacy={openPrivacy} />
+        <Login onPrivacy={openPrivacy} onTerms={openTerms} />
         {legal(true)}
       </>
     );
@@ -119,26 +131,26 @@ export default function App() {
     <ToastProvider>
       {/* key: wipe all in-memory data if the user changes */}
       <ProfileProvider key={`p-${session.user.id}`} userId={session.user.id}>
-      <AccessGate email={session.user.email ?? ''}>
+      <AccessGate email={session.user.email ?? ''} onTerms={openTerms} onPrivacy={openPrivacy}>
       <DataProvider key={session.user.id}>
         <MonthsProvider userMeta={session.user.user_metadata}>
           <TargetsProvider userMeta={session.user.user_metadata}>
             <MetaProvider userMeta={session.user.user_metadata}>
               <AppLock>
-                <Shell email={session.user.email ?? ''} theme={theme} setTheme={setTheme} onPrivacy={openPrivacy} />
+                <Shell email={session.user.email ?? ''} theme={theme} setTheme={setTheme} onPrivacy={openPrivacy} onTerms={openTerms} />
               </AppLock>
-              {legal(false)}
             </MetaProvider>
           </TargetsProvider>
         </MonthsProvider>
       </DataProvider>
       </AccessGate>
+      {legal(false)}
       </ProfileProvider>
     </ToastProvider>
   );
 }
 
-function Shell({ email, theme, setTheme, onPrivacy }: { email: string; theme: Theme; setTheme: (t: Theme) => void; onPrivacy: () => void }) {
+function Shell({ email, theme, setTheme, onPrivacy, onTerms }: { email: string; theme: Theme; setTheme: (t: Theme) => void; onPrivacy: () => void; onTerms: () => void }) {
   const { loading, error, reload, pendingCount } = useData();
   const { profile } = useProfile();
   const isAdmin = !!profile?.is_admin;
@@ -152,6 +164,13 @@ function Shell({ email, theme, setTheme, onPrivacy }: { email: string; theme: Th
   const { categories, income_sources, expenses, insert } = useData();
   const toast = useToast();
   const [rules] = useMeta('category_rules', normaliseRules);
+  useAutoLog();
+  // Decide once, when data first loads – adding bills during set-up mustn't close it.
+  const needsOnboarding = useNeedsOnboarding();
+  const [onboarding, setOnboarding] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!loading && !error && onboarding === null) setOnboarding(needsOnboarding);
+  }, [loading, error, needsOnboarding, onboarding]);
 
   // Deep links for Siri/Shortcuts: #add?amount=4.50&note=Coffee[&category=Groceries][&type=income][&save=1]
   useEffect(() => {
@@ -191,7 +210,7 @@ function Shell({ email, theme, setTheme, onPrivacy }: { email: string; theme: Th
   }, [loading, error]);
 
   useEffect(() => {
-    if (location.hash === '#privacy') return;
+    if (location.hash === '#privacy' || location.hash === '#terms') return;
     history.replaceState(null, '', tab === 'home' ? location.pathname : `#${tab}`);
     window.scrollTo(0, 0);
   }, [tab]);
@@ -291,13 +310,13 @@ function Shell({ email, theme, setTheme, onPrivacy }: { email: string; theme: Th
                       <span className="payday-icon" aria-hidden="true"><Icon name="lock" size={19} /></span>
                       <span className="row-main">
                         <span className="row-title">Admin</span>
-                        <span className="row-sub">{waiting ? `${waiting} account${waiting === 1 ? '' : 's'} waiting for approval` : 'Accounts and access'}</span>
+                        <span className="row-sub">{waiting ? `${waiting} waiting – accounts or messages` : 'Accounts, messages and access'}</span>
                       </span>
                       {waiting > 0 && <span className="nav-badge">{waiting}</span>}
                     </button>
                   </div>
                 )}
-                <Settings email={email} theme={theme} setTheme={setTheme} onPrivacy={onPrivacy} />
+                <Settings email={email} theme={theme} setTheme={setTheme} onPrivacy={onPrivacy} onTerms={onTerms} />
               </>
             )}
             {tab === 'admin' && isAdmin && <Admin />}
@@ -322,6 +341,7 @@ function Shell({ email, theme, setTheme, onPrivacy }: { email: string; theme: Th
       </nav>
 
       {entry && <EntrySheet target={entry} onClose={() => setEntry(null)} />}
+      {ready && onboarding && <Onboarding onDone={() => setOnboarding(false)} />}
     </div>
   );
 }

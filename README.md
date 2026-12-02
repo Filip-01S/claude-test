@@ -11,8 +11,13 @@
 - **Savings goals** – target, date, progress and how much to save per month.
 - **Months that roll over** – late-month pay can count towards the next month; leftover money can carry forward.
 - **Monthly analytics** – month-on-month comparisons, daily spending, category breakdown and an all-months table.
-- **Bank statement import** – Lloyds/Halifax PDF statements or CSV exports, read on the device, auto-categorised, with duplicate detection and a check against the statement's own totals.
-- **Payday countdown** – one or more paydays (e.g. the 15th and the 30th from different sources): days to the next one, how much you can spend per day, and one-tap logging of expected pay.
+- **Bank statement import** – Lloyds/Halifax PDF statements, or CSV exports from Monzo, Starling, Revolut, Barclays, Nationwide, HSBC and most UK banks – read on the device, auto-categorised, with duplicate detection and a check against the statement's own totals.
+- **Payday countdown** – one or more paydays (e.g. the 15th and the 30th from different sources): days to the next one and one-tap logging of expected pay.
+- **Safe to spend today** – what's left after bills still due before payday and the share of income you want to keep, spread over the days left.
+- **Automatic entries** – bills (direct debits) and paydays can log themselves on the day.
+- **Spotted subscriptions** – regular payments found in your spending, one tap to add as a bill.
+- **Category targets with carry-over** – unspent money rolls into next month (and overspending takes from it).
+- **First-run set-up** – payday, regular bills and how much to keep, in about a minute.
 - **Tax pot** – for limited-company income: set aside a % each UK tax year and track what's in the pot.
 - **Face ID lock** – optional passkey lock on each device.
 - **Log with Siri** – an iPhone Shortcut can add spending by voice via a `#add?amount=…&note=…` link.
@@ -23,7 +28,9 @@
 - **Split** a transaction across categories.
 - **Offline logging** – entries added without signal are kept on the device and synced automatically.
 - **Monthly backup** prompt and **bills in your calendar** (repeating events with a reminder the day before).
-- **CSV export** and **delete all data**.
+- **CSV export**, **delete all data** and **delete my account**.
+- **Contact & complaints** – messages to the owner with replies in the app; the admin inbox tracks the 30-day acknowledgement deadline.
+- **Two-factor sign-in** with an authenticator app (required for admins).
 - UK formats throughout (£, DD/MM/YYYY), light and dark mode.
 
 ## Privacy & security
@@ -33,6 +40,8 @@
 - The frontend only ever uses the Supabase project URL and **publishable** key, supplied at build time; no secret keys are used anywhere.
 - A Content-Security-Policy restricts the page to this site and its own Supabase project.
 - Bank statements are parsed in the browser; only the rows you choose are saved.
+- Versioned **terms of use** (`#terms`) agreed at sign-up (with 18+ confirmation) and again when they change; a full UK GDPR **privacy notice** (`#privacy`). [`004_public_launch.sql`](supabase/migrations/004_public_launch.sql) adds terms acceptance, self-service account deletion, messages/complaints and two-factor for admin actions.
+- Optional Cloudflare Turnstile **CAPTCHA** on sign-in and sign-up (set `VITE_TURNSTILE_SITE_KEY`).
 - No cookies, analytics or tracking. Only strictly necessary device storage is used (sign-in session and your settings), which is explained on the in-app **Privacy & cookies** page (`#privacy`). Savings suggestions are estimates, not financial advice.
 
 ## Tech
@@ -48,6 +57,20 @@ npm run dev
 ```
 
 `npm run build` type-checks and builds to `dist/`. Pushing to `main` deploys via `.github/workflows/deploy.yml`.
+
+### Tests
+
+Run on every pull request by `.github/workflows/test.yml`:
+
+```bash
+npm run test:unit   # bank CSV formats
+npm run test:e2e    # browser tests against a build with Supabase mocked
+npm run test:sql    # row-level security and every migration, on a throwaway Postgres (needs PGHOST etc.)
+```
+
+### Going public
+
+See [`docs/launch-checklist.md`](docs/launch-checklist.md) and the compliance records in [`docs/compliance/`](docs/compliance/).
 
 ## Install on iPhone
 

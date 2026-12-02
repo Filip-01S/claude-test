@@ -9,9 +9,11 @@ import { supabase } from './supabase';
 export interface Targets {
   budgets: Record<string, number>;
   keepPct: number;
+  /** Unspent (or overspent) target money from last month carries into this month. */
+  rollover: boolean;
 }
 
-const DEFAULT: Targets = { budgets: {}, keepPct: 20 };
+const DEFAULT: Targets = { budgets: {}, keepPct: 20, rollover: false };
 
 function read(meta: Record<string, unknown> | undefined): Targets {
   const t = (meta?.targets ?? {}) as Partial<Targets>;
@@ -19,7 +21,7 @@ function read(meta: Record<string, unknown> | undefined): Targets {
   if (t.budgets && typeof t.budgets === 'object')
     for (const [k, v] of Object.entries(t.budgets)) if (typeof v === 'number' && v > 0 && v < 1e7) budgets[k] = v;
   const keepPct = typeof t.keepPct === 'number' && t.keepPct >= 0 && t.keepPct <= 90 ? t.keepPct : DEFAULT.keepPct;
-  return { budgets, keepPct };
+  return { budgets, keepPct, rollover: typeof t.rollover === 'boolean' ? t.rollover : DEFAULT.rollover };
 }
 
 interface Ctx {

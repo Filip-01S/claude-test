@@ -16,7 +16,9 @@ import {
 } from '../lib/format';
 import { BillRow } from './Bills';
 import { useAnalysis } from './Savings';
-import { PaydayCard } from '../components/PaydayCard';
+import { PaydayCard, SafeToSpendCard } from '../components/PaydayCard';
+import { normalisePaydays } from '../lib/features';
+import { useMeta } from '../lib/meta';
 import { Streaks } from '../components/Streaks';
 import { NetWorthCard } from '../components/NetWorth';
 import { BackupNudge } from '../components/BackupNudge';
@@ -35,6 +37,7 @@ export function Dashboard({
   onOpenSettings: () => void;
 }) {
   const savings = useAnalysis();
+  const [paydays] = useMeta('payday', normalisePaydays);
   const { expenses, bills, categories, categoryById, categoryColor, savings_goals } = useData();
   const { summary, expenseMonth, prefs } = useMonths();
   const [month, setMonth] = useState(currentMonth());
@@ -137,6 +140,7 @@ export function Dashboard({
           </div>
 
           <div className="a-payday">
+            {isCurrent && !(paydays.enabled && paydays.items.length) && <SafeToSpendCard />}
             <PaydayCard
               onSetup={() => {
                 onOpenSettings();

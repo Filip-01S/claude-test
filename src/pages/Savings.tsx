@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Empty, Icon, errorText, useToast } from '../components/ui';
 import { useData } from '../lib/data';
-import { currentMonth, money, monthShort, parseAmount } from '../lib/format';
+import { currentMonth, shiftMonth, money, monthShort, parseAmount } from '../lib/format';
 import { useMonths } from '../lib/months';
 import { analyseSavings, type SavingsAnalysis } from '../lib/savings';
 import { useTargets } from '../lib/targets';
@@ -164,14 +164,19 @@ function Potential({ a, onTargets }: { a: SavingsAnalysis; onTargets: () => void
 // ------------------------------------------------------------------ Targets
 
 function TargetsView({ a }: { a: SavingsAnalysis }) {
-  const { categories, categoryColor } = useData();
-  const { summary } = useMonths();
+  const { categories, categoryColor, expenses } = useData();
+  const { summary, expenseMonth } = useMonths();
   const { targets, setTargets } = useTargets();
   const toast = useToast();
   const [draft, setDraft] = useState<Record<string, string>>({});
   const stats = new Map(a.categories.map((c) => [c.id, c]));
   const month = currentMonth();
   const now = summary(month);
+  // Last month's spending per category, for carrying unspent targets over.
+  const lastMonth = shiftMonth(month, -1);
+  const lastSpent = new Map<string, number>();
+  for (const e of expenses) if (e.category_id && expenseMonth(e) === lastMonth) lastSpent.set(e.category_id, (lastSpent.get(e.category_id) ?? 0) + e.amount);
+  const carriedFor = (id: string) => (targets.rollover && targets.budgets[id] ? Math.round((targets.budgets[id] - (lastSpent.get(id) ?? 0)) * 100) / 100 : 0);
 
   async function save(next: typeof targets, msg = 'Saved') {
     try {
@@ -264,13 +269,31 @@ function TargetsView({ a }: { a: SavingsAnalysis }) {
       )}
 
       <section className="card">
-        <h3>Monthly spending targets</h3>
+        <div className="card-head">
+          <h3>Monthly spending targets</h3>
+        </div>
         <p className="muted small" style={{ marginTop: -6 }}>Set a limit per category. Suggestions are based on your usual spending (20% lower for nice-to-haves).</p>
+        <div className="setting-row" style={{ margin: '4px 0 10px' }}>
+          <div className="text">
+            <strong>Carry over what's left</strong>
+            <span className="muted small">Unspent target money from last month adds to this month's – and overspending takes from it.</span>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={targets.rollover}
+            aria-label="Carry over unspent targets"
+            className={`switch${targets.rollover ? ' on' : ''}`}
+            onClick={() => void save({ ...targets, rollover: !targets.rollover }, targets.rollover ? 'Carry-over off' : 'Carry-over on')}
+          />
+        </div>
         <ul className="targets">
           {categories.map((c) => {
             const st = stats.get(c.id);
             const spent = st?.current ?? 0;
-            const target = targets.budgets[c.id] ?? 0;
+            const base = targets.budgets[c.id] ?? 0;
+            const carried = carriedFor(c.id);
+            const target = base > 0 ? Math.max(0, base + carried) : 0;
             const pct = target > 0 ? (spent / target) * 100 : 0;
             const level = target <= 0 ? '' : pct >= 100 ? 'over' : pct >= 80 ? 'near' : 'ok';
             // Only project once a third of the month has gone – early extrapolations are wild.
@@ -286,7 +309,7 @@ function TargetsView({ a }: { a: SavingsAnalysis }) {
                       inputMode="decimal"
                       placeholder={st?.suggestedTarget ? String(st.suggestedTarget) : '–'}
                       aria-label={`Monthly target for ${c.name}`}
-                      value={draft[c.id] ?? (target > 0 ? String(target) : '')}
+                      value={draft[c.id] ?? (base > 0 ? String(base) : '')}
                       onChange={(e) => setDraft((d) => ({ ...d, [c.id]: e.target.value }))}
                       onBlur={() => commit(c.id)}
                       onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
@@ -301,6 +324,7 @@ function TargetsView({ a }: { a: SavingsAnalysis }) {
                     <div className="cat-bar-meta">
                       <span>
                         {money(spent)} of {money(target)}
+                        {carried !== 0 && <span className="muted"> ({carried > 0 ? '+' : '−'}{money(Math.abs(carried))} from last month)</span>}
                       </span>
                       <span className={level === 'over' ? 'spend-text' : projectedOver ? 'warn-text' : ''}>
                         {level === 'over' ? `${money(spent - target)} over` : projectedOver ? `on track for ${money(st!.projected)}` : `${money(target - spent)} left`}

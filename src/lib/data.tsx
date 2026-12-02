@@ -222,7 +222,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     if (error && (table === 'expenses' || table === 'income') && isNetworkError(error)) {
       // Offline: keep it on this device and show it straight away.
       // The entry gets its permanent id now, so if it's ever sent twice the database rejects the copy.
-      const id = crypto.randomUUID();
+      const id = (row as { id?: string }).id ?? crypto.randomUUID();
       const p: Pending = { tempId: id, table, row: { ...(row as Record<string, unknown>), id } };
       const queue = [...readPending(), p];
       writePending(queue);
