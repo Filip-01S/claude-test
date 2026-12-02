@@ -1,0 +1,134 @@
+import type { Frequency } from './types';
+
+const gbp = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' });
+const gbpShort = new Intl.NumberFormat('en-GB', {
+  style: 'currency',
+  currency: 'GBP',
+  maximumFractionDigits: 0,
+});
+
+export const money = (n: number) => gbp.format(n || 0);
+export const moneyShort = (n: number) => gbpShort.format(Math.round(n || 0));
+
+/** Parse user input like "£1,234.50" or "12,5" into a number (or NaN). */
+export function parseAmount(input: string): number {
+  let s = input.replace(/[£\s]/g, '');
+  // "12,50" (comma as decimal) vs "1,234.50" (comma as thousands)
+  if (/^\d+,\d{1,2}$/.test(s)) s = s.replace(',', '.');
+  else s = s.replace(/,/g, '');
+  const n = Number(s);
+  return Number.isFinite(n) ? Math.round(n * 100) / 100 : NaN;
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/** Local date as YYYY-MM-DD (no timezone surprises). */
+export const toISODate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+export const today = () => toISODate(new Date());
+
+export function fromISODate(s: string): Date {
+  const [y, m, d] = s.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+/** DD/MM/YYYY */
+export function ukDate(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const [y, m, d] = iso.slice(0, 10).split('-');
+  return `${d}/${m}/${y}`;
+}
+
+const dayMonth = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+export const friendlyDate = (iso: string) => {
+  const t = today();
+  if (iso === t) return 'Today';
+  if (iso === toISODate(addDays(fromISODate(t), -1))) return 'Yesterday';
+  return dayMonth.format(fromISODate(iso));
+};
+
+export function addDays(d: Date, n: number): Date {
+  const r = new Date(d);
+  r.setDate(r.getDate() + n);
+  return r;
+}
+
+/** Add months, clamping to the end of shorter months (31 Jan + 1 → 28/29 Feb). */
+export function addMonths(d: Date, n: number): Date {
+  const day = d.getDate();
+  const r = new Date(d.getFullYear(), d.getMonth() + n, 1);
+  const last = new Date(r.getFullYear(), r.getMonth() + 1, 0).getDate();
+  r.setDate(Math.min(day, last));
+  return r;
+}
+
+export function daysUntil(iso: string): number {
+  const ms = fromISODate(iso).getTime() - fromISODate(today()).getTime();
+  return Math.round(ms / 86_400_000);
+}
+
+export function nextDueDate(iso: string, freq: Frequency): string {
+  const d = fromISODate(iso);
+  switch (freq) {
+    case 'weekly':
+      return toISODate(addDays(d, 7));
+    case 'fortnightly':
+      return toISODate(addDays(d, 14));
+    case 'monthly':
+      return toISODate(addMonths(d, 1));
+    case 'quarterly':
+      return toISODate(addMonths(d, 3));
+    case 'yearly':
+      return toISODate(addMonths(d, 12));
+    case 'once':
+      return iso;
+  }
+}
+
+export const FREQUENCY_LABEL: Record<Frequency, string> = {
+  weekly: 'Weekly',
+  fortnightly: 'Fortnightly',
+  monthly: 'Monthly',
+  quarterly: 'Quarterly',
+  yearly: 'Yearly',
+  once: 'One-off',
+};
+
+/** Approximate monthly cost of a recurring bill. */
+export function monthlyEquivalent(amount: number, freq: Frequency): number {
+  switch (freq) {
+    case 'weekly':
+      return (amount * 52) / 12;
+    case 'fortnightly':
+      return (amount * 26) / 12;
+    case 'monthly':
+      return amount;
+    case 'quarterly':
+      return amount / 3;
+    case 'yearly':
+      return amount / 12;
+    case 'once':
+      return 0;
+  }
+}
+
+// ---- Months: represented as "YYYY-MM" ----
+
+export const currentMonth = () => today().slice(0, 7);
+
+export function shiftMonth(ym: string, n: number): string {
+  const [y, m] = ym.split('-').map(Number);
+  const d = new Date(y, m - 1 + n, 1);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+}
+
+const monthLong = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' });
+const monthShortFmt = new Intl.DateTimeFormat('en-GB', { month: 'short' });
+
+export const monthLabel = (ym: string) => monthLong.format(fromISODate(`${ym}-01`));
+export const monthShort = (ym: string) => monthShortFmt.format(fromISODate(`${ym}-01`));
+export const inMonth = (iso: string, ym: string) => iso.startsWith(ym);
+
+export function lastDayOfMonth(ym: string): string {
+  const [y, m] = ym.split('-').map(Number);
+  return toISODate(new Date(y, m, 0));
+}
