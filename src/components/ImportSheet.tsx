@@ -1,0 +1,240 @@
+import { useMemo, useRef, useState } from 'react';
+import { findDuplicate, makeCategoriser, makeSourcer, parseBankCSV, type BankTxn, type ParseResult } from '../lib/bankImport';
+import { useData } from '../lib/data';
+import { fromISODate, money, ukDate } from '../lib/format';
+import { Icon, Sheet, errorText, useToast } from './ui';
+
+interface RowState {
+  include: boolean;
+  ref: string | null; // category id (spending) or source id (income)
+  dup: 'exact' | 'likely' | null;
+}
+
+const shortDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+
+export function ImportSheet({ onClose }: { onClose: () => void }) {
+  const { categories, income_sources, expenses, income, insertMany } = useData();
+  const toast = useToast();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [parsed, setParsed] = useState<(ParseResult & { file: string }) | null>(null);
+  const [rows, setRows] = useState<Map<string, RowState>>(new Map());
+  const [view, setView] = useState<'out' | 'in'>('out');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function onFile(f: File | undefined) {
+    if (!f) return;
+    setError(null);
+    try {
+      if (f.size > 5_000_000) throw new Error('That file is too big (over 5 MB).');
+      const res = parseBankCSV(await f.text());
+      const categorise = makeCategoriser(categories, expenses);
+      const source = makeSourcer(income_sources, income);
+      const state = new Map<string, RowState>();
+      for (const t of res.txns) {
+        const dup = findDuplicate(t, t.direction === 'out' ? expenses : income);
+        state.set(t.key, { include: dup === null, ref: t.direction === 'out' ? categorise(t) : source(t), dup });
+      }
+      setRows(state);
+      setParsed({ ...res, file: f.name });
+      setView(res.txns.some((t) => t.direction === 'out') ? 'out' : 'in');
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      if (fileRef.current) fileRef.current.value = '';
+    }
+  }
+
+  const lists = useMemo(() => {
+    const t = parsed?.txns ?? [];
+    return { out: t.filter((x) => x.direction === 'out'), in: t.filter((x) => x.direction === 'in') };
+  }, [parsed]);
+
+  const chosen = (list: BankTxn[]) => list.filter((t) => rows.get(t.key)?.include);
+  const outChosen = chosen(lists.out);
+  const inChosen = chosen(lists.in);
+  const total = outChosen.length + inChosen.length;
+
+  function setRow(key: string, patch: Partial<RowState>) {
+    setRows((m) => new Map(m).set(key, { ...m.get(key)!, ...patch }));
+  }
+  function setAll(include: boolean) {
+    setRows((m) => {
+      const n = new Map(m);
+      for (const t of lists[view]) n.set(t.key, { ...n.get(t.key)!, include: include && n.get(t.key)!.dup !== 'exact' });
+      return n;
+    });
+  }
+
+  async function runImport() {
+    if (!total) return;
+    setBusy(true);
+    try {
+      if (outChosen.length)
+        await insertMany(
+          'expenses',
+          outChosen.map((t) => ({ amount: t.amount, date: t.date, note: t.description, category_id: rows.get(t.key)!.ref })),
+        );
+      if (inChosen.length)
+        await insertMany(
+          'income',
+          inChosen.map((t) => ({ amount: t.amount, date: t.date, note: t.description, source_id: rows.get(t.key)!.ref })),
+        );
+      toast({ text: `Imported ${total} ${total === 1 ? 'entry' : 'entries'}` });
+      onClose();
+    } catch (e) {
+      toast({ text: errorText(e), error: true });
+      setBusy(false);
+    }
+  }
+
+  const list = lists[view];
+  const first = parsed?.txns[parsed.txns.length - 1]?.date;
+  const last = parsed?.txns[0]?.date;
+
+  return (
+    <Sheet title="Import bank statement" onClose={busy ? () => {} : onClose}>
+      <input
+        ref={fileRef}
+        type="file"
+        accept=".csv,text/csv,text/comma-separated-values,application/vnd.ms-excel"
+        className="visually-hidden"
+        aria-label="Choose a CSV file"
+        onChange={(e) => void onFile(e.target.files?.[0])}
+      />
+
+      {!parsed ? (
+        <div className="form">
+          <div className="import-hero">
+            <span className="import-icon" aria-hidden="true">🏦</span>
+            <p>
+              Import transactions from a <strong>CSV file</strong> downloaded from Lloyds online banking (other banks' CSVs
+              usually work too). Nothing is sent anywhere except your own database.
+            </p>
+          </div>
+          <button type="button" className="btn gradient wide" onClick={() => fileRef.current?.click()}>
+            <Icon name="download" size={18} /> Choose CSV file
+          </button>
+          {error && <p className="error-text small">{error}</p>}
+          <details className="howto">
+            <summary>How to download it from Lloyds</summary>
+            <ol>
+              <li>Log on to Lloyds <strong>internet banking</strong> in a browser (Safari works).</li>
+              <li>Open your current account and find <strong>Download transactions</strong> (near the statement/search options).</li>
+              <li>Choose the date range and the <strong>CSV / spreadsheet</strong> format, then download.</li>
+              <li>Come back here, tap <strong>Choose CSV file</strong> and pick it from Downloads.</li>
+            </ol>
+            <p className="muted small">
+              Lloyds sometimes moves this option – if you can't see it, search their help for "download transactions". The
+              Lloyds mobile app may not offer CSV downloads; use the website.
+            </p>
+          </details>
+        </div>
+      ) : (
+        <div className="form">
+          <div className="import-summary">
+            <div>
+              <strong>{parsed.txns.length} transactions</strong>
+              <span className="muted small">
+                {parsed.format} · {first && last ? `${shortDate.format(fromISODate(first))} – ${shortDate.format(fromISODate(last))}` : ''}
+                {parsed.skipped ? ` · ${parsed.skipped} row${parsed.skipped === 1 ? '' : 's'} skipped` : ''}
+              </span>
+            </div>
+            <button type="button" className="link-btn" onClick={() => fileRef.current?.click()} disabled={busy}>
+              Change file
+            </button>
+          </div>
+
+          <div className="segmented">
+            <button type="button" className={view === 'out' ? 'on spend' : ''} onClick={() => setView('out')}>
+              Spending {outChosen.length}/{lists.out.length}
+            </button>
+            <button type="button" className={view === 'in' ? 'on income' : ''} onClick={() => setView('in')}>
+              Income {inChosen.length}/{lists.in.length}
+            </button>
+          </div>
+
+          <div className="import-tools">
+            <span className="muted small">Untick anything you don't want (e.g. transfers to your savings).</span>
+            <span>
+              <button type="button" className="link-btn" onClick={() => setAll(true)}>All</button>
+              {' · '}
+              <button type="button" className="link-btn" onClick={() => setAll(false)}>None</button>
+            </span>
+          </div>
+
+          {list.length === 0 ? (
+            <p className="empty">No {view === 'out' ? 'spending' : 'income'} in this file.</p>
+          ) : (
+            <ul className="import-list">
+              {list.map((t) => {
+                const r = rows.get(t.key)!;
+                return (
+                  <li key={t.key} className={`imp-row${r.include ? '' : ' off'}`}>
+                    <label className="imp-check">
+                      <input
+                        type="checkbox"
+                        checked={r.include}
+                        onChange={(e) => setRow(t.key, { include: e.target.checked })}
+                        aria-label={`Import ${t.description}`}
+                      />
+                    </label>
+                    <div className="imp-main">
+                      <div className="imp-top">
+                        <span className="imp-desc" title={t.raw}>{t.description}</span>
+                        <span className={`imp-amount ${t.direction === 'in' ? 'income-text' : ''}`}>
+                          {t.direction === 'in' ? '+' : '−'}
+                          {money(t.amount)}
+                        </span>
+                      </div>
+                      <div className="imp-bottom">
+                        <span className="muted small">
+                          {ukDate(t.date)}
+                          {t.type ? ` · ${t.type}` : ''}
+                        </span>
+                        {r.dup && (
+                          <span className={`pill ${r.dup === 'exact' ? 'overdue' : 'soon'}`}>
+                            {r.dup === 'exact' ? 'Already added' : 'Possible duplicate'}
+                          </span>
+                        )}
+                        <select
+                          className="imp-select"
+                          value={r.ref ?? ''}
+                          onChange={(e) => setRow(t.key, { ref: e.target.value || null })}
+                          aria-label={view === 'out' ? 'Category' : 'Source'}
+                        >
+                          <option value="">{view === 'out' ? 'Uncategorised' : 'No source'}</option>
+                          {(view === 'out' ? categories : income_sources).map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {'emoji' in c && c.emoji ? `${c.emoji} ` : ''}
+                              {c.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          <div className="import-footer">
+            <button type="button" className="btn primary wide" disabled={!total || busy} onClick={() => void runImport()}>
+              {busy
+                ? 'Importing…'
+                : total
+                  ? `Import ${outChosen.length ? `${outChosen.length} spending` : ''}${outChosen.length && inChosen.length ? ' + ' : ''}${inChosen.length ? `${inChosen.length} income` : ''}`
+                  : 'Nothing selected'}
+            </button>
+            {total > 0 && (
+              <p className="muted small center" style={{ margin: '6px 0 0' }}>
+                {money(outChosen.reduce((s, t) => s + t.amount, 0))} out · {money(inChosen.reduce((s, t) => s + t.amount, 0))} in
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+    </Sheet>
+  );
+}

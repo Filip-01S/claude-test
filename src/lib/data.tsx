@@ -64,6 +64,8 @@ interface DataCtx extends Store {
   reload: () => Promise<void>;
   insert: <K extends TableName>(table: K, row: Partial<Tables[K]>) => Promise<Tables[K]>;
   update: <K extends TableName>(table: K, id: string, patch: Partial<Tables[K]>) => Promise<Tables[K]>;
+  /** Insert many rows in batches (used by CSV import). */
+  insertMany: <K extends TableName>(table: K, rows: Partial<Tables[K]>[]) => Promise<Tables[K][]>;
   remove: (table: TableName, id: string) => Promise<void>;
   categoryById: Map<string, Category>;
   sourceById: Map<string, IncomeSource>;
@@ -152,6 +154,17 @@ export function DataProvider({ children }: { children: ReactNode }) {
     return created;
   }, []);
 
+  const insertMany = useCallback(async <K extends TableName>(table: K, rows: Partial<Tables[K]>[]) => {
+    const created: Tables[K][] = [];
+    for (let i = 0; i < rows.length; i += 500) {
+      const { data, error } = await supabase.from(table).insert(rows.slice(i, i + 500) as never).select();
+      if (error) throw error;
+      created.push(...(data ?? []).map((r) => normalise(table, r)));
+    }
+    setStore((s) => ({ ...s, [table]: sortRows(table, [...(s[table] as Tables[K][]), ...created]) }));
+    return created;
+  }, []);
+
   const update = useCallback(async <K extends TableName>(table: K, id: string, patch: Partial<Tables[K]>) => {
     const { data, error } = await supabase.from(table).update(patch as never).eq('id', id).select().single();
     if (error) throw error;
@@ -193,6 +206,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       reload,
       insert,
       update,
+      insertMany,
       remove,
       categoryById: new Map(store.categories.map((c) => [c.id, c])),
       sourceById: new Map(store.income_sources.map((s) => [s.id, s])),
@@ -203,7 +217,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       clearAll,
     };
     },
-    [store, loading, error, reload, insert, update, remove, clearAll],
+    [store, loading, error, reload, insert, update, insertMany, remove, clearAll],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
