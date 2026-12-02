@@ -92,8 +92,10 @@ export function Privacy({ onBack }: { onBack: () => void }) {
           <h2>Accounts and the owner</h2>
           <p>
             When you ask for an account, your name, email address and account status (waiting, approved or declined) are
-            stored so the owner can decide whether to approve it. The owner can see that list – <strong>never your
-            financial data</strong>, which only you can read.
+            stored so the owner can decide whether to approve it. The owner can also see when you last signed in, how many
+            entries your account has and the date of the latest one, and can keep a private note against your account –
+            but <strong>never what your entries are</strong>: your financial data is only readable by you. Admin actions
+            (approvals, changes, deletions) are logged.
           </p>
         </section>
 
