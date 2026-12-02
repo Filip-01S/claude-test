@@ -1,9 +1,7 @@
--- =====================================================================
--- Pocket Ledger – database schema
+-- Quid – database schema
 -- Run this whole file once in Supabase: Dashboard → SQL Editor → New query.
 -- Safe to re-run: it only creates things that don't exist yet and
 -- (re)creates the policies.
--- =====================================================================
 
 create extension if not exists pgcrypto;
 

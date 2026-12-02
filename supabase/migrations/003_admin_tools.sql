@@ -1,4 +1,3 @@
--- =====================================================================
 -- Quid – admin tools
 -- Run once in Supabase (SQL Editor → New query → paste ALL of this → Run),
 -- after 002_accounts_and_approval.sql. Safe to re-run.
@@ -7,7 +6,6 @@
 -- count, last active – counts and dates only, never what anyone entered),
 -- private admin notes, admin roles, account deletion and an activity log.
 -- Every function checks that the caller is an admin.
--- =====================================================================
 
 alter table public.profiles add column if not exists admin_note text check (char_length(admin_note) <= 500);
 
