@@ -151,6 +151,21 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
             </button>
           </div>
 
+          {parsed.statementTotals && (() => {
+            const sum = (d: 'in' | 'out') => parsed.txns.filter((t) => t.direction === d).reduce((s, t) => s + t.amount, 0);
+            const st = parsed.statementTotals;
+            const okIn = st.in === null || Math.abs(sum('in') - st.in) < 0.01;
+            const okOut = st.out === null || Math.abs(sum('out') - st.out) < 0.01;
+            return okIn && okOut ? (
+              <p className="totals-check ok">✓ Matches your statement's totals{st.in !== null ? ` · in ${money(st.in)}` : ''}{st.out !== null ? ` · out ${money(st.out)}` : ''}</p>
+            ) : (
+              <p className="totals-check warn">
+                ⚠ Read {money(sum('in'))} in / {money(sum('out'))} out, but the statement says
+                {st.in !== null ? ` ${money(st.in)} in` : ''}{st.out !== null ? ` / ${money(st.out)} out` : ''}. Some rows may be missing – check before importing.
+              </p>
+            );
+          })()}
+
           <div className="segmented">
             <button type="button" className={view === 'out' ? 'on spend' : ''} onClick={() => setView('out')}>
               Spending {outChosen.length}/{lists.out.length}

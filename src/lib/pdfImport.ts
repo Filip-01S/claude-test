@@ -31,6 +31,8 @@ interface Columns {
 
 const AMOUNT = /^-?£?\d{1,3}(,\d{3})*(\.\d{2})$|^-?£?\d+\.\d{2}$/;
 const SKIP = /balance (brought|carried) forward|opening balance|closing balance|statement (opening|closing)|^total|page \d+ of/i;
+/** Text that marks the end of the transactions table (legends, footers). */
+const TABLE_END = /^(transaction types|key to|important information|if you think something is incorrect|please (check|keep)|your deposit is (eligible|protected)|fscs)/i;
 const TYPE_CODES = new Set(['DEB', 'DD', 'SO', 'FPI', 'FPO', 'BGC', 'TFR', 'CPT', 'PAY', 'CHQ', 'DEP', 'BP', 'COR', 'CHG', 'FEE', 'INT', 'BNS', 'MPI', 'MPO', 'CSH', 'TF']);
 
 async function loadPdfjs() {
@@ -52,6 +54,9 @@ async function extractLines(data: ArrayBuffer): Promise<Line[][]> {
     const items: Item[] = [];
     for (const it of content.items) {
       if (!('str' in it) || !it.str.trim()) continue;
+      // Lloyds/Halifax statements include invisible, zero-width text for screen readers
+      // (cell labels like "Date"/"Money In (£)", "blank." and "." separators) – skip it.
+      if (!(it.width > 0.5)) continue;
       const x = it.transform[4];
       const y = it.transform[5];
       items.push({ str: it.str.trim(), x, r: x + (it.width ?? 0), y });
@@ -160,10 +165,15 @@ export async function parseBankPDF(data: ArrayBuffer): Promise<ParseResult> {
   let skipped = 0;
   let lastBalance: number | null = null;
   let foundHeader = false;
+  const totals: { in: number | null; out: number | null } = { in: null, out: null };
+  const toNum = (v: string) => Number(v.replace(/,/g, ''));
 
+  // Column positions carry over to later pages in case the headings aren't repeated.
+  let cols: Columns | null = null;
   for (const lines of pages) {
-    let cols: Columns | null = null;
     let lastDate: string | null = null;
+    let inTable = cols !== null;
+    let lastRowY = Infinity;
     let current: (BankTxn & { balance?: number }) | null = null;
     let pending = ''; // description seen on a dated line whose amount is on the next line
 
@@ -184,10 +194,25 @@ export async function parseBankPDF(data: ArrayBuffer): Promise<ParseResult> {
         finish();
         cols = hdr;
         foundHeader = true;
+        inTable = true;
         continue;
       }
-      if (!cols) continue;
+      if (!cols) {
+        // Before the table: pick up the statement's own summary totals, e.g. "Money In £298.17".
+        const t0 = text(line);
+        const mi = t0.match(/(?:money|paid) in\s*£\s?([\d,]+\.\d{2})/i);
+        const mo = t0.match(/(?:money|paid) out\s*£\s?([\d,]+\.\d{2})/i);
+        if (mi && totals.in === null) totals.in = toNum(mi[1]);
+        if (mo && totals.out === null) totals.out = toNum(mo[1]);
+        continue;
+      }
+      if (!inTable) continue;
       const t = text(line);
+      if (TABLE_END.test(t)) {
+        finish();
+        inTable = false;
+        continue;
+      }
       if (SKIP.test(t)) {
         finish();
         const bal = line.filter((i) => AMOUNT.test(i.str)).pop();
@@ -233,6 +258,7 @@ export async function parseBankPDF(data: ArrayBuffer): Promise<ParseResult> {
           if (Math.abs(Math.abs(diff) - money.v) < 0.01) direction = diff > 0 ? 'in' : 'out';
         }
         if (bal) lastBalance = bal.v;
+        lastRowY = line[0].y;
         const raw = descParts.join(' ').trim() || pending;
         pending = '';
         current = {
@@ -247,8 +273,9 @@ export async function parseBankPDF(data: ArrayBuffer): Promise<ParseResult> {
         if (!current.raw) current.raw = type || 'Transaction';
       } else if (date && !descParts.length) {
         lastDate = date;
-      } else if (descParts.length && current && !date) {
-        // Wrapped description continues on the next line.
+      } else if (descParts.length && current && !date && lastRowY - line[0].y < 16) {
+        // Wrapped description continues on the line just below.
+        lastRowY = line[0].y;
         current.raw = `${current.raw} ${descParts.join(' ')}`.trim();
         if (type && !current.type) current.type = type;
       } else if (date) {
@@ -265,5 +292,5 @@ export async function parseBankPDF(data: ArrayBuffer): Promise<ParseResult> {
     throw new Error("Couldn't find the transactions table (looking for headings like Date, Description, Money In, Money Out). Is this a bank statement PDF?");
   if (!txns.length) throw new Error('No transactions could be read from that PDF.');
   txns.sort((a, b) => b.date.localeCompare(a.date));
-  return { txns, format: 'PDF statement', skipped };
+  return { txns, format: 'PDF statement', skipped, statementTotals: totals.in !== null || totals.out !== null ? totals : undefined };
 }
