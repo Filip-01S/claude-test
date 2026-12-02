@@ -18,7 +18,7 @@ Built with Vite + React + TypeScript, backed by Supabase, and installable on you
 
 ## Security model
 
-- Login is Supabase email + password (magic link optional). There is no sign-up screen and the app never creates accounts.
+- Login is Supabase email + password, or a one-time email link/code. There is no sign-up screen and the app never creates accounts.
 - Every table has a `user_id` column defaulting to `auth.uid()`, Row Level Security is enabled, and there are select/insert/update/delete policies so a signed-in user can only ever touch their own rows. The logged-out (`anon`) role has no table privileges at all.
 - The frontend only ever contains the **project URL** and **publishable key** (`sb_publishable_…`). These are designed to be public; RLS is what protects your data. **Never** put a secret / `service_role` key in this app, in `.env`, or in GitHub.
 - Sessions persist on the device (you stay signed in); use **Settings → Log out** to sign out.
@@ -178,10 +178,26 @@ Check it worked: **Table Editor** should show six tables, each with an "RLS enab
 
 **Authentication → Users → Add user → Create new user**: enter your email and a strong password and tick **Auto Confirm User**. That's the only account that will exist.
 
-### 1d. (Optional) Magic links
+### 1d. One-time email sign-in (magic link + code)
 
-If you want "Email me a link" to work: **Authentication → URL Configuration** → set **Site URL** to `https://filip-01s.github.io/claude-test/` and add it under **Redirect URLs**.
-Note: on iPhone a magic link opens in Safari, not in the home-screen app (they keep separate logins), so **password login is recommended for the installed app**.
+The login screen has **"Email me a one-time sign-in link instead"**. It only works for your existing user (the app sends `create_user: false`). To enable it:
+
+1. **Authentication → Sign In / Providers → Email**: make sure the Email provider is enabled.
+2. **Authentication → URL Configuration**:
+   - **Site URL**: `https://filip-01s.github.io/claude-test/`
+   - **Redirect URLs** → Add URL: `https://filip-01s.github.io/claude-test/` (and `http://localhost:5173/claude-test/` if you use it locally).
+   Without this, the link in the email points at `localhost` and won't work.
+3. **Authentication → Emails → Templates → Magic Link**: add the code so you can sign in inside the home-screen app. For example, replace the body with:
+
+   ```html
+   <h2>Sign in to Pocket Ledger</h2>
+   <p>Your code: <strong>{{ .Token }}</strong></p>
+   <p>Or <a href="{{ .ConfirmationURL }}">tap here to sign in</a>.</p>
+   ```
+
+**On iPhone, type the code rather than tapping the link.** A link opens in Safari, which keeps a separate login from the home-screen app; the code signs in the app you're actually using. Codes expire after an hour (Authentication → Sign In / Providers → Email → "Email OTP expiration").
+
+Supabase's built-in email service is rate-limited (a few emails per hour) and meant for testing. If you hit the limit, use your password, or set up custom SMTP under **Authentication → Emails → SMTP Settings**.
 
 ---
 

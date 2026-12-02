@@ -1,12 +1,40 @@
 import { useState } from 'react';
 import { supabase } from '../lib/supabase';
 
+type Mode = 'password' | 'link';
+
 export function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null);
-  const [mode, setMode] = useState<'password' | 'link'>('password');
+  const [mode, setMode] = useState<Mode>('password');
+  const [sentTo, setSentTo] = useState<string | null>(null);
+
+  async function sendLink() {
+    const addr = email.trim();
+    const { error } = await supabase.auth.signInWithOtp({
+      email: addr,
+      // Never create new accounts from the app.
+      options: { shouldCreateUser: false, emailRedirectTo: window.location.origin + import.meta.env.BASE_URL },
+    });
+    if (error) {
+      const rateLimited = error.status === 429 || /rate|seconds/i.test(error.message);
+      setMsg({
+        text: rateLimited ? 'Too many emails – please wait a minute and try again.' : 'Could not send a sign-in email to that address.',
+        error: true,
+      });
+    } else {
+      setSentTo(addr);
+      setMsg({ text: `Sign-in email sent to ${addr}. Tap the link, or type the code from the email below.` });
+    }
+  }
+
+  async function verifyCode() {
+    const { error } = await supabase.auth.verifyOtp({ email: sentTo ?? email.trim(), token: code.trim(), type: 'email' });
+    if (error) setMsg({ text: 'That code is wrong or has expired. Request a new email.', error: true });
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -15,20 +43,23 @@ export function Login() {
     if (mode === 'password') {
       const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       if (error) setMsg({ text: 'Incorrect email or password.', error: true });
+    } else if (sentTo) {
+      await verifyCode();
     } else {
-      const { error } = await supabase.auth.signInWithOtp({
-        email: email.trim(),
-        // Never create new accounts from the app.
-        options: { shouldCreateUser: false, emailRedirectTo: window.location.origin + import.meta.env.BASE_URL },
-      });
-      setMsg(
-        error
-          ? { text: 'Could not send a link to that address.', error: true }
-          : { text: 'Check your email for a sign-in link.' },
-      );
+      await sendLink();
     }
     setBusy(false);
   }
+
+  function switchMode(m: Mode) {
+    setMode(m);
+    setMsg(null);
+    setSentTo(null);
+    setCode('');
+  }
+
+  const label =
+    mode === 'password' ? 'Sign in' : sentTo ? 'Sign in with code' : 'Email me a sign-in link';
 
   return (
     <div className="login">
@@ -43,6 +74,7 @@ export function Login() {
             placeholder="Email"
             aria-label="Email"
             required
+            readOnly={!!sentTo}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
@@ -57,14 +89,34 @@ export function Login() {
               onChange={(e) => setPassword(e.target.value)}
             />
           )}
+          {mode === 'link' && sentTo && (
+            <input
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              pattern="[0-9]{6,10}"
+              placeholder="Code from email"
+              aria-label="Code from email"
+              required
+              autoFocus
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+            />
+          )}
           <button className="btn primary wide" disabled={busy}>
-            {busy ? 'Please wait…' : mode === 'password' ? 'Sign in' : 'Email me a link'}
+            {busy ? 'Please wait…' : label}
           </button>
         </form>
         {msg && <p className={msg.error ? 'error-text' : 'ok-text'}>{msg.text}</p>}
-        <button type="button" className="link-btn" onClick={() => { setMode(mode === 'password' ? 'link' : 'password'); setMsg(null); }}>
-          {mode === 'password' ? 'Use a magic link instead' : 'Use password instead'}
-        </button>
+        {mode === 'link' && sentTo && (
+          <button type="button" className="link-btn" disabled={busy} onClick={() => { setSentTo(null); setCode(''); setMsg(null); }}>
+            Send another email
+          </button>
+        )}
+        <div>
+          <button type="button" className="link-btn" onClick={() => switchMode(mode === 'password' ? 'link' : 'password')}>
+            {mode === 'password' ? 'Email me a one-time sign-in link instead' : 'Use password instead'}
+          </button>
+        </div>
       </div>
     </div>
   );
