@@ -16,6 +16,9 @@
 - **Tax pot** – for limited-company income: set aside a % each UK tax year and track what's in the pot.
 - **Face ID lock** – optional passkey lock on each device.
 - **Log with Siri** – an iPhone Shortcut can add spending by voice via a `#add?amount=…&note=…` link.
+- **Search** across all your spending and income.
+- **Spending calendar** heatmap, **streaks** (logging and no-spend days) and a **Year in review**.
+- **Net worth** from your account balances – statement imports can update a balance automatically.
 - **CSV export** and **delete all data**.
 - UK formats throughout (£, DD/MM/YYYY), light and dark mode.
 

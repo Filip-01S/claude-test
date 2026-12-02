@@ -292,5 +292,11 @@ export async function parseBankPDF(data: ArrayBuffer): Promise<ParseResult> {
     throw new Error("Couldn't find the transactions table (looking for headings like Date, Description, Money In, Money Out). Is this a bank statement PDF?");
   if (!txns.length) throw new Error('No transactions could be read from that PDF.');
   txns.sort((a, b) => b.date.localeCompare(a.date));
-  return { txns, format: 'PDF statement', skipped, statementTotals: totals.in !== null || totals.out !== null ? totals : undefined };
+  return {
+    txns,
+    format: 'PDF statement',
+    skipped,
+    statementTotals: totals.in !== null || totals.out !== null ? totals : undefined,
+    closingBalance: lastBalance ?? undefined,
+  };
 }

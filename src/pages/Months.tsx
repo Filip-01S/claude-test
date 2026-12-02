@@ -4,6 +4,8 @@ import { Empty, MonthPicker } from '../components/ui';
 import { useData } from '../lib/data';
 import { addDays, currentMonth, fromISODate, money, monthLabel, monthShort, shiftMonth, toISODate, today, ukDate } from '../lib/format';
 import { useMonths } from '../lib/months';
+import { SpendCalendar } from '../components/SpendCalendar';
+import { YearReview } from './YearReview';
 
 const shortDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
 const fmtRange = (r: { start: string; end: string }) =>
@@ -31,6 +33,7 @@ export function Months() {
   const { expenses, income, categories, categoryById, categoryColor, sourceById } = useData();
   const { summary, expenseMonth, incomeMonth, spendingRange, incomeRange, activeMonths, prefs } = useMonths();
   const [month, setMonth] = useState(currentMonth());
+  const [view, setView] = useState<'month' | 'year'>('month');
 
   const data = useMemo(() => {
     const cur = summary(month);
@@ -89,15 +92,34 @@ export function Months() {
     const savingsRate = cur.income > 0 ? (cur.net / cur.income) * 100 : null;
     const prevRate = prev.income > 0 ? (prev.net / prev.income) * 100 : null;
 
-    return { cur, prev, cats, sources, days, avg, prevAvg, biggest, rolledIn, savingsRate, prevRate, monthExp };
+    return { cur, prev, cats, sources, days, avg, prevAvg, biggest, rolledIn, savingsRate, prevRate, monthExp, perDay, range };
   }, [month, summary, expenses, income, expenseMonth, incomeMonth, spendingRange, categories, categoryById, categoryColor, sourceById]);
 
   const { cur, prev } = data;
   const empty = cur.income === 0 && cur.spending === 0;
   const maxCat = Math.max(1, ...data.cats.map((c) => c.value));
 
+  const toggle = (
+    <div className="segmented" role="tablist">
+      <button type="button" role="tab" className={view === 'month' ? 'on' : ''} onClick={() => setView('month')}>
+        Month
+      </button>
+      <button type="button" role="tab" className={view === 'year' ? 'on' : ''} onClick={() => setView('year')}>
+        Year in review
+      </button>
+    </div>
+  );
+  if (view === 'year')
+    return (
+      <div className="page">
+        {toggle}
+        <YearReview />
+      </div>
+    );
+
   return (
     <div className="page">
+      {toggle}
       <MonthPicker value={month} onChange={setMonth} />
       <p className="period muted small">
         Income {fmtRange(incomeRange(month))} · Spending {fmtRange(spendingRange(month))}
@@ -153,6 +175,8 @@ export function Months() {
         <section className="card m-daily">
           <h3>Spending per day</h3>
           {data.monthExp.length ? <DailyBars days={data.days} avg={data.avg} /> : <Empty icon="📅">No spending this month.</Empty>}
+          <h3 style={{ marginTop: 18 }}>Spending calendar</h3>
+          <SpendCalendar start={data.range.start} end={data.range.end} perDay={data.perDay} />
         </section>
 
         <section className="card m-cats">

@@ -87,3 +87,40 @@ export function taxYear(iso: string): { start: string; end: string; label: strin
     label: `${startYear}/${String((startYear + 1) % 100).padStart(2, '0')}`,
   };
 }
+
+// ------------------------------------------------------------------ Net worth (account balances)
+
+export type AccountType = 'current' | 'savings' | 'isa' | 'credit' | 'loan' | 'other';
+export interface Account {
+  id: string;
+  name: string;
+  type: AccountType;
+  balance: number; // for credit cards / loans, enter what you owe as a positive number
+  updated: string; // YYYY-MM-DD
+}
+export const ACCOUNT_TYPES: Record<AccountType, { label: string; owed: boolean; icon: string }> = {
+  current: { label: 'Current account', owed: false, icon: '🏦' },
+  savings: { label: 'Savings', owed: false, icon: '🐷' },
+  isa: { label: 'ISA', owed: false, icon: '📈' },
+  credit: { label: 'Credit card', owed: true, icon: '💳' },
+  loan: { label: 'Loan', owed: true, icon: '🧾' },
+  other: { label: 'Other', owed: false, icon: '💼' },
+};
+
+export const normaliseAccounts = (raw: unknown): Account[] =>
+  Array.isArray(raw)
+    ? raw
+        .map((x) => x as Record<string, unknown>)
+        .filter((x) => typeof x.id === 'string' && typeof x.name === 'string')
+        .map((x) => ({
+          id: x.id as string,
+          name: (x.name as string).slice(0, 60),
+          type: (x.type as AccountType) in ACCOUNT_TYPES ? (x.type as AccountType) : 'other',
+          balance: num(x.balance, 0, -1e9, 1e9),
+          updated: str(x.updated, ''),
+        }))
+    : [];
+
+/** Owed balances (credit cards, loans) count against you. */
+export const netWorth = (accounts: Account[]) =>
+  accounts.reduce((s, a) => s + (ACCOUNT_TYPES[a.type].owed ? -Math.abs(a.balance) : a.balance), 0);

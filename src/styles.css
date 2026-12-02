@@ -313,7 +313,10 @@ main { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 96px
 /* =====================================================================
    Dashboard
    ===================================================================== */
-.dash { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); grid-template-areas: 'hero' 'payday' 'stats' 'nudge' 'bills' 'cats' 'trend' 'recent'; }
+.dash { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); grid-template-areas: 'hero' 'payday' 'stats' 'streaks' 'nudge' 'bills' 'worth' 'cats' 'trend' 'recent'; }
+.dash > .a-streaks { grid-area: streaks; }
+.dash > .a-worth { grid-area: worth; }
+.dash > .a-streaks:empty, .dash > .a-worth:empty { display: none; }
 .dash > .a-payday { grid-area: payday; }
 .dash > .a-nudge { grid-area: nudge; }
 .dash > .a-hero { grid-area: hero; }
@@ -325,7 +328,7 @@ main { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 96px
 @media (min-width: 1100px) {
   .dash {
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    grid-template-areas: 'hero bills' 'payday bills' 'stats cats' 'nudge cats' 'trend recent';
+    grid-template-areas: 'hero bills' 'payday bills' 'stats worth' 'streaks cats' 'nudge cats' 'trend recent';
     align-items: start;
     gap: 16px;
   }
@@ -808,3 +811,52 @@ main { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 96px
 .lock-card h1 { font-size: 1.4rem; }
 .copy-box { display: flex; align-items: center; gap: 8px; background: var(--surface-2); border-radius: 12px; padding: 8px 8px 8px 12px; margin: 8px 0; }
 .copy-box code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font-size: 0.75rem; background: none; }
+
+/* =====================================================================
+   Insights: search, calendar, streaks, year in review, net worth
+   ===================================================================== */
+.search input { background: var(--surface); border: 1px solid var(--border); padding-left: 38px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%238b8b94' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cpath d='m17 17-4.5-4.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: 12px 50%; }
+.search input::-webkit-search-cancel-button { cursor: pointer; }
+.search-note { margin: -6px 4px 0; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.cal-head { text-align: center; font-size: 0.7rem; color: var(--muted); font-weight: 650; padding-bottom: 2px; }
+.cal-day { aspect-ratio: 1; border: 0; border-radius: 9px; font: inherit; font-size: 0.78rem; font-weight: 600; cursor: pointer; color: var(--text-2); display: grid; place-items: center; }
+.cal-day.l0 { background: var(--surface-2); color: var(--muted); }
+.cal-day.l1 { background: color-mix(in srgb, var(--spend) 18%, var(--surface-2)); }
+.cal-day.l2 { background: color-mix(in srgb, var(--spend) 38%, var(--surface-2)); }
+.cal-day.l3 { background: color-mix(in srgb, var(--spend) 62%, var(--surface-2)); color: #fff; }
+.cal-day.l4 { background: var(--spend); color: #fff; }
+.cal-day.lf { background: transparent; color: var(--border-strong); cursor: default; }
+.cal-day.today { outline: 2px solid var(--text); outline-offset: -2px; }
+.cal-day.sel { outline: 2px solid var(--brand); outline-offset: 1px; }
+.cal-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; font-size: 0.84rem; flex-wrap: wrap; }
+.cal-key { display: inline-flex; align-items: center; gap: 3px; font-size: 0.72rem; color: var(--muted); }
+.cal-key i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+.cal-key i.l0 { background: var(--surface-2); } .cal-key i.l1 { background: color-mix(in srgb, var(--spend) 18%, var(--surface-2)); }
+.cal-key i.l2 { background: color-mix(in srgb, var(--spend) 38%, var(--surface-2)); } .cal-key i.l3 { background: color-mix(in srgb, var(--spend) 62%, var(--surface-2)); }
+.cal-key i.l4 { background: var(--spend); }
+.streaks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.streak { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; display: flex; align-items: center; gap: 10px; box-shadow: var(--shadow-sm); }
+.streak-n { font-size: 1.5rem; font-weight: 780; letter-spacing: -0.03em; }
+.streak.hot .streak-n { color: var(--brand); }
+.streak-l { font-size: 0.78rem; color: var(--muted); font-weight: 600; line-height: 1.25; }
+.year-pick { display: flex; gap: 8px; flex-wrap: wrap; }
+.year-pick .chip { flex: none; min-height: 36px; }
+.year-split { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 14px; font-size: 0.88rem; color: rgba(255, 255, 255, 0.8); }
+.year-split strong { color: #fff; }
+.wrapped { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 900px) { .wrapped { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.wrap-tile { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; display: flex; flex-direction: column; gap: 2px; min-width: 0; box-shadow: var(--shadow-sm); }
+.wrap-k { font-size: 0.74rem; color: var(--muted); font-weight: 650; text-transform: uppercase; letter-spacing: 0.05em; }
+.wrap-v { font-size: 1.35rem; font-weight: 760; letter-spacing: -0.03em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wrap-s { font-size: 0.8rem; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; }
+.rank { width: 22px; text-align: center; font-weight: 760; color: var(--muted); flex: none; }
+.networth-total { display: block; font-size: 1.8rem; font-weight: 780; letter-spacing: -0.035em; margin: -4px 0 6px; }
+.account-edit { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); }
+.account-bal { display: flex; align-items: center; gap: 8px; }
+.target-input.wide { width: auto; flex: 1; }
+.balance-update { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.85rem; margin-bottom: 8px; }
+.balance-update select { width: auto; min-height: 34px; padding: 4px 28px 4px 8px; font-size: 0.85rem; }
+.imp-check-input { width: 18px; height: 18px; min-height: 0; padding: 0; appearance: auto; -webkit-appearance: checkbox; accent-color: var(--brand); }
