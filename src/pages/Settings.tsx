@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ImportSheet } from '../components/ImportSheet';
+import { LockSettings, PaydaySettings, ShortcutSettings } from './SettingsExtras';
 import { Icon, Sheet, errorText, useToast } from '../components/ui';
 import { exportAllCSV, saveFile, toCSV } from '../lib/csv';
 import { useData } from '../lib/data';
@@ -17,7 +18,7 @@ export function Settings({ email, theme, setTheme, onPrivacy }: { email: string;
   const [importing, setImporting] = useState(false);
 
   async function exportAll() {
-    await saveFile(`pocket-ledger-${today()}.csv`, exportAllCSV({ ...data, incomeMonth: months.incomeMonth, expenseMonth: months.expenseMonth }));
+    await saveFile(`quid-${today()}.csv`, exportAllCSV({ ...data, incomeMonth: months.incomeMonth, expenseMonth: months.expenseMonth }));
   }
   async function exportSpending() {
     const rows = [...data.expenses]
@@ -53,7 +54,11 @@ export function Settings({ email, theme, setTheme, onPrivacy }: { email: string;
             </div>
           </section>
 
+          <PaydaySettings />
+
           <ReminderCard />
+
+          <ShortcutSettings />
 
           <MonthSettings />
 
@@ -92,6 +97,8 @@ export function Settings({ email, theme, setTheme, onPrivacy }: { email: string;
             </div>
           </section>
 
+          <LockSettings email={email} />
+
           <section className="card">
             <h3>Account</h3>
             <p className="muted small" style={{ marginTop: -4 }}>Signed in as {email}</p>
@@ -113,7 +120,7 @@ export function Settings({ email, theme, setTheme, onPrivacy }: { email: string;
         </div>
       </div>
       <p className="muted small center">
-        Pocket Ledger · no cookies or tracking ·{' '}
+        Quid · no cookies or tracking ·{' '}
         <button type="button" className="link-btn small" onClick={onPrivacy}>
           Privacy &amp; cookies
         </button>

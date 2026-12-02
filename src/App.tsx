@@ -5,6 +5,11 @@ import { Icon, ToastProvider } from './components/ui';
 import { DataProvider, useData } from './lib/data';
 import { MonthsProvider } from './lib/months';
 import { TargetsProvider } from './lib/targets';
+import { MetaProvider } from './lib/meta';
+import { AppLock } from './components/AppLock';
+import { makeCategoriser } from './lib/bankImport';
+import { money, parseAmount, today } from './lib/format';
+import { useToast } from './components/ui';
 import { configError, supabase } from './lib/supabase';
 import { Bills } from './pages/Bills';
 import { Dashboard } from './pages/Dashboard';
@@ -111,8 +116,12 @@ export default function App() {
       <DataProvider key={session.user.id}>
         <MonthsProvider userMeta={session.user.user_metadata}>
           <TargetsProvider userMeta={session.user.user_metadata}>
-            <Shell email={session.user.email ?? ''} theme={theme} setTheme={setTheme} onPrivacy={openPrivacy} />
-            {legal(false)}
+            <MetaProvider userMeta={session.user.user_metadata}>
+              <AppLock>
+                <Shell email={session.user.email ?? ''} theme={theme} setTheme={setTheme} onPrivacy={openPrivacy} />
+              </AppLock>
+              {legal(false)}
+            </MetaProvider>
           </TargetsProvider>
         </MonthsProvider>
       </DataProvider>
@@ -128,6 +137,45 @@ function Shell({ email, theme, setTheme, onPrivacy }: { email: string; theme: Th
   });
   const [entry, setEntry] = useState<EntryTarget | null>(null);
   const primer = useRef<HTMLInputElement>(null);
+  const { categories, income_sources, expenses, insert } = useData();
+  const toast = useToast();
+
+  // Deep links for Siri/Shortcuts: #add?amount=4.50&note=Coffee[&category=Groceries][&type=income][&save=1]
+  useEffect(() => {
+    if (loading || error) return;
+    const handle = () => {
+      const m = location.hash.match(/^#add\?(.*)$/);
+      if (!m) return;
+      const q = new URLSearchParams(m[1]);
+      history.replaceState(null, '', location.pathname + (tab === 'home' ? '' : `#${tab}`));
+      const kind = /^(in|income)$/i.test(q.get('type') ?? '') ? 'income' : 'expense';
+      const amount = parseAmount(q.get('amount') ?? '');
+      const note = (q.get('note') ?? '').trim().slice(0, 500);
+      const want = (q.get('category') ?? q.get('source') ?? '').trim().toLowerCase();
+      let refId: string | null = null;
+      if (kind === 'expense') {
+        refId = categories.find((c) => c.name.toLowerCase() === want)?.id ?? null;
+        if (!refId && note) {
+          const guess = makeCategoriser(categories, expenses)({ key: '', date: today(), description: note, raw: note, type: '', amount: amount || 0, direction: 'out' });
+          refId = guess;
+        }
+      } else refId = income_sources.find((s) => s.name.toLowerCase() === want)?.id ?? null;
+      if (q.get('save') === '1' && amount > 0) {
+        void insert(kind === 'expense' ? 'expenses' : 'income', kind === 'expense' ? { amount, note: note || null, date: today(), category_id: refId } : { amount, note: note || null, date: today(), source_id: refId })
+          .then(() => {
+            const name = kind === 'expense' ? categories.find((c) => c.id === refId)?.name : income_sources.find((s) => s.id === refId)?.name;
+            toast({ text: `Logged ${money(amount)}${note ? ` · ${note}` : ''}${name ? ` · ${name}` : ''}` });
+          })
+          .catch((e) => toast({ text: String(e?.message ?? e), error: true }));
+      } else {
+        setEntry({ kind, prefill: { amount: amount > 0 ? amount.toFixed(2) : '', note, refId } });
+      }
+    };
+    handle();
+    window.addEventListener('hashchange', handle);
+    return () => window.removeEventListener('hashchange', handle);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, error]);
 
   useEffect(() => {
     if (location.hash === '#privacy') return;
@@ -151,7 +199,7 @@ function Shell({ email, theme, setTheme, onPrivacy }: { email: string; theme: Th
       <aside className="sidebar">
         <div className="brand">
           <img src={`${import.meta.env.BASE_URL}pwa-192.png`} alt="" width={32} height={32} />
-          Pocket Ledger
+          Quid
         </div>
         {ready && (
           <button type="button" className="btn gradient side-add" onClick={openQuickAdd}>
@@ -201,7 +249,13 @@ function Shell({ email, theme, setTheme, onPrivacy }: { email: string; theme: Th
         ) : (
           <>
             {tab === 'home' && (
-              <Dashboard onOpenBills={() => setTab('bills')} onOpenSpending={() => setTab('spending')} onOpenMonths={() => setTab('months')} onOpenSavings={() => setTab('goals')} />
+              <Dashboard
+                onOpenBills={() => setTab('bills')}
+                onOpenSpending={() => setTab('spending')}
+                onOpenMonths={() => setTab('months')}
+                onOpenSavings={() => setTab('goals')}
+                onOpenSettings={() => setTab('settings')}
+              />
             )}
             {tab === 'months' && <Months />}
             {tab === 'spending' && <Transactions kind="expense" onEdit={setEntry} />}

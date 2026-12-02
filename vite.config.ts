@@ -8,7 +8,7 @@ function reminderCalendars(): Plugin {
     [
       'BEGIN:VCALENDAR',
       'VERSION:2.0',
-      'PRODID:-//Pocket Ledger//Daily reminder//EN',
+      'PRODID:-//Quid//Daily reminder//EN',
       'CALSCALE:GREGORIAN',
       'BEGIN:VEVENT',
       `UID:pocket-ledger-daily-${hh}${mm}@pocket-ledger`,
@@ -17,10 +17,10 @@ function reminderCalendars(): Plugin {
       'DURATION:PT5M',
       'RRULE:FREQ=DAILY',
       "SUMMARY:💷 Log today's spending",
-      "DESCRIPTION:Open Pocket Ledger from your home screen and add today's income and spending.",
+      "DESCRIPTION:Open Quid from your home screen and add today's income and spending.",
       'BEGIN:VALARM',
       'ACTION:DISPLAY',
-      "DESCRIPTION:Log today's spending in Pocket Ledger",
+      "DESCRIPTION:Log today's spending in Quid",
       'TRIGGER:PT0M',
       'END:VALARM',
       'END:VEVENT',
@@ -51,16 +51,16 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Pocket Ledger',
-        short_name: 'Ledger',
-        description: 'Personal finance tracker',
+        name: 'Quid',
+        short_name: 'Quid',
+        description: 'Quid – personal finance, kept simple',
         lang: 'en-GB',
         start_url: base,
         scope: base,
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#0b0d12',
-        theme_color: '#0b0d12',
+        background_color: '#0b0b0c',
+        theme_color: '#0b0b0c',
         icons: [
           { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'pwa-512.png', sizes: '512x512', type: 'image/png' },
@@ -70,7 +70,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         // The PDF reader is only needed when importing a statement; don't make every install download it.
-        globIgnores: ['**/pdf.worker*', '**/pdf-*.js', '**/pdfImport-*.js'],
+        globIgnores: ['**/pdf.worker*', '**/pdf-*.js', '**/pdfImport-*.js', '**/splash/**'],
         navigateFallback: `${base}index.html`,
         // Never cache Supabase API responses – financial data always comes live.
         // Let calendar files load as real files rather than the app shell.

@@ -1,6 +1,6 @@
-# Pocket Ledger 💷
+# Quid
 
-A private, mobile-first personal finance tracker – income, spending, bills and savings goals in £ – built as an installable web app (PWA) for iPhone.
+**Quid** – a private, mobile-first personal finance tracker – income, spending, bills and savings goals in £ – built as an installable web app (PWA) for iPhone.
 
 ## Features
 
@@ -12,6 +12,10 @@ A private, mobile-first personal finance tracker – income, spending, bills and
 - **Months that roll over** – late-month pay can count towards the next month; leftover money can carry forward.
 - **Monthly analytics** – month-on-month comparisons, daily spending, category breakdown and an all-months table.
 - **Bank statement import** – Lloyds/Halifax PDF statements or CSV exports, read on the device, auto-categorised, with duplicate detection and a check against the statement's own totals.
+- **Payday countdown** – days to payday and how much you can spend per day, with one-tap logging of expected pay.
+- **Tax pot** – for limited-company income: set aside a % each UK tax year and track what's in the pot.
+- **Face ID lock** – optional passkey lock on each device.
+- **Log with Siri** – an iPhone Shortcut can add spending by voice via a `#add?amount=…&note=…` link.
 - **CSV export** and **delete all data**.
 - UK formats throughout (£, DD/MM/YYYY), light and dark mode.
 
