@@ -13,6 +13,8 @@ Built with Vite + React + TypeScript, backed by Supabase, and installable on you
 - **Spending** – editable categories with emoji, filter by month and category, tap any entry to edit or delete.
 - **Bills & recurring payments** – weekly/fortnightly/monthly/quarterly/yearly/one-off, highlighted amber when due within 7 days and red when overdue. Tap ✓ to log the payment as spending and move the due date on.
 - **Savings goals** – target, target date, saved so far, progress bar and the monthly amount needed to hit your date.
+- **Months that roll over** – pay received late in a month (from the 25th by default, adjustable in Settings → Months & pay day) counts towards the *next* month, so being paid on 30 Nov funds December. Optionally run spending on the same pay-day-to-pay-day cycle, and carry money left (or overspent) into the next month.
+- **Monthly analytics** – for each month: left over, carried in/out, income and spending vs last month, % of income kept, average spend per day, daily spending chart, category breakdown with month-on-month change, income by source, biggest purchases, and an all-months table.
 - **CSV export** – everything in one file (or spending / income only). Dates are DD/MM/YYYY.
 - Light / dark / automatic theme, works offline-first as a PWA (data always comes live from Supabase).
 

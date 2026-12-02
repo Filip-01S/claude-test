@@ -1,0 +1,261 @@
+import { useMemo, useState } from 'react';
+import { DailyBars } from '../components/Charts';
+import { Empty, MonthPicker } from '../components/ui';
+import { useData } from '../lib/data';
+import { addDays, currentMonth, fromISODate, money, monthLabel, monthShort, shiftMonth, toISODate, today, ukDate } from '../lib/format';
+import { useMonths } from '../lib/months';
+
+const shortDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
+const fmtRange = (r: { start: string; end: string }) =>
+  `${shortDate.format(fromISODate(r.start))} – ${shortDate.format(fromISODate(r.end))}`;
+
+/** % change, or null when there's nothing to compare against. */
+function change(now: number, before: number): number | null {
+  if (before <= 0.005) return null;
+  return ((now - before) / before) * 100;
+}
+
+function Delta({ pct, goodWhenUp }: { pct: number | null; goodWhenUp: boolean }) {
+  if (pct === null) return <span className="delta muted">–</span>;
+  const r = Math.round(pct);
+  if (r === 0) return <span className="delta muted">same as last month</span>;
+  const good = r > 0 === goodWhenUp;
+  return (
+    <span className={`delta ${good ? 'good' : 'bad'}`}>
+      {r > 0 ? '▲' : '▼'} {Math.abs(r)}% vs last month
+    </span>
+  );
+}
+
+export function Months() {
+  const { expenses, income, categoryById, categoryColor, sourceById } = useData();
+  const { summary, expenseMonth, incomeMonth, spendingRange, incomeRange, activeMonths, prefs } = useMonths();
+  const [month, setMonth] = useState(currentMonth());
+
+  const data = useMemo(() => {
+    const cur = summary(month);
+    const prev = summary(shiftMonth(month, -1));
+    const monthExp = expenses.filter((e) => expenseMonth(e) === month);
+    const prevExp = expenses.filter((e) => expenseMonth(e) === shiftMonth(month, -1));
+    const monthInc = income.filter((i) => incomeMonth(i) === month);
+
+    // Category breakdown with change vs previous month
+    const catTotals = (list: typeof expenses) => {
+      const m = new Map<string, number>();
+      for (const e of list) m.set(e.category_id ?? 'none', (m.get(e.category_id ?? 'none') ?? 0) + e.amount);
+      return m;
+    };
+    const nowCats = catTotals(monthExp);
+    const prevCats = catTotals(prevExp);
+    const cats = [...nowCats.entries()]
+      .map(([id, value]) => ({
+        id,
+        name: id === 'none' ? 'Uncategorised' : (categoryById.get(id)?.name ?? 'Deleted category'),
+        emoji: id === 'none' ? '•' : (categoryById.get(id)?.emoji ?? '•'),
+        color: categoryColor(id === 'none' ? null : id),
+        value,
+        pct: cur.spending ? (value / cur.spending) * 100 : 0,
+        change: change(value, prevCats.get(id) ?? 0),
+      }))
+      .sort((a, b) => b.value - a.value);
+
+    // Income by source
+    const srcMap = new Map<string, number>();
+    for (const i of monthInc) srcMap.set(i.source_id ?? 'none', (srcMap.get(i.source_id ?? 'none') ?? 0) + i.amount);
+    const sources = [...srcMap.entries()]
+      .map(([id, value]) => ({ id, name: id === 'none' ? 'No source' : (sourceById.get(id)?.name ?? 'Deleted source'), value }))
+      .sort((a, b) => b.value - a.value);
+
+    // Spending per day across the period (up to today for the current month)
+    const range = spendingRange(month);
+    const last = range.end < today() ? range.end : today() >= range.start ? today() : range.end;
+    const perDay = new Map<string, number>();
+    for (const e of monthExp) perDay.set(e.date, (perDay.get(e.date) ?? 0) + e.amount);
+    const days: { date: string; value: number }[] = [];
+    for (let d = fromISODate(range.start); toISODate(d) <= range.end; d = addDays(d, 1)) {
+      const iso = toISODate(d);
+      days.push({ date: iso, value: perDay.get(iso) ?? 0 });
+    }
+    const daysSoFar = Math.max(1, days.filter((d) => d.date <= last).length);
+    const avg = cur.spending / daysSoFar;
+    const pr = spendingRange(shiftMonth(month, -1));
+    const prevDays = Math.round((fromISODate(pr.end).getTime() - fromISODate(pr.start).getTime()) / 86_400_000) + 1;
+    const prevAvg = prev.spending / Math.max(1, prevDays);
+
+    const biggest = [...monthExp].sort((a, b) => b.amount - a.amount).slice(0, 5);
+    const rolledIn = monthInc.filter((i) => i.date.slice(0, 7) !== month);
+    const savingsRate = cur.income > 0 ? (cur.net / cur.income) * 100 : null;
+    const prevRate = prev.income > 0 ? (prev.net / prev.income) * 100 : null;
+
+    return { cur, prev, cats, sources, days, avg, prevAvg, biggest, rolledIn, savingsRate, prevRate, monthExp };
+  }, [month, summary, expenses, income, expenseMonth, incomeMonth, spendingRange, categoryById, categoryColor, sourceById]);
+
+  const { cur, prev } = data;
+  const empty = cur.income === 0 && cur.spending === 0;
+  const maxCat = Math.max(1, ...data.cats.map((c) => c.value));
+
+  return (
+    <div className="page">
+      <MonthPicker value={month} onChange={setMonth} />
+      <p className="period muted small">
+        Income {fmtRange(incomeRange(month))} · Spending {fmtRange(spendingRange(month))}
+      </p>
+
+      <div className="months-grid">
+        <section className="card m-summary">
+          <span className="label">Left over in {monthLabel(month)}</span>
+          <span className={`big-num ${cur.net < 0 ? 'spend-text' : ''}`}>{money(cur.net)}</span>
+          {prefs.carryOver && (
+            <div className="carry-line">
+              <span>Carried in {money(cur.carriedIn)}</span>
+              <span>→</span>
+              <span>
+                Carries out <strong>{money(cur.left)}</strong>
+              </span>
+            </div>
+          )}
+          <div className="kpis">
+            <div className="kpi">
+              <span className="label">Income</span>
+              <span className="kpi-value income-text">{money(cur.income)}</span>
+              <Delta pct={change(cur.income, prev.income)} goodWhenUp />
+            </div>
+            <div className="kpi">
+              <span className="label">Spending</span>
+              <span className="kpi-value spend-text">{money(cur.spending)}</span>
+              <Delta pct={change(cur.spending, prev.spending)} goodWhenUp={false} />
+            </div>
+            <div className="kpi">
+              <span className="label">Kept</span>
+              <span className="kpi-value">{data.savingsRate === null ? '–' : `${Math.round(data.savingsRate)}%`}</span>
+              <span className="delta muted">of income</span>
+            </div>
+            <div className="kpi">
+              <span className="label">Per day</span>
+              <span className="kpi-value">{money(data.avg)}</span>
+              {month === currentMonth() ? (
+                <span className="delta muted">so far this month</span>
+              ) : (
+                <Delta pct={change(data.avg, data.prevAvg)} goodWhenUp={false} />
+              )}
+            </div>
+          </div>
+          {data.rolledIn.length > 0 && (
+            <p className="muted small rolled-note">
+              Includes {data.rolledIn.length} payment{data.rolledIn.length === 1 ? '' : 's'} received in {monthShort(shiftMonth(month, -1))} (
+              {money(data.rolledIn.reduce((s, i) => s + i.amount, 0))}) that count towards {monthShort(month)}.
+            </p>
+          )}
+        </section>
+
+        <section className="card m-daily">
+          <h3>Spending per day</h3>
+          {data.monthExp.length ? <DailyBars days={data.days} avg={data.avg} /> : <Empty icon="📅">No spending this month.</Empty>}
+        </section>
+
+        <section className="card m-cats">
+          <h3>By category</h3>
+          {data.cats.length ? (
+            <ul className="cat-bars">
+              {data.cats.map((c) => (
+                <li key={c.id}>
+                  <div className="cat-bar-top">
+                    <span className="row-icon sm" style={{ ['--cat' as string]: c.color }}>{c.emoji}</span>
+                    <span className="cat-name">{c.name}</span>
+                    <span className="cat-amount">{money(c.value)}</span>
+                  </div>
+                  <div className="cat-bar-track">
+                    <div className="cat-bar-fill" style={{ width: `${(c.value / maxCat) * 100}%`, background: c.color }} />
+                  </div>
+                  <div className="cat-bar-meta">
+                    <span>{Math.round(c.pct)}% of spending</span>
+                    <Delta pct={c.change} goodWhenUp={false} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <Empty icon="🍩">No spending this month.</Empty>
+          )}
+        </section>
+
+        <section className="card m-side">
+          <h3>Income by source</h3>
+          {data.sources.length ? (
+            <ul className="list">
+              {data.sources.map((s) => (
+                <li key={s.id} className="row">
+                  <span className="row-main">
+                    <span className="row-title">{s.name}</span>
+                  </span>
+                  <span className="row-amount income-text">{money(s.value)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <Empty icon="💷">No income counted towards this month.</Empty>
+          )}
+
+          <h3 style={{ marginTop: 18 }}>Biggest purchases</h3>
+          {data.biggest.length ? (
+            <ul className="list">
+              {data.biggest.map((e) => {
+                const c = e.category_id ? categoryById.get(e.category_id) : undefined;
+                return (
+                  <li key={e.id} className="row">
+                    <span className="row-icon sm" style={{ ['--cat' as string]: categoryColor(e.category_id) }}>{c?.emoji ?? '•'}</span>
+                    <span className="row-main">
+                      <span className="row-title">{e.note || c?.name || 'Uncategorised'}</span>
+                      <span className="row-sub">{ukDate(e.date)}</span>
+                    </span>
+                    <span className="row-amount">{money(e.amount)}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <Empty>Nothing yet.</Empty>
+          )}
+        </section>
+      </div>
+
+      <section className="card">
+        <h3>All months</h3>
+        {activeMonths.length ? (
+          <div className="table-wrap">
+            <table className="months-table">
+              <thead>
+                <tr>
+                  <th>Month</th>
+                  <th>In</th>
+                  <th>Out</th>
+                  <th>Left</th>
+                  <th className="hide-sm">Kept</th>
+                </tr>
+              </thead>
+              <tbody>
+                {activeMonths.map((m) => {
+                  const s = summary(m);
+                  return (
+                    <tr key={m} className={m === month ? 'on' : ''} onClick={() => setMonth(m)}>
+                      <td>{monthShort(m)} {m.slice(2, 4)}</td>
+                      <td className="income-text">{money(s.income)}</td>
+                      <td>{money(s.spending)}</td>
+                      <td className={s.net < 0 ? 'spend-text' : ''}>{money(s.net)}</td>
+                      <td className="hide-sm muted">{s.income > 0 ? `${Math.round((s.net / s.income) * 100)}%` : '–'}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <Empty icon="📊">Add some income or spending to see monthly analytics.</Empty>
+        )}
+        {!empty && prev.income === 0 && prev.spending === 0 && (
+          <p className="muted small" style={{ marginBottom: 0 }}>Comparisons appear once you have a previous month logged.</p>
+        )}
+      </section>
+    </div>
+  );
+}

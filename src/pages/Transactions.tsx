@@ -2,11 +2,13 @@ import { useMemo, useState } from 'react';
 import type { EntryTarget } from '../components/EntrySheet';
 import { Empty, MonthPicker } from '../components/ui';
 import { useData } from '../lib/data';
-import { currentMonth, friendlyDate, inMonth, money, ukDate } from '../lib/format';
+import { useMonths } from '../lib/months';
+import { currentMonth, friendlyDate, money, monthShort, ukDate } from '../lib/format';
 
 /** List of spending or income with month + category/source filters. Tap a row to edit. */
 export function Transactions({ kind, onEdit }: { kind: 'expense' | 'income'; onEdit: (t: EntryTarget) => void }) {
   const { expenses, income, categories, income_sources, categoryById, sourceById, categoryColor } = useData();
+  const { incomeMonth, expenseMonth } = useMonths();
   const [month, setMonth] = useState(currentMonth());
   const [filter, setFilter] = useState<string>('all');
 
@@ -15,14 +17,14 @@ export function Transactions({ kind, onEdit }: { kind: 'expense' | 'income'; onE
 
   const rows = useMemo(() => {
     const list = isSpend
-      ? expenses.map((e) => ({ id: e.id, amount: e.amount, date: e.date, note: e.note, ref: e.category_id, raw: e }))
-      : income.map((i) => ({ id: i.id, amount: i.amount, date: i.date, note: i.note, ref: i.source_id, raw: i }));
+      ? expenses.map((e) => ({ id: e.id, amount: e.amount, date: e.date, note: e.note, ref: e.category_id, raw: e, bm: expenseMonth(e) }))
+      : income.map((i) => ({ id: i.id, amount: i.amount, date: i.date, note: i.note, ref: i.source_id, raw: i, bm: incomeMonth(i) }));
     return list.filter(
       (r) =>
-        (month === 'all' || inMonth(r.date, month)) &&
+        (month === 'all' || r.bm === month) &&
         (filter === 'all' || (filter === 'none' ? !r.ref : r.ref === filter)),
     );
-  }, [isSpend, expenses, income, month, filter]);
+  }, [isSpend, expenses, income, month, filter, incomeMonth, expenseMonth]);
 
   const total = rows.reduce((s, r) => s + r.amount, 0);
 
@@ -97,7 +99,13 @@ export function Transactions({ kind, onEdit }: { kind: 'expense' | 'income'; onE
                       </span>
                       <span className="row-main">
                         <span className="row-title">{r.note || name}</span>
-                        {r.note && <span className="row-sub">{name}</span>}
+                        {(r.note || r.bm !== r.date.slice(0, 7)) && (
+                          <span className="row-sub">
+                            {r.note ? name : ''}
+                            {r.note && r.bm !== r.date.slice(0, 7) ? ' · ' : ''}
+                            {r.bm !== r.date.slice(0, 7) && <span className="rolled">counts for {monthShort(r.bm)}</span>}
+                          </span>
+                        )}
                       </span>
                       <span className={`row-amount ${isSpend ? '' : 'income-text'}`}>
                         {isSpend ? '−' : '+'}

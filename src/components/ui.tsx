@@ -179,6 +179,7 @@ const PATHS: Record<string, ReactNode> = {
     </>
   ),
   plus: <path d="M12 5v14M5 12h14" />,
+  chart: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
   in: <path d="M17 7 7 17M7 9v8h8" />,
   out: <path d="M7 17 17 7M9 7h8v8" />,
   alert: <path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />,

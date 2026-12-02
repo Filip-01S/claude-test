@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Icon, Sheet, errorText, useToast } from '../components/ui';
 import { exportAllCSV, saveFile, toCSV } from '../lib/csv';
 import { useData } from '../lib/data';
+import { useMonths } from '../lib/months';
 import { today, ukDate } from '../lib/format';
 import { supabase } from '../lib/supabase';
 
@@ -9,11 +10,12 @@ export type Theme = 'system' | 'light' | 'dark';
 
 export function Settings({ email, theme, setTheme }: { email: string; theme: Theme; setTheme: (t: Theme) => void }) {
   const data = useData();
+  const months = useMonths();
   const toast = useToast();
   const [confirmClear, setConfirmClear] = useState(false);
 
   async function exportAll() {
-    await saveFile(`pocket-ledger-${today()}.csv`, exportAllCSV(data));
+    await saveFile(`pocket-ledger-${today()}.csv`, exportAllCSV({ ...data, incomeMonth: months.incomeMonth, expenseMonth: months.expenseMonth }));
   }
   async function exportSpending() {
     const rows = [...data.expenses]
@@ -48,6 +50,8 @@ export function Settings({ email, theme, setTheme }: { email: string; theme: The
               ))}
             </div>
           </section>
+
+          <MonthSettings />
 
           <ListEditor kind="categories" />
         </div>
@@ -172,6 +176,75 @@ function ClearAllSheet({
         </div>
       </form>
     </Sheet>
+  );
+}
+
+function MonthSettings() {
+  const { prefs, setPrefs } = useMonths();
+  const toast = useToast();
+  const save = (p: typeof prefs) =>
+    void setPrefs(p).then(
+      () => toast({ text: 'Saved' }),
+      (e) => toast({ text: errorText(e), error: true }),
+    );
+  const ord = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`;
+
+  return (
+    <section className="card">
+      <h3>Months &amp; pay day</h3>
+      <div className="setting-row">
+        <div className="text">
+          <strong>Pay counts towards next month</strong>
+          <span className="muted small">
+            {prefs.rollDay > 1
+              ? `Income on or after the ${ord(prefs.rollDay)} counts for the following month – e.g. paid 30 Nov → December.`
+              : 'Off – income counts in the month it arrives.'}
+          </span>
+        </div>
+        <select
+          aria-label="Day income rolls into next month"
+          value={prefs.rollDay}
+          onChange={(e) => save({ ...prefs, rollDay: Number(e.target.value) })}
+        >
+          <option value={0}>Off</option>
+          {Array.from({ length: 18 }, (_, i) => i + 14).map((d) => (
+            <option key={d} value={d}>
+              From the {ord(d)}
+            </option>
+          ))}
+        </select>
+      </div>
+      {prefs.rollDay > 1 && (
+        <div className="setting-row">
+          <div className="text">
+            <strong>Same for spending</strong>
+            <span className="muted small">Run each month from pay day to pay day, so spending after pay day counts for the next month too.</span>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={prefs.rollSpending}
+            aria-label="Same for spending"
+            className={`switch${prefs.rollSpending ? ' on' : ''}`}
+            onClick={() => save({ ...prefs, rollSpending: !prefs.rollSpending })}
+          />
+        </div>
+      )}
+      <div className="setting-row">
+        <div className="text">
+          <strong>Carry leftover into next month</strong>
+          <span className="muted small">Money left (or overspent) at the end of a month rolls into the next month's total.</span>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={prefs.carryOver}
+          aria-label="Carry leftover into next month"
+          className={`switch${prefs.carryOver ? ' on' : ''}`}
+          onClick={() => save({ ...prefs, carryOver: !prefs.carryOver })}
+        />
+      </div>
+    </section>
   );
 }
 
