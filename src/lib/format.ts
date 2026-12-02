@@ -1,4 +1,5 @@
 import type { Frequency } from './types';
+import { t, locale } from './i18n';
 
 const gbp = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' });
 const gbpShort = new Intl.NumberFormat('en-GB', {
@@ -38,11 +39,11 @@ export function ukDate(iso: string | null | undefined): string {
   return `${d}/${m}/${y}`;
 }
 
-const dayMonth = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+const dayMonth = new Intl.DateTimeFormat(locale(), { weekday: 'short', day: 'numeric', month: 'short' });
 export const friendlyDate = (iso: string) => {
-  const t = today();
-  if (iso === t) return 'Today';
-  if (iso === toISODate(addDays(fromISODate(t), -1))) return 'Yesterday';
+  const tt = today();
+  if (iso === tt) return t("Today");
+  if (iso === toISODate(addDays(fromISODate(tt), -1))) return t("Yesterday");
   return dayMonth.format(fromISODate(iso));
 };
 
@@ -85,12 +86,12 @@ export function nextDueDate(iso: string, freq: Frequency): string {
 }
 
 export const FREQUENCY_LABEL: Record<Frequency, string> = {
-  weekly: 'Weekly',
-  fortnightly: 'Fortnightly',
-  monthly: 'Monthly',
-  quarterly: 'Quarterly',
-  yearly: 'Yearly',
-  once: 'One-off',
+  weekly: t('Weekly'),
+  fortnightly: t('Fortnightly'),
+  monthly: t('Monthly'),
+  quarterly: t('Quarterly'),
+  yearly: t('Yearly'),
+  once: t('One-off'),
 };
 
 /** Approximate monthly cost of a recurring bill. */
@@ -121,11 +122,13 @@ export function shiftMonth(ym: string, n: number): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
 }
 
-const monthLong = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' });
-const monthShortFmt = new Intl.DateTimeFormat('en-GB', { month: 'short' });
+const monthLong = new Intl.DateTimeFormat(locale(), { month: 'long', year: 'numeric' });
+const monthShortFmt = new Intl.DateTimeFormat(locale(), { month: 'short' });
 
-export const monthLabel = (ym: string) => monthLong.format(fromISODate(`${ym}-01`));
-export const monthShort = (ym: string) => monthShortFmt.format(fromISODate(`${ym}-01`));
+const cap = (s: string) => s.charAt(0).toLocaleUpperCase(locale()) + s.slice(1);
+// Polish month names are lower-case mid-sentence but start our labels, so capitalise them.
+export const monthLabel = (ym: string) => cap(monthLong.format(fromISODate(`${ym}-01`)));
+export const monthShort = (ym: string) => cap(monthShortFmt.format(fromISODate(`${ym}-01`)).replace(/\.$/, ''));
 export const inMonth = (iso: string, ym: string) => iso.startsWith(ym);
 
 export function lastDayOfMonth(ym: string): string {

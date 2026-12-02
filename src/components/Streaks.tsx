@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useData } from '../lib/data';
 import { addDays, currentMonth, fromISODate, toISODate, today } from '../lib/format';
+import { tp } from '../lib/i18n';
 
 /** Gentle motivation: in a row logged and no-spend days this month. */
 export function Streaks() {
@@ -33,11 +34,11 @@ export function Streaks() {
     <div className="streaks">
       <div className={`streak${s.streak >= 3 ? ' hot' : ''}`}>
         <span className="streak-n">{s.streak}</span>
-        <span className="streak-l">day{s.streak === 1 ? '' : 's'} in a row logged</span>
+        <span className="streak-l">{tp(s.streak, 'day in a row logged', 'days in a row logged')}</span>
       </div>
       <div className="streak">
         <span className="streak-n">{s.noSpend}</span>
-        <span className="streak-l">no-spend day{s.noSpend === 1 ? '' : 's'} this month</span>
+        <span className="streak-l">{tp(s.noSpend, 'no-spend day this month', 'no-spend days this month')}</span>
       </div>
     </div>
   );

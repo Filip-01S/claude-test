@@ -7,6 +7,7 @@ import { useData } from '../lib/data';
 import { addDays, fromISODate, money, monthLabel, monthShort, toISODate, today, ukDate } from '../lib/format';
 import { useMonths } from '../lib/months';
 import { useAnalysis } from './Savings';
+import { t, tx, tp } from '../lib/i18n';
 
 /** A "Wrapped"-style look back over a year of your money. */
 export function YearReview() {
@@ -87,79 +88,79 @@ export function YearReview() {
 
       {!r.activeMonths ? (
         <section className="card">
-          <Empty icon="📅">Nothing logged in {year} yet.</Empty>
+          <Empty icon="📅">{tx("Nothing logged in {0} yet.", [year])}</Empty>
         </section>
       ) : (
         <>
           <section className="hero">
-            <span className="label">{year}, all told</span>
+            <span className="label">{tx("{0}, all told", [year])}</span>
             <span className="hero-amount">{money(r.kept)}</span>
             <span className="hero-sub">
-              kept{r.keptPct !== null ? ` – ${Math.max(0, Math.round(r.keptPct))}% of everything you earned` : ''}
+              {tx("kept{0}", [r.keptPct !== null ? t(" – {0}% of everything you earned", [Math.max(0, Math.round(r.keptPct))]) : ''])}
             </span>
             <div className="year-split">
               <span>
-                In <strong>{money(r.totalIn)}</strong>
+                {tx("In {0}", [<strong>{money(r.totalIn)}</strong>])}
               </span>
               <span>
-                Out <strong>{money(r.totalOut)}</strong>
+                {tx("Out {0}", [<strong>{money(r.totalOut)}</strong>])}
               </span>
               <span>
-                <strong>{r.count}</strong> purchases
+                {tx("{0} purchases", [<strong>{r.count}</strong>])}
               </span>
             </div>
           </section>
 
           <section className="card">
-            <h3>Month by month</h3>
+            <h3>{t("Month by month")}</h3>
             <IncomeSpendBars data={r.bars} />
           </section>
 
           <div className="wrapped">
             {r.best && (
               <div className="wrap-tile">
-                <span className="wrap-k">Best month</span>
+                <span className="wrap-k">{t("Best month")}</span>
                 <span className="wrap-v">{monthLabel(r.best.m).split(' ')[0]}</span>
-                <span className="wrap-s">kept {money(r.best.net)}</span>
+                <span className="wrap-s">{tx("kept {0}", [money(r.best.net)])}</span>
               </div>
             )}
             {r.priciest && (
               <div className="wrap-tile">
-                <span className="wrap-k">Priciest month</span>
+                <span className="wrap-k">{t("Priciest month")}</span>
                 <span className="wrap-v">{monthLabel(r.priciest.m).split(' ')[0]}</span>
-                <span className="wrap-s">spent {money(r.priciest.spending)}</span>
+                <span className="wrap-s">{tx("spent {0}", [money(r.priciest.spending)])}</span>
               </div>
             )}
             <div className="wrap-tile">
-              <span className="wrap-k">No-spend days</span>
+              <span className="wrap-k">{t("No-spend days")}</span>
               <span className="wrap-v">{r.noSpend}</span>
-              <span className="wrap-s">days with nothing spent</span>
+              <span className="wrap-s">{t("days with nothing spent")}</span>
             </div>
             {r.biggest && (
               <div className="wrap-tile">
-                <span className="wrap-k">Biggest purchase</span>
+                <span className="wrap-k">{t("Biggest purchase")}</span>
                 <span className="wrap-v">{money(r.biggest.amount)}</span>
-                <span className="wrap-s">{r.biggest.note || categoryById.get(r.biggest.category_id ?? '')?.name || 'Uncategorised'} · {ukDate(r.biggest.date)}</span>
+                <span className="wrap-s">{r.biggest.note || categoryById.get(r.biggest.category_id ?? '')?.name || t("Uncategorised")} · {ukDate(r.biggest.date)}</span>
               </div>
             )}
             {analysis.recurringMonthly > 0 && (
               <div className="wrap-tile">
-                <span className="wrap-k">Repeat payments</span>
+                <span className="wrap-k">{t("Repeat payments")}</span>
                 <span className="wrap-v">{money(analysis.recurringMonthly * 12)}</span>
-                <span className="wrap-s">a year at today's prices</span>
+                <span className="wrap-s">{t("a year at today's prices")}</span>
               </div>
             )}
             {saved > 0 && (
               <div className="wrap-tile">
-                <span className="wrap-k">In your goals</span>
+                <span className="wrap-k">{t("In your goals")}</span>
                 <span className="wrap-v">{money(saved)}</span>
-                <span className="wrap-s">saved towards goals</span>
+                <span className="wrap-s">{t("saved towards goals")}</span>
               </div>
             )}
           </div>
 
           <section className="card">
-            <h3>Top categories</h3>
+            <h3>{t("Top categories")}</h3>
             <ul className="list">
               {r.cats.map(([id, v], i) => {
                 const c = categoryById.get(id);
@@ -168,8 +169,8 @@ export function YearReview() {
                     <span className="rank">{i + 1}</span>
                     <span className="row-icon sm" style={{ ['--cat' as string]: categoryColor(id === 'none' ? null : id) }}>{c?.emoji ?? '•'}</span>
                     <span className="row-main">
-                      <span className="row-title">{c?.name ?? 'Uncategorised'}</span>
-                      <span className="row-sub">{r.totalOut ? Math.round((v / r.totalOut) * 100) : 0}% of spending</span>
+                      <span className="row-title">{c?.name ?? t("Uncategorised")}</span>
+                      <span className="row-sub">{tx("{0}% of spending", [r.totalOut ? Math.round((v / r.totalOut) * 100) : 0])}</span>
                     </span>
                     <span className="row-amount">{money(v)}</span>
                   </li>
@@ -180,7 +181,7 @@ export function YearReview() {
 
           {r.topShops.length > 0 && (
             <section className="card">
-              <h3>Where you spent most</h3>
+              <h3>{t("Where you spent most")}</h3>
               <ul className="list">
                 {r.topShops.map((s, i) => (
                   <li key={s.name} className="row">
@@ -188,7 +189,7 @@ export function YearReview() {
                     <span className="row-main">
                       <span className="row-title">{s.name}</span>
                       <span className="row-sub">
-                        {s.count} time{s.count === 1 ? '' : 's'} · avg {money(s.total / s.count)}
+                        {tp(s.count, '{n} time · avg {avg}', '{n} times · avg {avg}', { avg: money(s.total / s.count) })}
                       </span>
                     </span>
                     <span className="row-amount">{money(s.total)}</span>

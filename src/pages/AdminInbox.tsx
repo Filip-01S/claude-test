@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Empty, errorText, useToast } from '../components/ui';
 import { KIND_LABEL, STATUS_LABEL, type Message } from '../components/Contact';
 import { supabase } from '../lib/supabase';
+import { t, tx, locale } from '../lib/i18n';
 
 const DAY = 86_400_000;
 /** Complaints and data requests must be acknowledged within 30 days (Data (Use and Access) Act 2025). */
@@ -40,7 +41,7 @@ export function AdminInbox({ emailOf }: { emailOf: (id: string) => string }) {
       delete n[m.id];
       return n;
     });
-    toast({ text: status === 'resolved' ? 'Marked resolved' : status === 'acknowledged' ? 'Acknowledged' : 'Reopened' });
+    toast({ text: status === 'resolved' ? t("Marked resolved") : status === 'acknowledged' ? t("Acknowledged") : t("Reopened") });
     await load();
     window.dispatchEvent(new Event('quid:accounts-changed'));
   }
@@ -50,14 +51,14 @@ export function AdminInbox({ emailOf }: { emailOf: (id: string) => string }) {
   return (
     <section className="card" id="inbox">
       <div className="card-head">
-        <h3>Messages {openCount > 0 && <span className="nav-badge" style={{ marginLeft: 6 }}>{openCount}</span>}</h3>
+        <h3>{tx("Messages {0}", [openCount > 0 && <span className="nav-badge" style={{ marginLeft: 6 }}>{openCount}</span>])}</h3>
         <div className="segmented small">
-          <button type="button" className={show === 'open' ? 'on' : ''} onClick={() => setShow('open')}>To do</button>
-          <button type="button" className={show === 'all' ? 'on' : ''} onClick={() => setShow('all')}>All</button>
+          <button type="button" className={show === 'open' ? 'on' : ''} onClick={() => setShow('open')}>{t("To do")}</button>
+          <button type="button" className={show === 'all' ? 'on' : ''} onClick={() => setShow('all')}>{t("All")}</button>
         </div>
       </div>
       <p className="muted small" style={{ marginTop: -4 }}>
-        Complaints and data requests need acknowledging within 30 days, then a reply without undue delay. Replies show to the person in Settings.
+        {t("Complaints and data requests need acknowledging within 30 days, then a reply without undue delay. Replies show to the person in Settings.")}
       </p>
       {!list ? (
         <div className="skeleton short" />
@@ -74,39 +75,39 @@ export function AdminInbox({ emailOf }: { emailOf: (id: string) => string }) {
                     {KIND_LABEL[m.kind]} <span className="muted small">· {emailOf(m.user_id)}</span>
                   </span>
                   <span className={`pill ${m.status === 'resolved' ? 'ok' : level}`}>
-                    {due ? (age >= 30 ? `${age} days – overdue` : `acknowledge in ${30 - age}d`) : STATUS_LABEL[m.status]}
+                    {due ? (age >= 30 ? t("{0} days – overdue", [age]) : t("acknowledge in {0}d", [30 - age])) : STATUS_LABEL[m.status]}
                   </span>
                 </div>
                 <p className="msg-body">{m.body}</p>
                 <span className="row-sub">
-                  {new Date(m.created_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                  {m.acknowledged_at ? ` · acknowledged ${new Date(m.acknowledged_at).toLocaleDateString('en-GB')}` : ''}
-                  {m.resolved_at ? ` · resolved ${new Date(m.resolved_at).toLocaleDateString('en-GB')}` : ''}
+                  {new Date(m.created_at).toLocaleString(locale(), { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                  {m.acknowledged_at ? t(" · acknowledged {0}", [new Date(m.acknowledged_at).toLocaleDateString(locale())]) : ''}
+                  {m.resolved_at ? t(" · resolved {0}", [new Date(m.resolved_at).toLocaleDateString(locale())]) : ''}
                 </span>
-                {m.reply && <p className="msg-reply"><strong>Your reply:</strong> {m.reply}</p>}
+                {m.reply && <p className="msg-reply"><strong>{t("Your reply:")}</strong> {m.reply}</p>}
                 {m.status !== 'resolved' ? (
                   <>
                     <textarea
                       rows={2}
                       maxLength={4000}
-                      placeholder={m.reply ? 'Replace your reply (optional)' : 'Reply (optional – they see this in the app)'}
-                      aria-label="Reply"
+                      placeholder={m.reply ? t("Replace your reply (optional)") : t("Reply (optional – they see this in the app)")}
+                      aria-label={t("Reply")}
                       value={replies[m.id] ?? ''}
                       onChange={(e) => setReplies((r) => ({ ...r, [m.id]: e.target.value }))}
                       style={{ minHeight: 64 }}
                     />
                     <div className="row-2">
                       <button type="button" className="btn ghost small" disabled={busy === m.id} onClick={() => void update(m, 'acknowledged')}>
-                        {m.status === 'acknowledged' ? 'Save reply' : 'Acknowledge'}
+                        {m.status === 'acknowledged' ? t("Save reply") : t("Acknowledge")}
                       </button>
                       <button type="button" className="btn primary small" disabled={busy === m.id} onClick={() => void update(m, 'resolved')}>
-                        Resolve
+                        {t("Resolve")}
                       </button>
                     </div>
                   </>
                 ) : (
                   <button type="button" className="link-btn small" disabled={busy === m.id} onClick={() => void update(m, 'open')} style={{ alignSelf: 'flex-start', padding: 0 }}>
-                    Reopen
+                    {t("Reopen")}
                   </button>
                 )}
               </li>
@@ -114,7 +115,7 @@ export function AdminInbox({ emailOf }: { emailOf: (id: string) => string }) {
           })}
         </ul>
       ) : (
-        <Empty>{show === 'open' ? 'Nothing waiting – all caught up.' : 'No messages yet.'}</Empty>
+        <Empty>{show === 'open' ? t("Nothing waiting – all caught up.") : t("No messages yet.")}</Empty>
       )}
     </section>
   );

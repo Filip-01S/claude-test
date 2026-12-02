@@ -6,9 +6,11 @@ import { currentMonth, money, parseAmount, shiftMonth, today } from '../lib/form
 import { useTargets } from '../lib/targets';
 import { normaliseAutoBills } from '../lib/autoLog';
 import { Icon, errorText, useToast } from './ui';
+import { t, tx } from '../lib/i18n';
+import { canonicalName } from '../lib/defaults';
 
 const ord = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`;
-const COMMON_BILLS = ['Rent or mortgage', 'Council tax', 'Energy', 'Phone', 'Broadband', 'Streaming'];
+const COMMON_BILLS = [t('Rent or mortgage'), t('Council tax'), t('Energy'), t('Phone'), t('Broadband'), t('Streaming')];
 
 /** Has this person finished (or skipped) set-up? Existing users with data never see it. */
 export function useNeedsOnboarding() {
@@ -54,7 +56,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
     setBusy(true);
     try {
       const amount = payAmount.trim() ? parseAmount(payAmount) : 0;
-      const salary = income_sources.find((s) => s.name.toLowerCase() === 'salary')?.id ?? null;
+      const salary = income_sources.find((s) => canonicalName(s.name) === 'salary')?.id ?? null;
       const p = { ...newPayday(payDay), amount: Number.isFinite(amount) && amount > 0 ? amount : 0, sourceId: salary };
       const auto = payAuto && p.amount > 0;
       await setPaydays({ enabled: true, items: [...paydays.items, { ...p, auto, autoFrom: auto ? today() : null }].slice(-8) });
@@ -68,8 +70,8 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
   async function saveBills() {
     setBusy(true);
     try {
-      const billsCat = categories.find((c) => c.name.toLowerCase() === 'bills')?.id ?? null;
-      const subsCat = categories.find((c) => c.name.toLowerCase() === 'subscriptions')?.id ?? billsCat;
+      const billsCat = categories.find((c) => canonicalName(c.name) === 'bills')?.id ?? null;
+      const subsCat = categories.find((c) => canonicalName(c.name) === 'subscriptions')?.id ?? billsCat;
       const added: string[] = [];
       for (const b of bills) {
         const amount = parseAmount(b.amount);
@@ -109,82 +111,82 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
 
   const steps = 5;
   return (
-    <div className="onboarding" role="dialog" aria-modal="true" aria-label="Set up Quid">
+    <div className="onboarding" role="dialog" aria-modal="true" aria-label={t("Set up Quid")}>
       <div className="onboarding-card">
         <div className="onboarding-top">
-          <div className="dots" aria-label={`Step ${step + 1} of ${steps}`}>
+          <div className="dots" aria-label={t("Step {0} of {1}", [step + 1, steps])}>
             {Array.from({ length: steps }, (_, i) => (
               <span key={i} className={i <= step ? 'on' : ''} />
             ))}
           </div>
           {step < 4 && (
             <button type="button" className="link-btn" onClick={() => void finish()} disabled={busy}>
-              Skip set-up
+              {t("Skip set-up")}
             </button>
           )}
         </div>
 
         {step === 0 && (
           <div className="stack">
-            <h2>Welcome to Quid</h2>
-            <p className="muted">Three quick questions so your dashboard is useful from day one. You can change any of it later in Settings.</p>
+            <h2>{t("Welcome to Quid")}</h2>
+            <p className="muted">{t("Three quick questions so your dashboard is useful from day one. You can change any of it later in Settings.")}</p>
             <ul className="onboarding-list">
-              <li>When you're paid – your months follow your payday.</li>
-              <li>Your regular bills – so you know what's really left.</li>
-              <li>How much you'd like to keep each month.</li>
+              <li>{t("When you're paid – your months follow your payday.")}</li>
+              <li>{t("Your regular bills – so you know what's really left.")}</li>
+              <li>{t("How much you'd like to keep each month.")}</li>
             </ul>
             <button type="button" className="btn primary wide" onClick={() => setStep(1)}>
-              Let's go
+              {t("Let's go")}
             </button>
           </div>
         )}
 
         {step === 1 && (
           <div className="stack">
-            <h2>When are you paid?</h2>
+            <h2>{t("When are you paid?")}</h2>
             {!noPayday && (
               <>
                 <div className="row-2">
                   <label className="field">
-                    <span>Day of the month</span>
-                    <select value={payDay} onChange={(e) => setPayDay(Number(e.target.value))} aria-label="Payday">
+                    <span>{t("Day of the month")}</span>
+                    <select value={payDay} onChange={(e) => setPayDay(Number(e.target.value))} aria-label={t("Payday")}>
                       {Array.from({ length: 31 }, (_, d) => d + 1).map((d) => (
                         <option key={d} value={d}>
                           {ord(d)}
-                          {d >= 29 ? ' (or last day)' : ''}
+                          {d >= 29 ? t(" (or last day)") : ''}
                         </option>
                       ))}
                     </select>
                   </label>
                   <label className="field">
-                    <span>Take-home pay (£)</span>
-                    <input inputMode="decimal" placeholder="Optional" value={payAmount} onChange={(e) => setPayAmount(e.target.value)} aria-label="Take-home pay" />
+                    <span>{t("Take-home pay (£)")}</span>
+                    <input inputMode="decimal" placeholder={t("Optional")} value={payAmount} onChange={(e) => setPayAmount(e.target.value)} aria-label={t("Take-home pay")} />
                   </label>
                 </div>
                 <label className="check-row">
                   <input type="checkbox" checked={payAuto} onChange={(e) => setPayAuto(e.target.checked)} />
-                  <span>Log my pay automatically each payday</span>
+                  <span>{t("Log my pay automatically each payday")}</span>
                 </label>
               </>
             )}
             <label className="check-row">
               <input type="checkbox" checked={noPayday} onChange={(e) => setNoPayday(e.target.checked)} />
-              <span>I'm not paid on a set day each month</span>
+              <span>{t("I'm not paid on a set day each month")}</span>
             </label>
             <button type="button" className="btn primary wide" disabled={busy} onClick={() => void savePayday()}>
-              Next
+              {t("Next")}
             </button>
           </div>
         )}
 
         {step === 2 && (
           <div className="stack">
-            <h2>Regular bills</h2>
-            <p className="muted small" style={{ margin: 0 }}>Fill in the ones you pay – leave the rest blank. Ticked bills are logged as spending automatically on the day.</p>
+            <h2>{t("Regular bills")}</h2>
+            <p className="muted small" style={{ margin: 0 }}>{t("Fill in the ones you pay – leave the rest blank. Ticked bills are logged as spending automatically on the day.")}</p>
             <div className="onboarding-bills">
               {bills.map((b, i) => (
                 <div key={i} className="onboarding-bill">
-                  <input aria-label="Bill name" value={b.name} onChange={(e) => setBills((xs) => xs.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
+                  <input aria-label={t("Bill name")} value={b.name} onChange={(e) => setBills((xs) => xs.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
                   <input aria-label={`${b.name} amount`} inputMode="decimal" placeholder="£" value={b.amount} onChange={(e) => setBills((xs) => xs.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))} />
                   <select aria-label={`${b.name} day`} value={b.day} onChange={(e) => setBills((xs) => xs.map((x, j) => (j === i ? { ...x, day: e.target.value } : x)))}>
                     {Array.from({ length: 31 }, (_, d) => d + 1).map((d) => (
@@ -193,24 +195,24 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                       </option>
                     ))}
                   </select>
-                  <input type="checkbox" className="mini-check" aria-label={`Log ${b.name} automatically`} checked={b.auto} onChange={(e) => setBills((xs) => xs.map((x, j) => (j === i ? { ...x, auto: e.target.checked } : x)))} />
+                  <input type="checkbox" className="mini-check" aria-label={t("Log {0} automatically", [b.name])} checked={b.auto} onChange={(e) => setBills((xs) => xs.map((x, j) => (j === i ? { ...x, auto: e.target.checked } : x)))} />
                 </div>
               ))}
             </div>
             <button type="button" className="btn ghost small" onClick={() => setBills((xs) => [...xs, { name: '', amount: '', day: '1', auto: true }])}>
-              <Icon name="plus" size={16} /> Another bill
+              <Icon name="plus" size={16} />{' '}{t("Another bill")}
             </button>
             <button type="button" className="btn primary wide" disabled={busy} onClick={() => void saveBills()}>
-              Next
+              {t("Next")}
             </button>
           </div>
         )}
 
         {step === 3 && (
           <div className="stack">
-            <h2>How much would you like to keep?</h2>
+            <h2>{t("How much would you like to keep?")}</h2>
             <p className="muted small" style={{ margin: 0 }}>
-              A share of each month's income to save. It's taken off your “safe to spend” figure so you don't spend it by accident.
+              {t("A share of each month's income to save. It's taken off your “safe to spend” figure so you don't spend it by accident.")}
             </p>
             <div className="keep-options">
               {[0, 5, 10, 15, 20, 25, 30].map((p) => (
@@ -221,25 +223,25 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
             </div>
             {payAmount && parseAmount(payAmount) > 0 && keep > 0 && (
               <p className="muted small" style={{ margin: 0 }}>
-                That's about {money((parseAmount(payAmount) * keep) / 100)} a month.
+                {tx("That's about {0} a month.", [money((parseAmount(payAmount) * keep) / 100)])}
               </p>
             )}
             <button type="button" className="btn primary wide" disabled={busy} onClick={() => void saveKeep()}>
-              Next
+              {t("Next")}
             </button>
           </div>
         )}
 
         {step === 4 && (
           <div className="stack">
-            <h2>You're set</h2>
+            <h2>{t("You're set")}</h2>
             <ul className="onboarding-list">
-              <li>Tap <strong>+</strong> to log spending – it takes a couple of seconds.</li>
-              <li>Have a statement? Settings → <strong>Import a bank statement</strong> brings in past months.</li>
-              <li>On iPhone, Share → <strong>Add to Home Screen</strong> makes Quid an app.</li>
+              <li>{tx("Tap {0} to log spending – it takes a couple of seconds.", [<strong>+</strong>])}</li>
+              <li>{tx("Have a statement? Settings → {0} brings in past months.", [<strong>{t("Import a bank statement")}</strong>])}</li>
+              <li>{tx("On iPhone, Share → {0} makes Quid an app.", [<strong>{t("Add to Home Screen")}</strong>])}</li>
             </ul>
             <button type="button" className="btn primary wide" disabled={busy} onClick={() => void finish()}>
-              Start using Quid
+              {t("Start using Quid")}
             </button>
           </div>
         )}

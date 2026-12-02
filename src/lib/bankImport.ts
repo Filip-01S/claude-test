@@ -9,6 +9,8 @@
  */
 import { parseAmount } from './format';
 import type { Category, Expense, Income, IncomeSource } from './types';
+import { t } from './i18n';
+import { canonicalName } from './defaults';
 
 export interface BankTxn {
   key: string; // stable id for this row within the file
@@ -104,13 +106,13 @@ const norm = (h: string) => h.toLowerCase().replace(/[^a-z]/g, '');
 
 /** Which bank a CSV came from, judging by its column names (only used as a label). */
 function detectBank(h: string[]): string {
-  if (h.includes('transactiondescription') && h.includes('debitamount') && h.includes('sortcode')) return 'Lloyds / Halifax';
+  if (h.includes('transactiondescription') && h.includes('debitamount') && h.includes('sortcode')) return t("Lloyds / Halifax");
   if (h.includes('emoji') && h.includes('transactionid')) return 'Monzo';
   if (h.includes('counterparty') && h.includes('spendingcategory')) return 'Starling';
   if (h.includes('starteddate') && h.includes('completeddate')) return 'Revolut';
   if (h.includes('subcategory') && h.includes('memo')) return 'Barclays';
   if (h.includes('paidout') && h.includes('paidin') && h.includes('transactiontype')) return 'Nationwide';
-  return 'Bank CSV';
+  return t("Bank CSV");
 }
 
 /** HSBC and some others export just "date, description, amount" with no header row. */
@@ -255,7 +257,7 @@ export function ruleFor(text: string, rules: CategoryRule[], categories: Categor
 }
 
 export function makeCategoriser(categories: Category[], expenses: Expense[], rules: CategoryRule[] = []) {
-  const byName = new Map(categories.map((c) => [c.name.toLowerCase(), c.id]));
+  const byName = new Map(categories.map((c) => [canonicalName(c.name), c.id]));
   // Learn from the past: merchant → last category you used for it.
   const learned = new Map<string, string>();
   for (const e of [...expenses].sort((a, b) => a.date.localeCompare(b.date))) {
@@ -281,7 +283,7 @@ export function makeSourcer(sources: IncomeSource[], income: Income[]) {
   for (const i of [...income].sort((a, b) => a.date.localeCompare(b.date))) {
     if (i.note && i.source_id) learned.set(merchantKey(i.note), i.source_id);
   }
-  const other = sources.find((s) => s.name.toLowerCase() === 'other')?.id ?? null;
+  const other = sources.find((s) => canonicalName(s.name) === 'other')?.id ?? null;
   return (t: BankTxn): string | null => {
     const k = merchantKey(t.description);
     if (k && learned.has(k)) return learned.get(k)!;

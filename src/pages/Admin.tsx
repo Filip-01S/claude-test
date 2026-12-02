@@ -6,6 +6,7 @@ import { useProfile } from '../lib/profile';
 import { supabase } from '../lib/supabase';
 import { TwoFactorSettings, useMfa } from '../components/TwoFactor';
 import { AdminInbox } from './AdminInbox';
+import { t, tx, locale, tp } from '../lib/i18n';
 
 /** One account as the admin sees it. Counts and dates only – never what anyone entered. */
 interface Account {
@@ -37,16 +38,16 @@ interface AuditRow {
 type Filter = 'all' | 'waiting' | 'approved' | 'declined' | 'admins';
 const statusOf = (a: Account) => (a.rejected ? 'declined' : a.approved ? 'approved' : 'waiting');
 const ago = (iso?: string | null) => {
-  if (!iso) return 'never';
+  if (!iso) return t('never');
   const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
-  return days <= 0 ? 'today' : days === 1 ? 'yesterday' : days < 30 ? `${days} days ago` : ukDate(iso.slice(0, 10));
+  return days <= 0 ? t('today') : days === 1 ? t('yesterday') : days < 30 ? tp(days, '{n} day ago', '{n} days ago') : ukDate(iso.slice(0, 10));
 };
 
 /** Owner-only: manage who can use Quid. Needs two-factor once migration 004 is run. */
 export function Admin() {
   const { profile: me } = useProfile();
   const mfa = useMfa();
-  if (!me?.is_admin) return <div className="page"><section className="card"><Empty>Only the owner can see this page.</Empty></section></div>;
+  if (!me?.is_admin) return <div className="page"><section className="card"><Empty>{t("Only the owner can see this page.")}</Empty></section></div>;
   const needsMfa = me.terms_version !== undefined && !mfa.verified;
   if (mfa.loading) return <div className="page"><div className="skeleton" /></div>;
   if (needsMfa)
@@ -54,7 +55,7 @@ export function Admin() {
       <div className="page">
         <TwoFactorSettings
           mfa={mfa}
-          intro="Admin tools can change who has access to Quid, so they need two-factor sign-in. Set it up with an authenticator app (on iPhone, the Passwords app works) – it takes a minute."
+          intro={t("Admin tools can change who has access to Quid, so they need two-factor sign-in. Set it up with an authenticator app (on iPhone, the Passwords app works) – it takes a minute.")}
         />
       </div>
     );
@@ -132,7 +133,7 @@ function AdminBody() {
 
   async function approveAll() {
     const waiting = rows!.filter((a) => statusOf(a) === 'waiting');
-    if (!waiting.length || !confirm(`Approve all ${waiting.length} waiting account${waiting.length === 1 ? '' : 's'}?`)) return;
+    if (!waiting.length || !confirm(tp(waiting.length, 'Approve {n} waiting account?', 'Approve all {n} waiting accounts?'))) return;
     setBusy(true);
     for (const a of waiting) {
       const { error } = await supabase.rpc('set_approval', { target: a.id, approve: true });
@@ -141,13 +142,13 @@ function AdminBody() {
         break;
       }
     }
-    toast({ text: `Approved ${waiting.length}` });
+    toast({ text: t("Approved {0}", [waiting.length]) });
     await load();
     setBusy(false);
   }
 
   async function exportCsv() {
-    const header = ['Email', 'Name', 'Status', 'Admin', 'Signed up', 'Last sign-in', 'Email confirmed', 'Entries', 'Last active', 'Note'];
+    const header = [t("Email"), t("Name"), t("Status"), t("Admin"), t("Signed up"), t("Last sign-in"), t("Email confirmed"), t("Entries"), t("Last active"), t("Note")];
     const data = rows!.map((a) => [
       a.email, a.display_name, statusOf(a), a.is_admin ? 'yes' : '', ukDate(a.created_at.slice(0, 10)),
       a.last_sign_in_at ? ukDate(a.last_sign_in_at.slice(0, 10)) : '', a.email_confirmed_at ? 'yes' : 'no',
@@ -159,40 +160,39 @@ function AdminBody() {
   return (
     <div className="page wide-admin">
       <div className="admin-stats">
-        <div className="stat"><span className="label">Accounts</span><span className="stat-value">{counts.all}</span></div>
-        <div className={`stat${counts.waiting ? ' attention' : ''}`}><span className="label">Waiting</span><span className="stat-value">{counts.waiting}</span></div>
-        <div className="stat"><span className="label">New in 30 days</span><span className="stat-value">{counts.newThisMonth}</span></div>
-        {full && <div className="stat"><span className="label">Active this week</span><span className="stat-value">{counts.activeThisWeek}</span></div>}
+        <div className="stat"><span className="label">{t("Accounts")}</span><span className="stat-value">{counts.all}</span></div>
+        <div className={`stat${counts.waiting ? ' attention' : ''}`}><span className="label">{t("Waiting")}</span><span className="stat-value">{counts.waiting}</span></div>
+        <div className="stat"><span className="label">{t("New in 30 days")}</span><span className="stat-value">{counts.newThisMonth}</span></div>
+        {full && <div className="stat"><span className="label">{t("Active this week")}</span><span className="stat-value">{counts.activeThisWeek}</span></div>}
       </div>
 
       {!full && (
         <p className="totals-check warn">
-          Run <code>supabase/migrations/003_admin_tools.sql</code> in Supabase to unlock sign-in details, notes, admin roles,
-          deleting accounts and the activity log.
+          {tx("Run {0} in Supabase to unlock sign-in details, notes, admin roles, deleting accounts and the activity log.", [<code>{t("supabase/migrations/003_admin_tools.sql")}</code>])}
         </p>
       )}
 
       <section className="card">
         <div className="admin-tools">
-          <input type="search" placeholder="Search name, email or note" aria-label="Search accounts" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input type="search" placeholder={t("Search name, email or note")} aria-label={t("Search accounts")} value={q} onChange={(e) => setQ(e.target.value)} />
           <div className="admin-tool-btns">
             {counts.waiting > 0 && (
               <button type="button" className="btn primary small" disabled={busy} onClick={() => void approveAll()}>
-                Approve all waiting
+                {t("Approve all waiting")}
               </button>
             )}
             <button type="button" className="btn ghost small" onClick={() => void exportCsv()}>
-              Export CSV
+              {t("Export CSV")}
             </button>
             <button type="button" className="btn ghost small" onClick={() => void load()}>
-              Refresh
+              {t("Refresh")}
             </button>
           </div>
         </div>
         <div className="filter-chips" role="tablist">
           {(['all', 'waiting', 'approved', 'declined', 'admins'] as Filter[]).map((f) => (
             <button key={f} type="button" role="tab" className={`chip${filter === f ? ' on' : ''}`} onClick={() => setFilter(f)}>
-              {f[0].toUpperCase() + f.slice(1)} <span className="chip-n">{counts[f]}</span>
+              {t(f[0].toUpperCase() + f.slice(1))} <span className="chip-n">{counts[f]}</span>
             </button>
           ))}
         </div>
@@ -206,35 +206,35 @@ function AdminBody() {
                   <span className="row-main">
                     <span className="row-title">
                       {a.display_name || a.email}
-                      {a.is_admin && <span className="pill save" style={{ marginLeft: 8 }}>admin</span>}
-                      {a.id === me.id && <span className="pill" style={{ marginLeft: 6 }}>you</span>}
+                      {a.is_admin && <span className="pill save" style={{ marginLeft: 8 }}>{t("admin")}</span>}
+                      {a.id === me.id && <span className="pill" style={{ marginLeft: 6 }}>{t("you")}</span>}
                     </span>
                     <span className="row-sub">
                       {a.display_name ? `${a.email} · ` : ''}
-                      {statusOf(a)}
-                      {full ? ` · last sign-in ${ago(a.last_sign_in_at)}` : ` · joined ${ukDate(a.created_at.slice(0, 10))}`}
+                      {t(statusOf(a))}
+                      {full ? t(" · last sign-in {0}", [ago(a.last_sign_in_at)]) : t(" · joined {0}", [ukDate(a.created_at.slice(0, 10))])}
                       {a.admin_note ? ` · ${a.admin_note}` : ''}
                     </span>
                   </span>
                 </button>
                 {statusOf(a) === 'waiting' && (
                   <button type="button" className="btn primary small" disabled={busy} onClick={() => void call('set_approval', { target: a.id, approve: true }, `${a.email} approved`)}>
-                    Approve
+                    {t("Approve")}
                   </button>
                 )}
               </li>
             ))}
           </ul>
         ) : (
-          <Empty>No accounts match.</Empty>
+          <Empty>{t("No accounts match.")}</Empty>
         )}
       </section>
 
-      <AdminInbox emailOf={(id) => rows.find((r) => r.id === id)?.email ?? 'deleted account'} />
+      <AdminInbox emailOf={(id) => rows.find((r) => r.id === id)?.email ?? t("deleted account")} />
 
       {full && (
         <section className="card">
-          <h3>Activity</h3>
+          <h3>{t("Activity")}</h3>
           {audit.length ? (
             <ul className="list audit">
               {audit.map((r) => (
@@ -244,24 +244,24 @@ function AdminBody() {
                       {r.action} {r.target_email ? <span className="muted">· {r.target_email}</span> : null}
                     </span>
                     <span className="row-sub">
-                      {r.actor_email ?? 'someone'} · {new Date(r.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                      {r.actor_email ?? 'someone'} · {new Date(r.at).toLocaleString(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
                     </span>
                   </span>
                 </li>
               ))}
             </ul>
           ) : (
-            <Empty>Nothing yet. Approvals and other changes will be listed here.</Empty>
+            <Empty>{t("Nothing yet. Approvals and other changes will be listed here.")}</Empty>
           )}
         </section>
       )}
 
       <section className="card">
-        <h3>Adding someone yourself</h3>
+        <h3>{t("Adding someone yourself")}</h3>
         <ol className="admin-help">
-          <li>In Supabase: Authentication → Users → <strong>Add user</strong> → <strong>Create new user</strong>, with their email and a temporary password, and tick “Auto Confirm User”.</li>
-          <li>They'll appear above – approve them.</li>
-          <li>Send them the temporary password. The first time they sign in, Quid makes them choose their own.</li>
+          <li>{tx("In Supabase: Authentication → Users → {0} → {1}, with their email and a temporary password, and tick “Auto Confirm User”.", [<strong>{t("Add user")}</strong>, <strong>{t("Create new user")}</strong>])}</li>
+          <li>{t("They'll appear above – approve them.")}</li>
+          <li>{t("Send them the temporary password. The first time they sign in, Quid makes them choose their own.")}</li>
         </ol>
       </section>
 
@@ -292,43 +292,43 @@ function AccountSheet({
   const st = statusOf(a);
 
   return (
-    <Sheet title={a.display_name || a.email || 'Account'} onClose={onClose}>
+    <Sheet title={a.display_name || a.email || t("Account")} onClose={onClose}>
       <div className="form">
         <dl className="details">
-          <dt>Email</dt><dd>{a.email}</dd>
-          <dt>Status</dt><dd className={`status-text-${st}`}>{st === 'waiting' ? 'Waiting for approval' : st === 'approved' ? 'Approved' : 'Declined / revoked'}{a.is_admin ? ' · admin' : ''}</dd>
-          <dt>Joined</dt><dd>{ukDate(a.created_at.slice(0, 10))} · {a.requested_via_app ? 'asked through the app' : 'created in Supabase'}</dd>
+          <dt>{t("Email")}</dt><dd>{a.email}</dd>
+          <dt>{t("Status")}</dt><dd className={`status-text-${st}`}>{st === 'waiting' ? t("Waiting for approval") : st === 'approved' ? t("Approved") : t("Declined / revoked")}{a.is_admin ? t(" · admin") : ''}</dd>
+          <dt>{t("Joined")}</dt><dd>{ukDate(a.created_at.slice(0, 10))} · {a.requested_via_app ? t("asked through the app") : t("created in Supabase")}</dd>
           {full && (
             <>
-              <dt>Sign-in</dt><dd>{a.provider === 'email' ? 'Email & password' : a.provider}{a.must_set_password ? ' · must choose a password' : ''}</dd>
-              <dt>Email confirmed</dt><dd>{a.email_confirmed_at ? 'Yes' : 'Not yet'}</dd>
-              <dt>Last sign-in</dt><dd>{ago(a.last_sign_in_at)}</dd>
-              <dt>Entries</dt><dd>{a.entries ?? 0}{a.last_active ? ` · last on ${ukDate(a.last_active)}` : ''}</dd>
+              <dt>{t("Sign-in")}</dt><dd>{a.provider === 'email' ? t("Email & password") : a.provider}{a.must_set_password ? t(" · must choose a password") : ''}</dd>
+              <dt>{t("Email confirmed")}</dt><dd>{a.email_confirmed_at ? t("Yes") : t("Not yet")}</dd>
+              <dt>{t("Last sign-in")}</dt><dd>{ago(a.last_sign_in_at)}</dd>
+              <dt>{t("Entries")}</dt><dd>{a.entries ?? 0}{a.last_active ? t(" · last on {0}", [ukDate(a.last_active)]) : ''}</dd>
             </>
           )}
         </dl>
-        {full && <p className="muted small" style={{ margin: 0 }}>You can see how many entries there are and when, never what they are.</p>}
+        {full && <p className="muted small" style={{ margin: 0 }}>{t("You can see how many entries there are and when, never what they are.")}</p>}
 
         {!self && (
           <div className="admin-actions">
             {st !== 'approved' && (
               <button type="button" className="btn primary" disabled={busy} onClick={() => void call('set_approval', { target: a.id, approve: true }, `${a.email} approved`)}>
-                Approve
+                {t("Approve")}
               </button>
             )}
             {st !== 'declined' && (
-              <button type="button" className="btn ghost" disabled={busy} onClick={() => void call('set_approval', { target: a.id, approve: false }, `${a.email} ${st === 'approved' ? 'revoked' : 'declined'}`)}>
-                {st === 'approved' ? 'Revoke access' : 'Decline'}
+              <button type="button" className="btn ghost" disabled={busy} onClick={() => void call('set_approval', { target: a.id, approve: false }, st === 'approved' ? t('{0} revoked', [a.email]) : t('{0} declined', [a.email]))}>
+                {st === 'approved' ? t("Revoke access") : t("Decline")}
               </button>
             )}
             {full && (
-              <button type="button" className="btn ghost" disabled={busy} onClick={() => void call('set_admin', { target: a.id, make: !a.is_admin }, a.is_admin ? 'Admin removed' : `${a.email} is now an admin`)}>
-                {a.is_admin ? 'Remove admin' : 'Make admin'}
+              <button type="button" className="btn ghost" disabled={busy} onClick={() => void call('set_admin', { target: a.id, make: !a.is_admin }, a.is_admin ? t("Admin removed") : t("{0} is now an admin", [a.email]))}>
+                {a.is_admin ? t("Remove admin") : t("Make admin")}
               </button>
             )}
             {(!a.provider || a.provider === 'email') && !a.must_set_password && (
-              <button type="button" className="btn ghost" disabled={busy} onClick={() => void call('require_password_reset', { target: a.id }, 'They’ll choose a new password next time')}>
-                Ask for new password
+              <button type="button" className="btn ghost" disabled={busy} onClick={() => void call('require_password_reset', { target: a.id }, t("They’ll choose a new password next time"))}>
+                {t("Ask for new password")}
               </button>
             )}
           </div>
@@ -336,11 +336,11 @@ function AccountSheet({
 
         {full && (
           <label>
-            Private note
+            {t("Private note")}
             <div className="add-row" style={{ marginTop: 0 }}>
-              <input value={note} maxLength={500} placeholder="Only admins see this" aria-label="Private note" onChange={(e) => setNote(e.target.value)} />
-              <button type="button" className="btn" disabled={busy || note === (a.admin_note ?? '')} onClick={() => void call('set_admin_note', { target: a.id, note }, 'Note saved')}>
-                Save
+              <input value={note} maxLength={500} placeholder={t("Only admins see this")} aria-label={t("Private note")} onChange={(e) => setNote(e.target.value)} />
+              <button type="button" className="btn" disabled={busy || note === (a.admin_note ?? '')} onClick={() => void call('set_admin_note', { target: a.id, note }, t("Note saved"))}>
+                {t("Save")}
               </button>
             </div>
           </label>
@@ -350,25 +350,25 @@ function AccountSheet({
           <div className="danger-zone card" style={{ padding: 14 }}>
             {!deleting ? (
               <button type="button" className="btn danger wide" onClick={() => setDeleting(true)}>
-                Delete account and all their data…
+                {t("Delete account and all their data…")}
               </button>
             ) : (
               <>
                 <p className="small" style={{ marginTop: 0 }}>
-                  This permanently deletes the sign-in and every entry, bill and goal for this account. Type <strong>{a.email}</strong> to confirm.
+                  {tx("This permanently deletes the sign-in and every entry, bill and goal for this account. Type {0} to confirm.", [<strong>{a.email}</strong>])}
                 </p>
-                <input value={confirmEmail} onChange={(e) => setConfirmEmail(e.target.value)} placeholder={a.email ?? ''} aria-label="Type their email to confirm" autoCapitalize="off" autoCorrect="off" spellCheck={false} />
+                <input value={confirmEmail} onChange={(e) => setConfirmEmail(e.target.value)} placeholder={a.email ?? ''} aria-label={t("Type their email to confirm")} autoCapitalize="off" autoCorrect="off" spellCheck={false} />
                 <div className="actions">
                   <button type="button" className="btn ghost" onClick={() => setDeleting(false)}>
-                    Cancel
+                    {t("Cancel")}
                   </button>
                   <button
                     type="button"
                     className="btn danger solid"
                     disabled={busy || confirmEmail.trim().toLowerCase() !== (a.email ?? '').toLowerCase()}
-                    onClick={() => void call('delete_account', { target: a.id, confirm_email: confirmEmail }, 'Account deleted').then((ok) => ok && onClose())}
+                    onClick={() => void call('delete_account', { target: a.id, confirm_email: confirmEmail }, t("Account deleted")).then((ok) => ok && onClose())}
                   >
-                    Delete for good
+                    {t("Delete for good")}
                   </button>
                 </div>
               </>

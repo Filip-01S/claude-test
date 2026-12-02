@@ -5,16 +5,17 @@ import { newPayday, nextPayday, normalisePaydays, type Payday, type PaydaySettin
 import { fromISODate, parseAmount, today } from '../lib/format';
 import { disableLock, enableLock, lockEnabled, lockSupported } from '../lib/lock';
 import { useMeta } from '../lib/meta';
+import { t, tx, locale } from '../lib/i18n';
 
 const ord = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`;
-const longDate = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+const longDate = new Intl.DateTimeFormat(locale(), { weekday: 'long', day: 'numeric', month: 'long' });
 
 export function PaydaySettings() {
   const [settings, setSettings] = useMeta('payday', normalisePaydays);
   const { income_sources } = useData();
   const toast = useToast();
   const [amounts, setAmounts] = useState<Record<string, string>>({});
-  const save = (next: PaydaySettings, msg = 'Saved') =>
+  const save = (next: PaydaySettings, msg = t("Saved")) =>
     void setSettings(next).then(
       () => toast({ text: msg }),
       (e) => toast({ text: errorText(e), error: true }),
@@ -31,51 +32,51 @@ export function PaydaySettings() {
     <section className="card" id="payday-settings">
       <div className="setting-row">
         <div className="text">
-          <strong>Paydays</strong>
-          <span className="muted small">Countdown to your next pay and how much you can spend per day. Add one for each way you're paid.</span>
+          <strong>{t("Paydays")}</strong>
+          <span className="muted small">{t("Countdown to your next pay and how much you can spend per day. Add one for each way you're paid.")}</span>
         </div>
-        <button type="button" role="switch" aria-checked={settings.enabled} aria-label="Payday countdown" className={`switch${settings.enabled ? ' on' : ''}`} onClick={toggle} />
+        <button type="button" role="switch" aria-checked={settings.enabled} aria-label={t("Payday countdown")} className={`switch${settings.enabled ? ' on' : ''}`} onClick={toggle} />
       </div>
       {settings.enabled && (
         <div className="form" style={{ marginTop: 8 }}>
           {settings.items.map((p, i) => (
             <div key={p.id} className="payday-edit">
               <div className="payday-edit-head">
-                <strong>Payday {i + 1}</strong>
+                <strong>{tx("Payday {0}", [i + 1])}</strong>
                 {settings.items.length > 1 && (
-                  <button type="button" className="icon-btn danger-text" aria-label={`Remove payday ${i + 1}`} onClick={() => save({ ...settings, items: settings.items.filter((x) => x.id !== p.id) }, 'Payday removed')}>
+                  <button type="button" className="icon-btn danger-text" aria-label={t("Remove payday {0}", [i + 1])} onClick={() => save({ ...settings, items: settings.items.filter((x) => x.id !== p.id) }, t("Payday removed"))}>
                     <Icon name="trash" size={18} />
                   </button>
                 )}
               </div>
               <div className="row-2">
                 <label>
-                  Paid on the
-                  <select aria-label={`Payday ${i + 1} day`} value={p.day} onChange={(e) => patch(p.id, { day: Number(e.target.value) })}>
+                  {t("Paid on the")}
+                  <select aria-label={t("Payday {0} day", [i + 1])} value={p.day} onChange={(e) => patch(p.id, { day: Number(e.target.value) })}>
                     {Array.from({ length: 31 }, (_, d) => d + 1).map((d) => (
                       <option key={d} value={d}>
                         {ord(d)}
-                        {d >= 29 ? ' (or last day)' : ''}
+                        {d >= 29 ? t(" (or last day)") : ''}
                       </option>
                     ))}
                   </select>
                 </label>
                 <label>
-                  If it's a weekend
-                  <select aria-label={`Payday ${i + 1} weekend rule`} value={p.weekend} onChange={(e) => patch(p.id, { weekend: e.target.value as Payday['weekend'] })}>
-                    <option value="before">Friday before</option>
-                    <option value="after">Monday after</option>
-                    <option value="none">Same day</option>
+                  {t("If it's a weekend")}
+                  <select aria-label={t("Payday {0} weekend rule", [i + 1])} value={p.weekend} onChange={(e) => patch(p.id, { weekend: e.target.value as Payday['weekend'] })}>
+                    <option value="before">{t("Friday before")}</option>
+                    <option value="after">{t("Monday after")}</option>
+                    <option value="none">{t("Same day")}</option>
                   </select>
                 </label>
               </div>
               <div className="row-2">
                 <label>
-                  Usual amount (£)
+                  {t("Usual amount (£)")}
                   <input
                     inputMode="decimal"
-                    placeholder="Optional"
-                    aria-label={`Payday ${i + 1} amount`}
+                    placeholder={t("Optional")}
+                    aria-label={t("Payday {0} amount", [i + 1])}
                     value={amounts[p.id] ?? (p.amount ? String(p.amount) : '')}
                     onChange={(e) => setAmounts((a) => ({ ...a, [p.id]: e.target.value }))}
                     onBlur={() => {
@@ -87,9 +88,9 @@ export function PaydaySettings() {
                   />
                 </label>
                 <label>
-                  Paid as
-                  <select aria-label={`Payday ${i + 1} source`} value={p.sourceId ?? ''} onChange={(e) => patch(p.id, { sourceId: e.target.value || null })}>
-                    <option value="">Any income</option>
+                  {t("Paid as")}
+                  <select aria-label={t("Payday {0} source", [i + 1])} value={p.sourceId ?? ''} onChange={(e) => patch(p.id, { sourceId: e.target.value || null })}>
+                    <option value="">{t("Any income")}</option>
                     {income_sources.map((s) => (
                       <option key={s.id} value={s.id}>
                         {s.name}
@@ -103,12 +104,12 @@ export function PaydaySettings() {
                   type="checkbox"
                   checked={p.auto}
                   disabled={!(p.amount > 0)}
-                  onChange={(e) => patch(p.id, { auto: e.target.checked, autoFrom: e.target.checked ? today() : null }, e.target.checked ? 'Pay will be logged automatically' : 'Saved')}
+                  onChange={(e) => patch(p.id, { auto: e.target.checked, autoFrom: e.target.checked ? today() : null }, e.target.checked ? t("Pay will be logged automatically") : t("Saved"))}
                 />
-                <span>{p.amount > 0 ? 'Log this pay as income automatically on payday' : 'Add the usual amount to log it automatically on payday'}</span>
+                <span>{p.amount > 0 ? t("Log this pay as income automatically on payday") : t("Add the usual amount to log it automatically on payday")}</span>
               </label>
               <p className="muted small" style={{ margin: 0 }}>
-                Next: <strong>{longDate.format(fromISODate(nextPayday(today(), p)))}</strong>
+                {tx("Next: {0}", [<strong>{longDate.format(fromISODate(nextPayday(today(), p)))}</strong>])}
               </p>
             </div>
           ))}
@@ -116,12 +117,12 @@ export function PaydaySettings() {
             <button
               type="button"
               className="btn ghost wide"
-              onClick={() => save({ ...settings, items: [...settings.items, newPayday(settings.items.some((x) => x.day === 15) ? 28 : 15)] }, 'Payday added')}
+              onClick={() => save({ ...settings, items: [...settings.items, newPayday(settings.items.some((x) => x.day === 15) ? 28 : 15)] }, t("Payday added"))}
             >
-              <Icon name="plus" size={18} /> Add another payday
+              <Icon name="plus" size={18} />{' '}{t("Add another payday")}
             </button>
           )}
-          <p className="muted small" style={{ margin: 0 }}>With an amount set, the dashboard offers a one-tap “Log it” if that pay isn't logged by payday.</p>
+          <p className="muted small" style={{ margin: 0 }}>{t("With an amount set, the dashboard offers a one-tap “Log it” if that pay isn't logged by payday.")}</p>
         </div>
       )}
     </section>
@@ -141,15 +142,15 @@ export function LockSettings({ email }: { email: string }) {
       if (on) {
         disableLock();
         setOn(false);
-        toast({ text: 'Face ID lock turned off' });
+        toast({ text: t("Face ID lock turned off") });
       } else {
         await enableLock(email);
         setOn(true);
-        toast({ text: 'Face ID lock on' });
+        toast({ text: t("Face ID lock on") });
       }
     } catch (e) {
       const msg = errorText(e);
-      toast({ text: /NotAllowed|abort|cancel/i.test(msg) ? 'Face ID setup was cancelled' : msg, error: true });
+      toast({ text: /NotAllowed|abort|cancel/i.test(msg) ? t("Face ID setup was cancelled") : msg, error: true });
     }
   }
 
@@ -157,16 +158,16 @@ export function LockSettings({ email }: { email: string }) {
     <section className="card">
       <div className="setting-row">
         <div className="text">
-          <strong>Lock with Face ID</strong>
+          <strong>{t("Lock with Face ID")}</strong>
           <span className="muted small">
             {supported === false
-              ? 'Not available on this device or browser.'
-              : 'Asks for Face ID (or your passcode) when you open Quid, and again after a minute in the background.'}
+              ? t("Not available on this device or browser.")
+              : t("Asks for Face ID (or your passcode) when you open Quid, and again after a minute in the background.")}
           </span>
         </div>
-        <button type="button" role="switch" aria-checked={on} aria-label="Lock with Face ID" disabled={supported === false} className={`switch${on ? ' on' : ''}`} onClick={() => void toggle()} />
+        <button type="button" role="switch" aria-checked={on} aria-label={t("Lock with Face ID")} disabled={supported === false} className={`switch${on ? ' on' : ''}`} onClick={() => void toggle()} />
       </div>
-      <p className="muted small" style={{ margin: '6px 0 0' }}>Set up separately on each device. Your data is still protected by your sign-in either way.</p>
+      <p className="muted small" style={{ margin: '6px 0 0' }}>{t("Set up separately on each device. Your data is still protected by your sign-in either way.")}</p>
     </section>
   );
 }
@@ -176,45 +177,42 @@ export function ShortcutSettings() {
   const base = `${location.origin}${import.meta.env.BASE_URL}`;
   const example = `${base}#add?amount=4.50&note=Coffee`;
   const template = `${base}#add?amount=[Amount]&note=[Note]&save=1`;
-  const copy = async (t: string) => {
+  const copy = async (tt: string) => {
     try {
-      await navigator.clipboard.writeText(t);
-      toast({ text: 'Copied' });
+      await navigator.clipboard.writeText(tt);
+      toast({ text: t("Copied") });
     } catch {
-      toast({ text: 'Copy failed – press and hold to copy', error: true });
+      toast({ text: t("Copy failed – press and hold to copy"), error: true });
     }
   };
   return (
     <section className="card">
-      <h3>Log with Siri</h3>
+      <h3>{t("Log with Siri")}</h3>
       <p className="muted small" style={{ marginTop: -4 }}>
-        Make an iPhone Shortcut so you can say <em>“Hey Siri, log spending”</em>, tell it the amount and what it was, and it's saved
-        – categorised automatically from the note.
+        {tx("Make an iPhone Shortcut so you can say {0}, tell it the amount and what it was, and it's saved – categorised automatically from the note.", [<em>{t("“Hey Siri, log spending”")}</em>])}
       </p>
       <details className="howto">
-        <summary>Set it up (2 minutes)</summary>
+        <summary>{t("Set it up (2 minutes)")}</summary>
         <ol>
-          <li>Open the <strong>Shortcuts</strong> app → <strong>+</strong> → name it <strong>Log spending</strong>.</li>
-          <li>Add <strong>Ask for Input</strong> → type <strong>Number</strong>, prompt “How much?”.</li>
-          <li>Add another <strong>Ask for Input</strong> → type <strong>Text</strong>, prompt “What for?”.</li>
+          <li>{tx("Open the {0} app → {1} → name it {2}.", [<strong>{t("Shortcuts")}</strong>, <strong>+</strong>, <strong>{t("Log spending")}</strong>])}</li>
+          <li>{tx("Add {0} → type {1}, prompt “How much?”.", [<strong>{t("Ask for Input")}</strong>, <strong>{t("Number")}</strong>])}</li>
+          <li>{tx("Add another {0} → type {1}, prompt “What for?”.", [<strong>{t("Ask for Input")}</strong>, <strong>{t("Text")}</strong>])}</li>
           <li>
-            Add <strong>URL</strong> and paste the link below, then replace <code>[Amount]</code> and <code>[Note]</code> with the two
-            “Provided Input” variables.
+            {tx("Add {0} and paste the link below, then replace {1} and {2} with the two “Provided Input” variables.", [<strong>{t("URL")}</strong>, <code>{t("[Amount]")}</code>, <code>{t("[Note]")}</code>])}
           </li>
-          <li>Add <strong>Open URLs</strong>. Done – try “Hey Siri, log spending”.</li>
+          <li>{tx("Add {0}. Done – try “Hey Siri, log spending”.", [<strong>{t("Open URLs")}</strong>])}</li>
         </ol>
         <div className="copy-box">
           <code>{template}</code>
           <button type="button" className="btn small" onClick={() => void copy(template)}>
-            Copy
+            {t("Copy")}
           </button>
         </div>
         <p className="muted small">
-          Shortcuts open links in Safari, which keeps its own sign-in – log in to Quid in Safari once and it stays signed in.
-          Leave off <code>&amp;save=1</code> if you'd rather check before saving. You can also add <code>&amp;category=Groceries</code>.
+          {tx("Shortcuts open links in Safari, which keeps its own sign-in – log in to Quid in Safari once and it stays signed in. Leave off {0} if you'd rather check before saving. You can also add {1}.", [<code>{t("&save=1")}</code>, <code>{t("&category=Groceries")}</code>])}
         </p>
         <a className="btn ghost small" href={example}>
-          Try it: open a £4.50 coffee entry
+          {t("Try it: open a £4.50 coffee entry")}
         </a>
       </details>
     </section>

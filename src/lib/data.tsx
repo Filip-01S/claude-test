@@ -2,21 +2,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { supabase } from './supabase';
 import type { Bill, Category, Expense, Income, IncomeSource, SavingsGoal, TableName, Tables } from './types';
 
-export const DEFAULT_CATEGORIES: { name: string; emoji: string }[] = [
-  { name: 'Groceries', emoji: '🛒' },
-  { name: 'Eating out', emoji: '🍔' },
-  { name: 'Transport', emoji: '🚆' },
-  { name: 'Fuel', emoji: '⛽' },
-  { name: 'Bills', emoji: '🧾' },
-  { name: 'Shopping', emoji: '🛍️' },
-  { name: 'Subscriptions', emoji: '📺' },
-  { name: 'Going out', emoji: '🎉' },
-  { name: 'Health', emoji: '💊' },
-  { name: 'Gifts', emoji: '🎁' },
-  { name: 'Other', emoji: '📦' },
-];
-
-export const DEFAULT_SOURCES = ['Salary', 'Freelance', 'Limited company', 'Other'];
+export { DEFAULT_CATEGORIES, DEFAULT_SOURCES } from './defaults';
+import { DEFAULT_CATEGORIES, DEFAULT_SOURCES, displayName } from './defaults';
+import { t } from './i18n';
 
 type Store = { [K in TableName]: Tables[K][] };
 
@@ -156,7 +144,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         const { error } = await supabase
           .from('categories')
           .upsert(
-            DEFAULT_CATEGORIES.map((c, i) => ({ ...c, sort_order: i })),
+            DEFAULT_CATEGORIES.map((c, i) => ({ ...c, name: t(c.name), sort_order: i })),
             { onConflict: 'user_id,name', ignoreDuplicates: true },
           );
         if (error) throw error;
@@ -166,7 +154,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         const { error } = await supabase
           .from('income_sources')
           .upsert(
-            DEFAULT_SOURCES.map((name, i) => ({ name, sort_order: i })),
+            DEFAULT_SOURCES.map((name, i) => ({ name: t(name), sort_order: i })),
             { onConflict: 'user_id,name', ignoreDuplicates: true },
           );
         if (error) throw error;
@@ -297,8 +285,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const value = useMemo<DataCtx>(
     () => {
       const index = new Map(store.categories.map((c, i) => [c.id, i]));
+      // Default category/source names are shown in the app's language.
+      const categories = store.categories.map((c) => ({ ...c, name: displayName(c.name) }));
+      const income_sources = store.income_sources.map((x) => ({ ...x, name: displayName(x.name) }));
       return {
       ...store,
+      categories,
+      income_sources,
       pendingCount,
       loading,
       error,
@@ -307,8 +300,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
       update,
       insertMany,
       remove,
-      categoryById: new Map(store.categories.map((c) => [c.id, c])),
-      sourceById: new Map(store.income_sources.map((s) => [s.id, s])),
+      categoryById: new Map(categories.map((c) => [c.id, c])),
+      sourceById: new Map(income_sources.map((s) => [s.id, s])),
       categoryColor: (id) => {
         const i = id ? index.get(id) : undefined;
         return i === undefined ? 'var(--c10)' : CATEGORY_COLOURS[i % CATEGORY_COLOURS.length];

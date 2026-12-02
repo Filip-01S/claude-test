@@ -4,6 +4,7 @@ import { Empty, Icon, Progress, Sheet, errorText, useToast } from '../components
 import { useData } from '../lib/data';
 import { fromISODate, money, parseAmount, today, ukDate } from '../lib/format';
 import type { SavingsGoal } from '../lib/types';
+import { t, tx } from '../lib/i18n';
 
 function monthsBetween(fromIso: string, toIso: string) {
   const a = fromISODate(fromIso);
@@ -23,9 +24,9 @@ export function Goals({ embedded = false }: { embedded?: boolean } = {}) {
       <NetWorthCard />
       {savings_goals.length > 0 && (
         <section className="hero">
-          <span className="label">Saved across all goals</span>
+          <span className="label">{t("Saved across all goals")}</span>
           <span className="hero-amount">{money(totalSaved)}</span>
-          <span className="hero-sub">of {money(totalTarget)} target</span>
+          <span className="hero-sub">{tx("of {0} target", [money(totalTarget)])}</span>
           <div className="hero-bar">
             <div className="track">
               <div className="fill" style={{ width: `${Math.min(100, totalTarget ? (totalSaved / totalTarget) * 100 : 0)}%` }} />
@@ -35,12 +36,12 @@ export function Goals({ embedded = false }: { embedded?: boolean } = {}) {
       )}
 
       <button type="button" className="btn soft wide" onClick={() => setEditing('new')}>
-        <Icon name="plus" size={18} /> New goal
+        <Icon name="plus" size={18} />{' '}{t("New goal")}
       </button>
 
       {savings_goals.length === 0 && (
         <section className="card">
-          <Empty icon="🎯">No goals yet. A car fund or a holiday is a good place to start.</Empty>
+          <Empty icon="🎯">{t("No goals yet. A car fund or a holiday is a good place to start.")}</Empty>
         </section>
       )}
 
@@ -57,26 +58,25 @@ export function Goals({ embedded = false }: { embedded?: boolean } = {}) {
                 <span className={`goal-pct${left <= 0 ? ' done' : ''}`}>{pct}%</span>
               </button>
               <span className="goal-amount">
-                {money(g.saved_amount)} <span className="muted small" style={{ fontWeight: 550, letterSpacing: 0 }}>of {money(g.target_amount)}</span>
+                {money(g.saved_amount)} <span className="muted small" style={{ fontWeight: 550, letterSpacing: 0 }}>{tx("of {0}", [money(g.target_amount)])}</span>
               </span>
               <Progress value={g.saved_amount} max={g.target_amount} />
               <div className="goal-meta">
                 {left > 0 ? (
                   <span>
-                    {money(left)} to go
-                    {perMonth ? ` · ${money(perMonth)}/month` : months !== null && months <= 0 ? ' · date passed' : ''}
+                    {tx("{0} to go{1}", [money(left), perMonth ? t(" · {0}/month", [money(perMonth)]) : months !== null && months <= 0 ? t(" · date passed") : ''])}
                   </span>
                 ) : (
-                  <span className="ok-text">Goal reached</span>
+                  <span className="ok-text">{t("Goal reached")}</span>
                 )}
-                {g.target_date && <span>by {ukDate(g.target_date)}</span>}
+                {g.target_date && <span>{tx("by {0}", [ukDate(g.target_date)])}</span>}
               </div>
               <div className="goal-actions">
                 <button type="button" className="btn small soft" onClick={() => setTopUp(g)}>
-                  + Add money
+                  {t("+ Add money")}
                 </button>
                 <button type="button" className="btn small ghost" onClick={() => setEditing(g)}>
-                  Edit
+                  {t("Edit")}
                 </button>
               </div>
             </section>
@@ -115,15 +115,15 @@ function TopUpSheet({ goal, onClose }: { goal: SavingsGoal; onClose: () => void 
       <form className="entry" onSubmit={save}>
         <div className="segmented">
           <button type="button" className={!withdraw ? 'on income' : ''} onClick={() => setWithdraw(false)}>
-            Add
+            {t("Add")}
           </button>
           <button type="button" className={withdraw ? 'on spend' : ''} onClick={() => setWithdraw(true)}>
-            Take out
+            {t("Take out")}
           </button>
         </div>
         <label className="amount-field">
           <span className="currency">£</span>
-          <input autoFocus inputMode="decimal" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} aria-label="Amount" />
+          <input autoFocus inputMode="decimal" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} aria-label={t("Amount")} />
         </label>
         <div className="chips">
           {[10, 25, 50, 100].map((n) => (
@@ -132,7 +132,7 @@ function TopUpSheet({ goal, onClose }: { goal: SavingsGoal; onClose: () => void 
             </button>
           ))}
         </div>
-        <button className="btn primary wide">{withdraw ? 'Take out' : 'Add to goal'}</button>
+        <button className="btn primary wide">{withdraw ? t("Take out") : t("Add to goal")}</button>
       </form>
     </Sheet>
   );
@@ -149,11 +149,11 @@ function GoalSheet({ goal, onClose }: { goal: SavingsGoal | null; onClose: () =>
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
-    const t = parseAmount(target);
+    const tt = parseAmount(target);
     const s = parseAmount(saved || '0');
-    if (!name.trim() || !(t > 0) || !(s >= 0)) return toast({ text: 'Enter a name, target and amount saved', error: true });
+    if (!name.trim() || !(tt > 0) || !(s >= 0)) return toast({ text: t("Enter a name, target and amount saved"), error: true });
     setBusy(true);
-    const row = { name: name.trim(), target_amount: t, saved_amount: s, target_date: date || null };
+    const row = { name: name.trim(), target_amount: tt, saved_amount: s, target_date: date || null };
     try {
       if (goal) await update('savings_goals', goal.id, row);
       else await insert('savings_goals', row);
@@ -165,7 +165,7 @@ function GoalSheet({ goal, onClose }: { goal: SavingsGoal | null; onClose: () =>
   }
 
   async function del() {
-    if (!goal || !confirm(`Delete "${goal.name}"?`)) return;
+    if (!goal || !confirm(t("Delete \"{0}\"?", [goal.name]))) return;
     try {
       await remove('savings_goals', goal.id);
       onClose();
@@ -175,34 +175,34 @@ function GoalSheet({ goal, onClose }: { goal: SavingsGoal | null; onClose: () =>
   }
 
   return (
-    <Sheet title={goal ? 'Edit goal' : 'New goal'} onClose={onClose}>
+    <Sheet title={goal ? t("Edit goal") : t("New goal")} onClose={onClose}>
       <form className="form" onSubmit={save}>
         <label>
-          Name
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Car fund" required maxLength={80} />
+          {t("Name")}
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t("e.g. Car fund")} required maxLength={80} />
         </label>
         <div className="row-2">
           <label>
-            Target (£)
+            {t("Target (£)")}
             <input inputMode="decimal" value={target} onChange={(e) => setTarget(e.target.value)} placeholder="0.00" required />
           </label>
           <label>
-            Saved so far (£)
+            {t("Saved so far (£)")}
             <input inputMode="decimal" value={saved} onChange={(e) => setSaved(e.target.value)} placeholder="0.00" />
           </label>
         </div>
         <label>
-          Target date (optional)
+          {t("Target date (optional)")}
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </label>
         <div className="actions">
           {goal && (
             <button type="button" className="btn danger" onClick={del} disabled={busy}>
-              <Icon name="trash" size={18} /> Delete
+              <Icon name="trash" size={18} />{' '}{t("Delete")}
             </button>
           )}
           <button className="btn primary" disabled={busy}>
-            Save
+            {t("Save")}
           </button>
         </div>
       </form>

@@ -31,6 +31,7 @@
 - **CSV export**, **delete all data** and **delete my account**.
 - **Contact & complaints** – messages to the owner with replies in the app; the admin inbox tracks the 30-day acknowledgement deadline.
 - **Two-factor sign-in** with an authenticator app (required for admins).
+- **English and Polish** – switch in Settings or on the sign-in page (Polish is picked automatically on Polish phones). Text lives in `src/lib/i18n/`; `npm run test:unit` fails if any string lacks a translation.
 - UK formats throughout (£, DD/MM/YYYY), light and dark mode.
 
 ## Privacy & security

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { currentMonth, monthLabel, shiftMonth } from '../lib/format';
+import { t } from '../lib/i18n';
 
 // ---------- Bottom/top sheet ----------
 
@@ -19,7 +20,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
       <div className="sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <div className="sheet-head">
           <h2>{title}</h2>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
+          <button type="button" className="icon-btn" onClick={onClose} aria-label={t("Close")}>
             <Icon name="close" />
           </button>
         </div>
@@ -46,7 +47,7 @@ export function MonthPicker({
       <button
         type="button"
         className="icon-btn"
-        aria-label="Previous month"
+        aria-label={t("Previous month")}
         onClick={() => onChange(shiftMonth(isAll ? currentMonth() : value, isAll ? 0 : -1))}
       >
         <Icon name="left" />
@@ -55,14 +56,14 @@ export function MonthPicker({
         type="button"
         className="month-label"
         onClick={() => onChange(isAll ? currentMonth() : allowAll ? 'all' : currentMonth())}
-        title={allowAll ? 'Tap to toggle all time' : 'Tap for this month'}
+        title={allowAll ? t("Tap to toggle all time") : t("Tap for this month")}
       >
-        {isAll ? 'All time' : monthLabel(value)}
+        {isAll ? t("All time") : monthLabel(value)}
       </button>
       <button
         type="button"
         className="icon-btn"
-        aria-label="Next month"
+        aria-label={t("Next month")}
         onClick={() => onChange(shiftMonth(isAll ? currentMonth() : value, isAll ? 0 : 1))}
       >
         <Icon name="right" />
@@ -126,10 +127,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/** Error message for people – known server messages are translated. */
 export function errorText(e: unknown): string {
-  if (e instanceof Error) return e.message;
-  if (e && typeof e === 'object' && 'message' in e) return String((e as { message: unknown }).message);
-  return String(e);
+  const msg = e instanceof Error ? e.message : e && typeof e === 'object' && 'message' in e ? String((e as { message: unknown }).message) : String(e);
+  if (/failed to fetch|load failed|networkerror/i.test(msg)) return t("Can't reach the server – check your connection.");
+  return t(msg);
 }
 
 // ---------- Empty state ----------

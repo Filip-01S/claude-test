@@ -23,6 +23,7 @@ import { daysBetween, normalisePaydays, upcomingPaydays } from '../lib/features'
 import { useMeta } from '../lib/meta';
 import { NetWorthCard, useAccounts } from '../components/NetWorth';
 import { BackupNudge } from '../components/BackupNudge';
+import { t, tx, tp } from '../lib/i18n';
 
 export function Dashboard({
   onOpenBills,
@@ -69,7 +70,7 @@ export function Dashboard({
       if (expenseMonth(e) !== month) continue;
       const key = e.category_id ?? 'none';
       const cur = byCat.get(key) ?? {
-        label: (e.category_id && categoryById.get(e.category_id)?.name) || 'Uncategorised',
+        label: (e.category_id && categoryById.get(e.category_id)?.name) || t("Uncategorised"),
         value: 0,
         color: categoryColor(e.category_id),
       };
@@ -109,15 +110,15 @@ export function Dashboard({
         <div className="dash-col dash-left">
           <section className="hero a-hero">
             <div className="hero-top">
-              <span className="label">{isCurrent ? 'Left this month' : `Left in ${monthLabel(month)}`}</span>
+              <span className="label">{isCurrent ? t("Left this month") : t("Left in {0}", [monthLabel(month)])}</span>
               <div className="month-switch">
-                <button type="button" className="arrow" aria-label="Previous month" onClick={() => setMonth(shiftMonth(month, -1))}>
+                <button type="button" className="arrow" aria-label={t("Previous month")} onClick={() => setMonth(shiftMonth(month, -1))}>
                   <Icon name="left" size={18} />
                 </button>
-                <button type="button" className="name" onClick={() => setMonth(currentMonth())} title="Back to this month">
+                <button type="button" className="name" onClick={() => setMonth(currentMonth())} title={t("Back to this month")}>
                   {monthShort(month)}
                 </button>
-                <button type="button" className="arrow" aria-label="Next month" onClick={() => setMonth(shiftMonth(month, 1))}>
+                <button type="button" className="arrow" aria-label={t("Next month")} onClick={() => setMonth(shiftMonth(month, 1))}>
                   <Icon name="right" size={18} />
                 </button>
               </div>
@@ -125,40 +126,42 @@ export function Dashboard({
             <span className="hero-amount">{money(stats.left)}</span>
             <span className="hero-sub">
               {stats.inc === 0 && stats.out === 0
-                ? 'Nothing in yet – tap + to add something'
+                ? t("Nothing in yet – tap + to add something")
                 : prefs.carryOver && Math.abs(stats.carried) >= 0.005
-                  ? `${stats.carried >= 0 ? 'Includes' : 'After'} ${money(Math.abs(stats.carried))} ${stats.carried >= 0 ? 'carried over' : 'overspent before'}`
-                  : `Spent ${money(stats.out)} of ${money(stats.inc)}`}
+                  ? stats.carried >= 0
+                    ? t('Includes {0} carried over', [money(stats.carried)])
+                    : t('After {0} overspent before', [money(-stats.carried)])
+                  : t("Spent {0} of {1}", [money(stats.out), money(stats.inc)])}
             </span>
             <div className="hero-bar">
               <div className="track">
                 <div className={`fill${spentPct > 100 ? ' over' : ''}`} style={{ width: `${Math.min(100, spentPct)}%` }} />
               </div>
               <div className="caption">
-                <span>Spent {Math.round(spentPct)}% of income</span>
-                <span>{money(stats.out)} of {money(stats.inc)}</span>
+                <span>{tx("Spent {0}% of income", [Math.round(spentPct)])}</span>
+                <span>{tx("{0} of {1}", [money(stats.out), money(stats.inc)])}</span>
               </div>
             </div>
             {isCurrent && (
               <>
                 <div className="hero-tiles">
                   <button type="button" className="hero-tile" aria-expanded={why} onClick={() => setWhy(!why)}>
-                    <span className="t-label">Safe today</span>
+                    <span className="t-label">{t("Safe today")}</span>
                     <span className={`t-value${safe.today < 0 ? ' neg' : ''}`}>{money(Math.max(0, safe.today))}</span>
                   </button>
                   {hasPayday ? (
                     <div className="hero-tile">
-                      <span className="t-label">Payday</span>
-                      <span className="t-value">{payDays === 0 ? 'Today' : `${payDays} ${payDays === 1 ? 'day' : 'days'}`}</span>
+                      <span className="t-label">{t("Payday")}</span>
+                      <span className="t-value">{payDays === 0 ? t("Today") : tp(payDays, '{n} day', '{n} days')}</span>
                     </div>
                   ) : (
                     <button type="button" className="hero-tile" onClick={setupPayday}>
-                      <span className="t-label">Payday</span>
-                      <span className="t-value t-link">Set up</span>
+                      <span className="t-label">{t("Payday")}</span>
+                      <span className="t-value t-link">{t("Set up")}</span>
                     </button>
                   )}
                   <button type="button" className="hero-tile" onClick={onOpenBills}>
-                    <span className="t-label">Bills due</span>
+                    <span className="t-label">{t("Bills due")}</span>
                     <span className="t-value">{money(safe.billsDue)}</span>
                   </button>
                 </div>
@@ -179,8 +182,8 @@ export function Dashboard({
             <button type="button" className="card save-nudge a-nudge" onClick={onOpenSavings}>
               <span className="idea-icon" aria-hidden="true"><Icon name="bulb" size={19} /></span>
               <span className="row-main">
-                <span className="row-title">About {money(savings.potentialMonthly)} a month to be found</span>
-                <span className="row-sub">{savings.suggestions[0]?.title ?? 'Have a look'}</span>
+                <span className="row-title">{tx("About {0} a month to be found", [money(savings.potentialMonthly)])}</span>
+                <span className="row-sub">{savings.suggestions[0]?.title ?? t("Have a look")}</span>
               </span>
               <Icon name="right" size={18} />
             </button>
@@ -188,9 +191,9 @@ export function Dashboard({
 
           <section className="card a-bills">
             <div className="card-head">
-              <h3>Upcoming bills</h3>
+              <h3>{t("Upcoming bills")}</h3>
               <button type="button" className="link-btn" onClick={onOpenBills}>
-                See all
+                {t("See all")}
               </button>
             </div>
             {upcoming.length ? (
@@ -200,7 +203,7 @@ export function Dashboard({
                 ))}
               </ul>
             ) : (
-              <Empty icon="🗓️">Nothing due in the next 30 days.</Empty>
+              <Empty icon="🗓️">{t("Nothing due in the next 30 days.")}</Empty>
             )}
           </section>
         </div>
@@ -213,13 +216,13 @@ export function Dashboard({
 
           <section className="card a-cats">
             <div className="card-head">
-              <h3>Where it went</h3>
-              <span className="muted small">{isCurrent ? 'This month' : monthLabel(month)}</span>
+              <h3>{t("Where it went")}</h3>
+              <span className="muted small">{isCurrent ? t("This month") : monthLabel(month)}</span>
             </div>
             {stats.byCat.some((c) => c.value > 0) ? (
               <CategoryBars data={stats.byCat.filter((c) => c.value > 0)} onMore={onOpenSpending} />
             ) : (
-              <Empty icon="🍩">No spending logged {isCurrent ? 'this month yet' : 'in this month'}.</Empty>
+              <Empty icon="🍩">{tx("No spending logged {0}.", [isCurrent ? t("this month yet") : t("in this month")])}</Empty>
             )}
           </section>
 
@@ -236,10 +239,10 @@ function RecentList({ onOpenSpending }: { onOpenSpending: () => void }) {
   return (
     <section className="card a-recent">
       <div className="card-head">
-        <h3>Recent spending</h3>
+        <h3>{t("Recent spending")}</h3>
         {recent.length > 0 && (
           <button type="button" className="link-btn" onClick={onOpenSpending}>
-            See all
+            {t("See all")}
           </button>
         )}
       </div>
@@ -253,9 +256,9 @@ function RecentList({ onOpenSpending }: { onOpenSpending: () => void }) {
                   {c?.emoji ?? '•'}
                 </span>
                 <span className="row-main">
-                  <span className="row-title">{e.note || c?.name || 'Uncategorised'}</span>
+                  <span className="row-title">{e.note || c?.name || t("Uncategorised")}</span>
                   <span className="row-sub">
-                    {e.note ? `${c?.name ?? 'Uncategorised'} · ` : ''}
+                    {e.note ? `${c?.name ?? t("Uncategorised")} · ` : ''}
                     {friendlyDate(e.date)}
                   </span>
                 </span>
@@ -265,7 +268,7 @@ function RecentList({ onOpenSpending }: { onOpenSpending: () => void }) {
           })}
         </ul>
       ) : (
-        <Empty icon="🧾">Your latest spending will show here.</Empty>
+        <Empty icon="🧾">{t("Your latest spending will show here.")}</Empty>
       )}
     </section>
   );
