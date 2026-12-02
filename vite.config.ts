@@ -31,6 +31,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // The PDF reader is only needed when importing a statement; don't make every install download it.
+        globIgnores: ['**/pdf.worker*', '**/pdf-*.js', '**/pdfImport-*.js'],
         navigateFallback: `${base}index.html`,
         // Never cache Supabase API responses – financial data always comes live.
         navigateFallbackDenylist: [/^\/rest\//, /^\/auth\//],

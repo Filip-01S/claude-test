@@ -64,11 +64,11 @@ export function Settings({ email, theme, setTheme }: { email: string; theme: The
           <section className="card">
             <h3>Import from your bank</h3>
             <p className="muted small" style={{ marginTop: -4 }}>
-              Bring in transactions from a Lloyds (or other bank) CSV statement. You review everything before it's added, and
+              Bring in transactions from a Lloyds PDF statement (or a CSV export). You review everything before it's added, and
               anything already in the app is skipped.
             </p>
             <button type="button" className="btn soft wide" onClick={() => setImporting(true)}>
-              🏦 Import bank CSV
+              🏦 Import bank statement
             </button>
           </section>
 

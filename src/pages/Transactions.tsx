@@ -59,7 +59,7 @@ export function Transactions({ kind, onEdit }: { kind: 'expense' | 'income'; onE
           ))}
           <option value="none">{isSpend ? 'Uncategorised' : 'No source'}</option>
         </select>
-        <button type="button" className="btn small ghost" onClick={() => setImporting(true)} title="Import a bank CSV">
+        <button type="button" className="btn small ghost" onClick={() => setImporting(true)} title="Import a bank statement (PDF or CSV)">
           🏦 Import
         </button>
         <div className="total-pill">

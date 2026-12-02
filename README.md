@@ -15,7 +15,7 @@ Built with Vite + React + TypeScript, backed by Supabase, and installable on you
 - **Savings goals** – target, target date, saved so far, progress bar and the monthly amount needed to hit your date.
 - **Months that roll over** – pay received late in a month (from the 25th by default, adjustable in Settings → Months & pay day) counts towards the *next* month, so being paid on 30 Nov funds December. Optionally run spending on the same pay-day-to-pay-day cycle, and carry money left (or overspent) into the next month.
 - **Monthly analytics** – for each month: left over, carried in/out, income and spending vs last month, % of income kept, average spend per day, daily spending chart, category breakdown with month-on-month change, income by source, biggest purchases, and an all-months table.
-- **Bank CSV import** – Settings → *Import bank CSV* (or the 🏦 Import button on Spending/Income). Reads Lloyds' "Download transactions" CSV (and most other banks' CSVs), auto-categorises spending (Tesco → Groceries, Shell → Fuel, Direct Debits → Bills…, and it learns from how you've categorised a merchant before), matches income to your sources, and unticks anything already in the app. You review and adjust everything before it's saved. The file is read on your device; nothing goes to any third party.
+- **Bank statement import** – Settings → *Import bank statement* (or the 🏦 Import button on Spending/Income). Reads Lloyds **PDF statements** (new and older layouts, multi-page) and CSV exports (most UK banks), auto-categorises spending (Tesco → Groceries, Shell → Fuel, Direct Debits → Bills…, and it learns from how you've categorised a merchant before), matches income to your sources, and unticks anything already in the app. You review and adjust everything before it's saved. The file is read on your device; nothing goes to any third party.
 - **CSV export** – everything in one file (or spending / income only). Dates are DD/MM/YYYY.
 - Light / dark / automatic theme, works offline-first as a PWA (data always comes live from Supabase).
 
@@ -245,12 +245,13 @@ If you ever rename the repo, the workflow picks up the new name automatically; f
 
 ## 4. Importing from Lloyds
 
-1. Log on to Lloyds **internet banking** in a browser (Safari on iPhone works; the mobile app may not offer CSV downloads).
-2. Open your current account → **Download transactions** → pick the dates → choose **CSV** (spreadsheet) format.
-3. In Pocket Ledger: **Settings → Import bank CSV** → **Choose CSV file** → pick the download.
-4. Check the categories, untick anything you don't want (e.g. transfers to your own savings), and tap **Import**.
+1. In the Lloyds app or internet banking, open your current account → **Statements**, pick a month and save it as a **PDF** (in the app: Share → *Save to Files*).
+2. In Pocket Ledger: **Settings → Import bank statement** (or 🏦 **Import** on Spending) → **Choose statement** → pick the PDF.
+3. Check the categories, untick anything you don't want (e.g. transfers to your own savings), and tap **Import**.
 
-Importing the same statement twice is safe – rows already in the app are detected and unticked.
+How it works: the PDF is read **on your device** with PDF.js – it finds the statement's column headings (Date, Description, Type, Money In, Money Out, Balance) and uses their positions to read each row. Opening/closing balance lines are ignored and wrapped descriptions are joined. Nothing is uploaded anywhere except the rows you choose, into your own database.
+
+Importing the same statement twice is safe – rows already in the app are detected and unticked. Scanned (image-only) or password-protected PDFs can't be read; CSV exports work too if your online banking offers them.
 
 ## 5. Add it to your iPhone home screen
 
