@@ -1,0 +1,105 @@
+import { useMemo, useState } from 'react';
+import type { EntryTarget } from '../components/EntrySheet';
+import { Empty, MonthPicker } from '../components/ui';
+import { useData } from '../lib/data';
+import { currentMonth, friendlyDate, inMonth, money, ukDate } from '../lib/format';
+
+/** List of spending or income with month + category/source filters. Tap a row to edit. */
+export function Transactions({ kind, onEdit }: { kind: 'expense' | 'income'; onEdit: (t: EntryTarget) => void }) {
+  const { expenses, income, categories, income_sources, categoryById, sourceById } = useData();
+  const [month, setMonth] = useState(currentMonth());
+  const [filter, setFilter] = useState<string>('all');
+
+  const isSpend = kind === 'expense';
+  const options = isSpend ? categories : income_sources;
+
+  const rows = useMemo(() => {
+    const list = isSpend
+      ? expenses.map((e) => ({ id: e.id, amount: e.amount, date: e.date, note: e.note, ref: e.category_id, raw: e }))
+      : income.map((i) => ({ id: i.id, amount: i.amount, date: i.date, note: i.note, ref: i.source_id, raw: i }));
+    return list.filter(
+      (r) =>
+        (month === 'all' || inMonth(r.date, month)) &&
+        (filter === 'all' || (filter === 'none' ? !r.ref : r.ref === filter)),
+    );
+  }, [isSpend, expenses, income, month, filter]);
+
+  const total = rows.reduce((s, r) => s + r.amount, 0);
+
+  // Group by day
+  const groups = useMemo(() => {
+    const g: { date: string; items: typeof rows; total: number }[] = [];
+    for (const r of rows) {
+      const last = g[g.length - 1];
+      if (last && last.date === r.date) {
+        last.items.push(r);
+        last.total += r.amount;
+      } else g.push({ date: r.date, items: [r], total: r.amount });
+    }
+    return g;
+  }, [rows]);
+
+  return (
+    <div className="page">
+      <MonthPicker value={month} onChange={setMonth} allowAll />
+
+      <div className="filter-bar">
+        <select value={filter} onChange={(e) => setFilter(e.target.value)} aria-label={isSpend ? 'Filter by category' : 'Filter by source'}>
+          <option value="all">{isSpend ? 'All categories' : 'All sources'}</option>
+          {options.map((o) => (
+            <option key={o.id} value={o.id}>
+              {'emoji' in o && o.emoji ? `${o.emoji} ` : ''}
+              {o.name}
+            </option>
+          ))}
+          <option value="none">{isSpend ? 'Uncategorised' : 'No source'}</option>
+        </select>
+        <div className="total-pill">
+          <span className="muted small">{rows.length} {rows.length === 1 ? 'entry' : 'entries'}</span>
+          <strong className={isSpend ? 'spend-text' : 'income-text'}>{money(total)}</strong>
+        </div>
+      </div>
+
+      {groups.length === 0 ? (
+        <Empty>Nothing here yet. Tap + to add {isSpend ? 'spending' : 'income'}.</Empty>
+      ) : (
+        groups.map((g) => (
+          <section key={g.date} className="day-group">
+            <div className="day-head">
+              <span>{friendlyDate(g.date)}</span>
+              <span className="muted">{ukDate(g.date)} · {money(g.total)}</span>
+            </div>
+            <ul className="list card flush">
+              {g.items.map((r) => {
+                const cat = isSpend && r.ref ? categoryById.get(r.ref) : undefined;
+                const src = !isSpend && r.ref ? sourceById.get(r.ref) : undefined;
+                const name = isSpend ? (cat?.name ?? 'Uncategorised') : (src?.name ?? 'Income');
+                return (
+                  <li key={r.id}>
+                    <button
+                      type="button"
+                      className="row tappable"
+                      onClick={() =>
+                        onEdit(isSpend ? { kind: 'expense', existing: r.raw as never } : { kind: 'income', existing: r.raw as never })
+                      }
+                    >
+                      <span className="row-icon">{isSpend ? (cat?.emoji ?? '•') : '💷'}</span>
+                      <span className="row-main">
+                        <span>{name}</span>
+                        {r.note && <span className="muted small">{r.note}</span>}
+                      </span>
+                      <span className={`row-amount ${isSpend ? 'spend-text' : 'income-text'}`}>
+                        {isSpend ? '−' : '+'}
+                        {money(r.amount)}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))
+      )}
+    </div>
+  );
+}

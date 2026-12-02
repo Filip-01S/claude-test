@@ -1,0 +1,188 @@
+import { useEffect, useRef, useState } from 'react';
+import { useData } from '../lib/data';
+import { money, parseAmount, today } from '../lib/format';
+import type { Expense, Income } from '../lib/types';
+import { Icon, Sheet, errorText, useToast } from './ui';
+
+export type EntryKind = 'expense' | 'income';
+
+export type EntryTarget =
+  | { kind: EntryKind; existing?: undefined }
+  | { kind: 'expense'; existing: Expense }
+  | { kind: 'income'; existing: Income };
+
+/**
+ * Quick add / edit for spending and income.
+ * New spending: type amount → tap a category chip → saved (chip tap = save).
+ */
+export function EntrySheet({ target, onClose }: { target: EntryTarget; onClose: () => void }) {
+  const { categories, income_sources, insert, update, remove, categoryById, sourceById } = useData();
+  const toast = useToast();
+  const editing = !!target.existing;
+
+  const [kind, setKind] = useState<EntryKind>(target.kind);
+  const [amount, setAmount] = useState(target.existing ? target.existing.amount.toFixed(2) : '');
+  const [date, setDate] = useState(target.existing?.date ?? today());
+  const [note, setNote] = useState(target.existing?.note ?? '');
+  const [pick, setPick] = useState<string | null>(
+    target.existing ? (target.kind === 'expense' ? target.existing.category_id : target.existing.source_id) : null,
+  );
+  const [busy, setBusy] = useState(false);
+  const [shake, setShake] = useState(false);
+  const amountRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!editing) amountRef.current?.focus();
+  }, [editing]);
+
+  const options =
+    kind === 'expense'
+      ? categories.map((c) => ({ id: c.id, label: c.name, emoji: c.emoji }))
+      : income_sources.map((s) => ({ id: s.id, label: s.name, emoji: null as string | null }));
+
+  async function save(chosen: string | null) {
+    const value = parseAmount(amount);
+    if (!(value > 0)) {
+      setShake(true);
+      setTimeout(() => setShake(false), 400);
+      amountRef.current?.focus();
+      return;
+    }
+    setBusy(true);
+    const base = { amount: value, date, note: note.trim() || null };
+    try {
+      if (kind === 'expense') {
+        const row = { ...base, category_id: chosen };
+        if (target.existing) await update('expenses', target.existing.id, row);
+        else {
+          const created = await insert('expenses', row);
+          const label = chosen ? categoryById.get(chosen)?.name : 'Spending';
+          toast({
+            text: `${money(value)} · ${label}`,
+            action: { label: 'Undo', run: () => void remove('expenses', created.id) },
+          });
+        }
+      } else {
+        const row = { ...base, source_id: chosen };
+        if (target.existing) await update('income', target.existing.id, row);
+        else {
+          const created = await insert('income', row);
+          const label = chosen ? sourceById.get(chosen)?.name : 'Income';
+          toast({
+            text: `+${money(value)} · ${label}`,
+            action: { label: 'Undo', run: () => void remove('income', created.id) },
+          });
+        }
+      }
+      if (editing) toast({ text: 'Saved' });
+      onClose();
+    } catch (e) {
+      toast({ text: errorText(e), error: true });
+      setBusy(false);
+    }
+  }
+
+  async function del() {
+    if (!target.existing || !confirm('Delete this entry?')) return;
+    setBusy(true);
+    try {
+      await remove(target.kind === 'expense' ? 'expenses' : 'income', target.existing.id);
+      toast({ text: 'Deleted' });
+      onClose();
+    } catch (e) {
+      toast({ text: errorText(e), error: true });
+      setBusy(false);
+    }
+  }
+
+  const title = editing ? (kind === 'expense' ? 'Edit spending' : 'Edit income') : 'Add';
+
+  return (
+    <Sheet title={title} onClose={onClose}>
+      <form
+        className="entry"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save(pick);
+        }}
+      >
+        {!editing && (
+          <div className="segmented" role="tablist">
+            <button type="button" className={kind === 'expense' ? 'on spend' : ''} onClick={() => { setKind('expense'); setPick(null); }}>
+              Spending
+            </button>
+            <button type="button" className={kind === 'income' ? 'on income' : ''} onClick={() => { setKind('income'); setPick(null); }}>
+              Income
+            </button>
+          </div>
+        )}
+
+        <label className={`amount-field${shake ? ' shake' : ''}`}>
+          <span className="currency">£</span>
+          <input
+            ref={amountRef}
+            inputMode="decimal"
+            enterKeyHint="done"
+            autoComplete="off"
+            placeholder="0.00"
+            aria-label="Amount in pounds"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+          />
+        </label>
+
+        <div className="row-2">
+          <input type="date" aria-label="Date" value={date} onChange={(e) => setDate(e.target.value || today())} />
+          <input
+            type="text"
+            placeholder="Note (optional)"
+            aria-label="Note"
+            value={note}
+            maxLength={500}
+            onChange={(e) => setNote(e.target.value)}
+          />
+        </div>
+
+        <p className="hint">
+          {editing
+            ? kind === 'expense'
+              ? 'Category'
+              : 'Source'
+            : kind === 'expense'
+              ? 'Tap a category to save'
+              : 'Tap a source to save'}
+        </p>
+        <div className="chips">
+          {options.map((o) => (
+            <button
+              key={o.id}
+              type="button"
+              disabled={busy}
+              className={`chip${pick === o.id ? ' on' : ''}`}
+              onClick={() => (editing ? setPick(o.id) : void save(o.id))}
+            >
+              {o.emoji && <span className="chip-emoji">{o.emoji}</span>}
+              {o.label}
+            </button>
+          ))}
+          {options.length === 0 && <span className="muted">Add some in Settings.</span>}
+        </div>
+
+        {editing ? (
+          <div className="actions">
+            <button type="button" className="btn danger" onClick={del} disabled={busy}>
+              <Icon name="trash" size={18} /> Delete
+            </button>
+            <button type="submit" className="btn primary" disabled={busy}>
+              Save
+            </button>
+          </div>
+        ) : (
+          <button type="submit" className="btn ghost wide" disabled={busy}>
+            Save without {kind === 'expense' ? 'category' : 'source'}
+          </button>
+        )}
+      </form>
+    </Sheet>
+  );
+}
