@@ -22,6 +22,7 @@ A private, mobile-first personal finance tracker – income, spending, bills and
 - The frontend only ever uses the Supabase project URL and **publishable** key, supplied at build time; no secret keys are used anywhere.
 - A Content-Security-Policy restricts the page to this site and its own Supabase project.
 - Bank statements are parsed in the browser; only the rows you choose are saved.
+- No cookies, analytics or tracking. Only strictly necessary device storage is used (sign-in session and your settings), which is explained on the in-app **Privacy & cookies** page (`#privacy`). Savings suggestions are estimates, not financial advice.
 
 ## Tech
 

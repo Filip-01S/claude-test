@@ -113,7 +113,7 @@
    Base
    ===================================================================== */
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; overscroll-behavior-y: none; }
 body {
   margin: 0;
   background: var(--bg);
@@ -121,7 +121,6 @@ body {
   font: 16px/1.45 -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI Variable', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
-  overscroll-behavior-y: none;
 }
 body.no-scroll { overflow: hidden; }
 h1, h2, h3 { margin: 0; letter-spacing: -0.02em; }
@@ -170,8 +169,7 @@ select {
 /* =====================================================================
    App shell
    ===================================================================== */
-.app { min-height: 100dvh; }
-html, body { overflow-x: hidden; }
+.app { min-height: 100dvh; overflow-x: clip; } /* clip (not hidden): stops sideways overflow without creating a scroll box */
 .sidebar { display: none; }
 .content { min-width: 0; }
 
@@ -748,3 +746,32 @@ main { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 96px
 .target-input:focus-within { outline: 2px solid var(--accent); }
 .target .cat-bar-track, .target .cat-bar-meta { margin-left: 42px; }
 .target.over .target-name { color: var(--spend); }
+
+/* =====================================================================
+   Privacy page & storage notice
+   ===================================================================== */
+.legal { position: fixed; inset: 0; z-index: 80; overflow-y: auto; background: var(--bg); -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.legal-inner { max-width: 720px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 18px) 20px calc(env(safe-area-inset-bottom) + 40px); }
+.legal-back { display: inline-flex; align-items: center; gap: 4px; margin-bottom: 8px; }
+.legal h1 { font-size: 1.8rem; }
+.legal h2 { font-size: 1.1rem; margin: 26px 0 8px; }
+.legal p, .legal li { color: var(--text-2); font-size: 0.95rem; }
+.legal ul { padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.legal-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin: 10px 0; }
+.legal-table th, .legal-table td { text-align: left; padding: 8px; border-top: 1px solid var(--border); vertical-align: top; color: var(--text-2); }
+.legal-table th { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; border-top: 0; }
+.legal code { font-size: 0.8rem; background: var(--surface-2); padding: 2px 6px; border-radius: 6px; white-space: nowrap; }
+.storage-notice {
+  position: fixed; z-index: 70; left: 12px; right: 12px; max-width: 560px; margin: 0 auto;
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 12px);
+  display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+  background: var(--bg-elev); border: 1px solid var(--border-strong); border-radius: 16px; box-shadow: var(--shadow-lg);
+  font-size: 0.86rem;
+}
+.storage-notice p { margin: 0; flex: 1; color: var(--text-2); }
+.storage-notice .link-btn { padding: 0; font-size: inherit; }
+.storage-notice.low { bottom: calc(env(safe-area-inset-bottom) + 12px); }
+@media (min-width: 900px) { .storage-notice { bottom: 20px; left: calc(var(--sidebar-w) + 20px); } .storage-notice.low { left: 12px; } }
+.login-foot { margin: 18px 0 0; font-size: 0.8rem; color: var(--muted); }
+.login-foot .link-btn { font-size: inherit; padding: 0; }
+.disclaimer { margin: 10px 2px 0; }
