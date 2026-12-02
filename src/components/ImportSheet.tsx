@@ -137,8 +137,9 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
         <div className="form">
           <div className="import-hero">
             <p>
-              Import transactions from a Lloyds <strong>PDF statement</strong> or a <strong>CSV</strong> export (other UK
-              banks usually work too). The file is read on this device – nothing is sent anywhere except your own database.
+              Import a <strong>Lloyds or Halifax PDF statement</strong>, or a <strong>CSV</strong> export from Monzo, Starling, Revolut,
+              Barclays, Nationwide, HSBC and most other UK banks. The file is read on this device – only the transactions you
+              choose are saved.
             </p>
           </div>
           <button type="button" className="btn gradient wide" onClick={() => fileRef.current?.click()} disabled={reading}>
@@ -146,17 +147,22 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
           </button>
           {error && <p className="error-text small">{error}</p>}
           <details className="howto">
-            <summary>How to get your statement from Lloyds</summary>
+            <summary>How to get your statement</summary>
+            <p className="muted small" style={{ margin: '8px 0 4px' }}><strong>Lloyds / Halifax (PDF)</strong></p>
             <ol>
               <li>In the Lloyds app or internet banking, open your current account and go to <strong>Statements</strong>.</li>
               <li>Pick a month and <strong>download/save it as a PDF</strong> (in the app: Share → Save to Files).</li>
               <li>Come back here, tap <strong>Choose statement</strong> and pick the PDF from Files.</li>
               <li>Check the list, untick anything you don't want, and tap <strong>Import</strong>.</li>
             </ol>
-            <p className="muted small">
-              If internet banking offers a CSV download of transactions, that works too. Scanned or password-protected PDFs
-              can't be read.
-            </p>
+            <p className="muted small" style={{ margin: '8px 0 4px' }}><strong>CSV from other banks</strong></p>
+            <ul className="muted small">
+              <li><strong>Monzo:</strong> Account → Statements → Export → CSV.</li>
+              <li><strong>Starling:</strong> Account → Statements → Download → CSV.</li>
+              <li><strong>Revolut:</strong> Account → Statement → Excel/CSV.</li>
+              <li><strong>Barclays, Nationwide, HSBC and others:</strong> in online banking, look for “Export” or “Download transactions” and choose CSV.</li>
+            </ul>
+            <p className="muted small">Scanned or password-protected PDFs can't be read.</p>
           </details>
         </div>
       ) : (

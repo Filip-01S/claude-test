@@ -1,0 +1,296 @@
+// End-to-end tests against a production build with Supabase mocked (see mock.cjs).
+// Run with scripts/test-e2e.sh, or: TEST_BASE=http://localhost:4173/claude-test/ node tests/e2e/app.test.cjs
+const { chromium, devices } = require('playwright');
+const { mockSupabase, sampleDb, d } = require('./mock.cjs');
+
+const BASE = process.env.TEST_BASE || 'http://localhost:4173/claude-test/';
+let failures = 0;
+const ok = (c, m) => {
+  console.log((c ? 'PASS ' : 'FAIL ') + m);
+  if (!c) failures++;
+};
+const phone = { ...devices['iPhone 15'], locale: 'en-GB', timezoneId: 'Europe/London' };
+function errorsOf(page) {
+  const errs = [];
+  page.on('pageerror', (e) => errs.push(String(e)));
+  page.on('console', (m) => m.type() === 'error' && !/Failed to load resource|ERR_INTERNET_DISCONNECTED/.test(m.text()) && errs.push(m.text()));
+  return errs;
+}
+
+async function test(name, fn) {
+  try {
+    await fn();
+  } catch (e) {
+    failures++;
+    console.log(`FAIL ${name}: ${e.message.split('\n')[0]}`);
+  }
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  const newCtx = (o = {}) => browser.newContext({ ...phone, ...o });
+
+  await test('logged out', async () => {
+    const ctx = await newCtx();
+    const signups = [];
+    await ctx.addInitScript(() => localStorage.setItem('storage-notice-ok', '1'));
+    await ctx.route('**/auth/v1/signup**', (r) => {
+      signups.push(JSON.parse(r.request().postData()));
+      r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: 'n', email: 'sam@example.com', aud: 'authenticated' }) });
+    });
+    const rest = [];
+    const page = await ctx.newPage();
+    const errs = errorsOf(page);
+    page.on('request', (r) => r.url().includes('/rest/v1/') && rest.push(r.url()));
+    await page.goto(BASE);
+    await page.waitForSelector('input[type=email]');
+    ok(await page.isVisible('text=never sees your bank login'), 'login: intro tagline shown');
+    ok(!(await page.isVisible('.tabbar')), 'login: app not rendered');
+    ok(!(await page.isVisible('.captcha')), 'login: no captcha unless configured');
+
+    await page.click('.login-foot button:has-text("Terms")');
+    await page.waitForSelector('.legal h1:has-text("Terms of use")');
+    ok((await page.textContent('.legal')).includes('not financial, tax, legal or investment advice'), 'terms: not-advice clause');
+    ok(page.url().endsWith('#terms'), 'terms: deep-linkable');
+    await page.click('.legal button:has-text("privacy notice")');
+    await page.waitForSelector('.legal h1:has-text("Privacy notice")');
+    const privacy = await page.textContent('.legal');
+    ok(/30 days/.test(privacy) && /ico\.org\.uk/.test(privacy) && /lawful basis/i.test(privacy), 'privacy: complaints, ICO and lawful basis covered');
+    ok(/technical access/.test(privacy), 'privacy: honest about operator database access');
+    await page.click('.legal-back');
+    await page.waitForSelector('input[type=email]');
+
+    await page.click('button:has-text("Request access")');
+    await page.fill('input[aria-label="Your name"]', 'Sam');
+    await page.fill('input[type=email]', 'sam@example.com');
+    await page.fill('input[aria-label="Password"]', 'a-long-password-1');
+    await page.fill('input[aria-label="Confirm password"]', 'a-long-password-1');
+    await page.click('button.btn.primary');
+    await page.waitForTimeout(400);
+    ok(signups.length === 0, 'request: blocked until terms/18+ box is ticked');
+    await page.check('.check-row input');
+    await page.click('button.btn.primary');
+    await page.waitForSelector('.ok-text');
+    ok(signups[0]?.data?.terms_version === '2026-12' && signups[0]?.data?.signup === 'app', 'request: terms version sent with sign-up');
+    ok(rest.length === 0, `logged out: no data requests (${rest.length})`);
+    ok(errs.length === 0, `logged out: no console errors ${errs.join(' | ')}`);
+    await ctx.close();
+  });
+
+  await test('terms gate', async () => {
+    const ctx = await newCtx();
+    const m = await mockSupabase(ctx, { profile: { terms_version: null, terms_accepted_at: null, age_confirmed: false } });
+    const page = await ctx.newPage();
+    await page.goto(BASE);
+    await page.waitForSelector('text=Before you start');
+    ok(!(await page.isVisible('.tabbar')), 'terms gate: app hidden until terms accepted');
+    ok(await page.isDisabled('button:has-text("Agree and continue")'), 'terms gate: needs the box ticking');
+    await page.check('.check-row input');
+    await page.click('button:has-text("Agree and continue")');
+    await page.waitForSelector('.tabbar');
+    ok(m.rpcCalls.some((c) => c.fn === 'accept_terms' && c.args.version === '2026-12'), 'terms gate: accept_terms called');
+    await ctx.close();
+  });
+
+  await test('before migration 004', async () => {
+    const ctx = await newCtx();
+    const db = sampleDb();
+    for (const p of db.profiles) {
+      delete p.terms_version;
+      delete p.terms_accepted_at;
+      delete p.age_confirmed;
+    }
+    delete db.messages;
+    await mockSupabase(ctx, { db });
+    const page = await ctx.newPage();
+    const errs = errorsOf(page);
+    await page.goto(BASE);
+    await page.waitForSelector('.tabbar');
+    ok(true, 'pre-004: app opens without the terms gate');
+    const admin = await ctx.newPage();
+    errs.push(...errorsOf(admin));
+    await admin.goto(BASE + '#admin');
+    await admin.waitForSelector('.admin-stats');
+    ok(!(await admin.isVisible('#two-factor')), 'pre-004: admin works without two-factor');
+    ok(!(await admin.isVisible('#inbox')), 'pre-004: no inbox when messages table missing');
+    ok(errs.length === 0, `pre-004: no console errors ${errs.join(' | ')}`);
+    await ctx.close();
+  });
+
+  await test('two-factor sign-in', async () => {
+    const ctx = await newCtx();
+    const m = await mockSupabase(ctx, { mfa: { verified: false } });
+    const page = await ctx.newPage();
+    await page.goto(BASE);
+    await page.waitForSelector('text=Enter your code');
+    ok(!(await page.isVisible('.tabbar')), '2FA: app hidden until code entered');
+    await page.fill('.code-input', '000000');
+    await page.click('button:has-text("Continue")');
+    await page.waitForSelector('.error-text');
+    ok(!(await page.isVisible('.tabbar')), '2FA: wrong code refused');
+    await page.fill('.code-input', '123456');
+    await page.click('button:has-text("Continue")');
+    await page.waitForSelector('.tabbar');
+    ok(m.mfaCalls.some((c) => c.endsWith('/verify')), '2FA: correct code lets you in');
+    await ctx.close();
+  });
+
+  await test('admin needs two-factor + inbox', async () => {
+    const ctx = await newCtx();
+    const db = sampleDb();
+    db.profiles.push({ id: 'p2', email: 'sam@example.com', display_name: 'Sam', approved: false, rejected: false, is_admin: false, must_set_password: false, requested_via_app: true, created_at: '2026-11-30T00:00:00Z', approved_at: null, terms_version: '2026-12' });
+    const old = new Date(Date.now() - 25 * 86400e3).toISOString();
+    db.messages = [
+      { id: 'm1', user_id: 'p2', kind: 'complaint', body: 'Still waiting for approval', status: 'open', reply: null, created_at: old, acknowledged_at: null, resolved_at: null },
+      { id: 'm2', user_id: 'p2', kind: 'feedback', body: 'Love it', status: 'open', reply: null, created_at: new Date().toISOString(), acknowledged_at: null, resolved_at: null },
+    ];
+    const m = await mockSupabase(ctx, { db });
+    const page = await ctx.newPage();
+    const errs = errorsOf(page);
+    await page.goto(BASE + '#admin');
+    await page.waitForSelector('#two-factor');
+    ok(!(await page.isVisible('.admin-stats')), 'admin: locked behind two-factor');
+    await page.click('button:has-text("Set up two-factor")');
+    await page.waitForSelector('img.qr');
+    ok((await page.textContent('.secret')) === 'JBSWY3DPEHPK3PXP', 'admin: QR and secret shown');
+    ok(await page.$eval('img.qr', (i) => i.complete && i.naturalWidth > 0), 'admin: QR image actually renders');
+    await page.fill('.code-input', '123456');
+    await page.click('#two-factor button:has-text("Turn on")');
+    await page.waitForSelector('.admin-stats');
+    ok(m.mfaCalls.some((c) => c === 'POST /factors') && m.mfaCalls.some((c) => c.endsWith('/verify')), 'admin: enrol + verify, then admin opens');
+    await page.waitForSelector('#inbox .msg');
+    const inbox = await page.textContent('#inbox');
+    ok(/acknowledge in 5d/.test(inbox), 'inbox: 30-day clock shown for complaint');
+    ok(inbox.includes('sam@example.com'), 'inbox: sender shown');
+    await page.fill('#inbox .msg:first-child textarea', 'Approved now, sorry!');
+    await page.click('#inbox .msg:first-child button:has-text("Acknowledge")');
+    await page.waitForFunction(() => document.querySelector('#inbox')?.textContent.includes('Your reply'));
+    ok(m.rpcCalls.some((c) => c.fn === 'admin_update_message' && c.args.target === 'm1' && c.args.reply_text === 'Approved now, sorry!'), 'inbox: acknowledge with reply');
+    ok(errs.length === 0, `admin: no console errors ${errs.join(' | ')}`);
+    await ctx.close();
+  });
+
+  await test('settings: contact, two-factor card, delete account', async () => {
+    const ctx = await newCtx();
+    const m = await mockSupabase(ctx, { mfa: { verified: true } });
+    const page = await ctx.newPage();
+    await page.goto(BASE + '#settings');
+    await page.waitForSelector('#contact');
+    ok((await page.textContent('#two-factor')).includes('On'), 'settings: two-factor shows on');
+    await page.click('#contact button:has-text("Write a message")');
+    await page.selectOption('.sheet select', 'privacy');
+    await page.fill('.sheet textarea', 'Please send me a copy of my data');
+    await page.click('.sheet button:has-text("Send")');
+    await page.waitForSelector('#contact .msg');
+    ok(m.db.messages.length === 1 && m.db.messages[0].kind === 'privacy', 'contact: message saved');
+    ok((await page.textContent('#contact')).includes('Sent'), 'contact: shows in your messages');
+
+    await page.click('button:has-text("Delete my account")');
+    await page.fill('.sheet input[type=email]', 'wrong@example.com');
+    ok(await page.isDisabled('.sheet button:has-text("Delete for good")'), 'delete: needs your exact email');
+    await page.fill('.sheet input[type=email]', 'me@example.com');
+    await page.click('.sheet button:has-text("Delete for good")');
+    await page.waitForSelector('input[type=password]');
+    ok(m.rpcCalls.some((c) => c.fn === 'delete_my_account'), 'delete: account deleted and signed out');
+    await ctx.close();
+  });
+
+  await test('money features', async () => {
+    const ctx = await newCtx();
+    const db = sampleDb();
+    db.bills.push({ id: 'b-auto', name: 'Netflix', amount: 10.99, frequency: 'monthly', next_due: d(-2), category_id: 'c6', note: null });
+    const meta = {
+      auto_bills: ['b-auto'],
+      payday: { enabled: true, items: [{ id: 'pd1', day: 28, weekend: 'none', amount: 1500, sourceId: 's0', auto: true, autoFrom: d(-40) }] },
+      targets: { budgets: { c0: 200 }, keepPct: 10, rollover: true },
+      onboarded: true,
+    };
+    const m = await mockSupabase(ctx, { db, meta });
+    const page = await ctx.newPage();
+    const errs = errorsOf(page);
+    await page.goto(BASE);
+    await page.waitForSelector('.payday');
+    await page.waitForTimeout(1500);
+    ok(/Safe to spend today/.test(await page.textContent('.a-payday')), 'dashboard: safe to spend shown');
+    ok(m.db.expenses.some((e) => e.note === 'Netflix' && e.date === d(-2) && /^[0-9a-f-]{36}$/.test(e.id)), 'auto bill: logged on its due date with a stable id');
+    ok(m.db.bills.find((b) => b.id === 'b-auto').next_due > d(0), 'auto bill: due date moved on');
+    ok(m.db.income.some((i) => i.amount === 1500 && i.note === 'Pay'), 'auto pay: payday logged as income');
+    ok(m.session.user.user_metadata.payday.items[0].autoFrom > d(0), 'auto pay: remembers where it got to');
+    const before = m.db.expenses.length;
+    await page.reload();
+    await page.waitForSelector('.payday');
+    await page.waitForTimeout(1200);
+    ok(m.db.expenses.length === before, 'auto entries: not added twice on reload');
+
+    await page.click('.tabbar button:has-text("Bills")');
+    await page.waitForSelector('text=Spotted regular payments');
+    const spotted = await page.textContent('.page');
+    ok(/Spotify/.test(spotted) && /PureGym/.test(spotted), 'bills: subscriptions spotted from spending');
+    await page.click('li:has-text("Spotify") button:has-text("Add as bill")');
+    await page.waitForFunction(() => !document.querySelector('.page')?.textContent.includes('Spotted regular payments') || ![...document.querySelectorAll('li')].some((l) => l.textContent.includes('Spotify') && l.textContent.includes('Add as bill')));
+    ok(m.db.bills.some((b) => b.name === 'Spotify' && b.frequency === 'monthly'), 'bills: spotted payment added as a bill');
+    ok((await page.textContent('.page')).includes('logs itself'), 'bills: automatic bill labelled');
+
+    await page.click('.tabbar button:has-text("Savings")');
+    await page.click('button:has-text("Targets")');
+    await page.waitForSelector('text=Carry over what');
+    ok(/from last month/.test(await page.textContent('.targets')), 'targets: carry-over shown');
+    ok(errs.length === 0, `money: no console errors ${errs.join(' | ')}`);
+    await ctx.close();
+  });
+
+  await test('onboarding', async () => {
+    const ctx = await newCtx();
+    const db = sampleDb();
+    db.expenses = [];
+    db.income = [];
+    db.bills = [];
+    const m = await mockSupabase(ctx, { db });
+    const page = await ctx.newPage();
+    const errs = errorsOf(page);
+    await page.goto(BASE);
+    await page.waitForSelector('.onboarding');
+    await page.click('button:has-text("Let\'s go")');
+    await page.selectOption('select[aria-label="Payday"]', '25');
+    await page.fill('input[aria-label="Take-home pay"]', '2000');
+    await page.click('.onboarding button:has-text("Next")');
+    await page.waitForSelector('text=Regular bills');
+    await page.fill('input[aria-label="Rent or mortgage amount"]', '900');
+    await page.fill('input[aria-label="Phone amount"]', '15');
+    await page.click('.onboarding button:has-text("Next")');
+    await page.waitForSelector('text=How much would you like to keep');
+    await page.click('.keep-options button:has-text("15%")');
+    ok((await page.textContent('.onboarding')).includes('£300.00'), 'onboarding: shows the monthly amount kept');
+    await page.click('.onboarding button:has-text("Next")');
+    await page.click('button:has-text("Start using Quid")');
+    await page.waitForSelector('.onboarding', { state: 'detached' });
+    const meta = m.session.user.user_metadata;
+    ok(meta.payday?.items?.[0]?.day === 25 && meta.payday.items[0].amount === 2000 && meta.payday.items[0].auto === true, 'onboarding: payday saved (auto-log on)');
+    ok(m.db.bills.length === 2 && meta.auto_bills?.length === 2, 'onboarding: two bills added, both automatic');
+    ok(meta.targets?.keepPct === 15 && meta.onboarded === true, 'onboarding: keep % saved and finished');
+    ok(errs.length === 0, `onboarding: no console errors ${errs.join(' | ')}`);
+    await ctx.close();
+  });
+
+  await test('desktop layout', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, locale: 'en-GB' });
+    await mockSupabase(ctx, { meta: { onboarded: true } });
+    const page = await ctx.newPage();
+    await page.goto(BASE);
+    await page.waitForSelector('.sidebar');
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    ok(!overflow, 'desktop: no sideways scroll');
+    await ctx.close();
+    const c2 = await browser.newContext({ viewport: { width: 1280, height: 860 }, locale: 'en-GB' });
+    await c2.addInitScript(() => localStorage.setItem('storage-notice-ok', '1'));
+    const p2 = await c2.newPage();
+    await p2.goto(BASE);
+    await p2.waitForSelector('.login-points');
+    ok(await p2.isVisible('.login-points'), 'desktop login: feature list beside the form');
+    await c2.close();
+  });
+
+  await browser.close();
+  console.log(failures ? `\n${failures} FAILED` : '\nAll end-to-end tests passed.');
+  process.exit(failures ? 1 : 0);
+})();

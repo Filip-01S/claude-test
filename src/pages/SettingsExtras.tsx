@@ -19,7 +19,7 @@ export function PaydaySettings() {
       () => toast({ text: msg }),
       (e) => toast({ text: errorText(e), error: true }),
     );
-  const patch = (id: string, p: Partial<Payday>) => save({ ...settings, items: settings.items.map((x) => (x.id === id ? { ...x, ...p } : x)) });
+  const patch = (id: string, p: Partial<Payday>, msg?: string) => save({ ...settings, items: settings.items.map((x) => (x.id === id ? { ...x, ...p } : x)) }, msg);
 
   function toggle() {
     // Turning on for the first time starts you with one payday.
@@ -98,6 +98,15 @@ export function PaydaySettings() {
                   </select>
                 </label>
               </div>
+              <label className="check-row">
+                <input
+                  type="checkbox"
+                  checked={p.auto}
+                  disabled={!(p.amount > 0)}
+                  onChange={(e) => patch(p.id, { auto: e.target.checked, autoFrom: e.target.checked ? today() : null }, e.target.checked ? 'Pay will be logged automatically' : 'Saved')}
+                />
+                <span>{p.amount > 0 ? 'Log this pay as income automatically on payday' : 'Add the usual amount to log it automatically on payday'}</span>
+              </label>
               <p className="muted small" style={{ margin: 0 }}>
                 Next: <strong>{longDate.format(fromISODate(nextPayday(today(), p)))}</strong>
               </p>

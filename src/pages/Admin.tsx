@@ -4,6 +4,8 @@ import { saveFile, toCSV } from '../lib/csv';
 import { ukDate } from '../lib/format';
 import { useProfile } from '../lib/profile';
 import { supabase } from '../lib/supabase';
+import { TwoFactorSettings, useMfa } from '../components/TwoFactor';
+import { AdminInbox } from './AdminInbox';
 
 /** One account as the admin sees it. Counts and dates only – never what anyone entered. */
 interface Account {
@@ -40,8 +42,26 @@ const ago = (iso?: string | null) => {
   return days <= 0 ? 'today' : days === 1 ? 'yesterday' : days < 30 ? `${days} days ago` : ukDate(iso.slice(0, 10));
 };
 
-/** Owner-only: manage who can use Quid. */
+/** Owner-only: manage who can use Quid. Needs two-factor once migration 004 is run. */
 export function Admin() {
+  const { profile: me } = useProfile();
+  const mfa = useMfa();
+  if (!me?.is_admin) return <div className="page"><section className="card"><Empty>Only the owner can see this page.</Empty></section></div>;
+  const needsMfa = me.terms_version !== undefined && !mfa.verified;
+  if (mfa.loading) return <div className="page"><div className="skeleton" /></div>;
+  if (needsMfa)
+    return (
+      <div className="page">
+        <TwoFactorSettings
+          mfa={mfa}
+          intro="Admin tools can change who has access to Quid, so they need two-factor sign-in. Set it up with an authenticator app (on iPhone, the Passwords app works) – it takes a minute."
+        />
+      </div>
+    );
+  return <AdminBody />;
+}
+
+function AdminBody() {
   const { profile: me } = useProfile();
   const toast = useToast();
   const [rows, setRows] = useState<Account[] | null>(null);
@@ -107,7 +127,7 @@ export function Admin() {
     );
   }, [rows, filter, q]);
 
-  if (!me?.is_admin) return <div className="page"><section className="card"><Empty>Only the owner can see this page.</Empty></section></div>;
+  if (!me) return null;
   if (!rows) return <div className="page"><div className="skeleton" /></div>;
 
   async function approveAll() {
@@ -209,6 +229,8 @@ export function Admin() {
           <Empty>No accounts match.</Empty>
         )}
       </section>
+
+      <AdminInbox emailOf={(id) => rows.find((r) => r.id === id)?.email ?? 'deleted account'} />
 
       {full && (
         <section className="card">
@@ -364,13 +386,12 @@ export function usePendingCount(enabled: boolean) {
   useEffect(() => {
     if (!enabled) return;
     let alive = true;
+    // Accounts waiting for approval + messages not yet looked at.
     const run = () =>
-      void supabase
-        .from('profiles')
-        .select('id', { count: 'exact', head: true })
-        .eq('approved', false)
-        .eq('rejected', false)
-        .then(({ count }) => alive && setN(count ?? 0));
+      void Promise.all([
+        supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('approved', false).eq('rejected', false),
+        supabase.from('messages').select('id', { count: 'exact', head: true }).eq('status', 'open'),
+      ]).then(([a, m]) => alive && setN((a.count ?? 0) + (m.error ? 0 : (m.count ?? 0))));
     run();
     const t = setInterval(run, 60_000);
     window.addEventListener('quid:accounts-changed', run);

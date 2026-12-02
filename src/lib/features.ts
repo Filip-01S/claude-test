@@ -11,6 +11,8 @@ export interface Payday {
   weekend: 'before' | 'after' | 'none'; // if it lands on a weekend
   amount: number; // expected take-home pay (0 = not set)
   sourceId: string | null; // income source it arrives as
+  auto: boolean; // log it as income automatically on the day
+  autoFrom: string | null; // first date not yet considered for automatic logging
 }
 
 export interface PaydaySettings {
@@ -27,6 +29,8 @@ const normaliseItem = (raw: unknown, i: number): Payday => {
     weekend: w === 'after' || w === 'none' ? w : 'before',
     amount: num(r.amount, 0, 0, 1e7),
     sourceId: typeof r.sourceId === 'string' ? r.sourceId : null,
+    auto: bool(r.auto, false),
+    autoFrom: typeof r.autoFrom === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.autoFrom) ? r.autoFrom : null,
   };
 };
 
@@ -38,7 +42,7 @@ export const normalisePaydays = (raw: unknown): PaydaySettings => {
   return { enabled: false, items: [] };
 };
 
-export const newPayday = (day = 28): Payday => ({ id: `payday-${Date.now().toString(36)}`, day, weekend: 'before', amount: 0, sourceId: null });
+export const newPayday = (day = 28): Payday => ({ id: `payday-${Date.now().toString(36)}`, day, weekend: 'before', amount: 0, sourceId: null, auto: false, autoFrom: null });
 
 /** Payday within a calendar month (YYYY-MM), moved off weekends as configured. */
 export function paydayIn(ym: string, p: Pick<Payday, 'day' | 'weekend'>): string {

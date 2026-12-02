@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useData } from '../lib/data';
 import { daysBetween, lastPayday, normalisePaydays, upcomingPaydays, type Payday } from '../lib/features';
-import { currentMonth, fromISODate, money, today } from '../lib/format';
+import { fromISODate, money, today } from '../lib/format';
 import { useMeta } from '../lib/meta';
-import { useMonths } from '../lib/months';
+import { useSafeToSpend, type SafeToSpend } from '../lib/safeSpend';
 import { Icon, errorText, useToast } from './ui';
 
 const dayFmt = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
@@ -15,7 +15,7 @@ const dayFmt = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeri
 export function PaydayCard({ onSetup }: { onSetup: () => void }) {
   const [settings] = useMeta('payday', normalisePaydays);
   const { income, insert, sourceById } = useData();
-  const { summary } = useMonths();
+  const safe = useSafeToSpend();
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -35,8 +35,6 @@ export function PaydayCard({ onSetup }: { onSetup: () => void }) {
   const upcoming = upcomingPaydays(t, settings.items);
   const next = upcoming[0];
   const days = daysBetween(t, next.date);
-  const left = summary(currentMonth()).left;
-  const perDay = days > 0 ? left / days : left;
   const name = (p: Payday) => (p.sourceId && sourceById.get(p.sourceId)?.name) || 'Pay';
 
   // Expected pay: a payday in the last 10 days with nothing like it logged.
@@ -70,16 +68,14 @@ export function PaydayCard({ onSetup }: { onSetup: () => void }) {
           <span className="payday-unit">{days === 0 ? 'is payday' : days === 1 ? 'day to payday' : 'days to payday'}</span>
         </div>
         <div className="payday-budget">
-          <span className="label">{days > 0 ? 'You can spend' : 'Left this month'}</span>
-          <span className={`payday-perday ${perDay < 0 ? 'spend-text' : ''}`}>
-            {money(perDay)}
-            {days > 0 && <small>/day</small>}
-          </span>
+          <span className="label">Safe to spend today</span>
+          <span className={`payday-perday ${safe.today < 0 ? 'spend-text' : ''}`}>{money(Math.max(0, safe.today))}</span>
           <span className="muted small">
-            {money(left)} left · {name(next.p)} {dayFmt.format(fromISODate(next.date))}
+            {name(next.p)} {dayFmt.format(fromISODate(next.date))}
           </span>
         </div>
       </div>
+      <SafeBreakdown safe={safe} />
       {upcoming.length > 1 && (
         <ul className="payday-list">
           {upcoming.map(({ p, date }) => (
@@ -103,6 +99,36 @@ export function PaydayCard({ onSetup }: { onSetup: () => void }) {
           </button>
         </div>
       ))}
+    </section>
+  );
+}
+
+/** One line explaining where "safe to spend" comes from. */
+export function SafeBreakdown({ safe }: { safe: SafeToSpend }) {
+  const parts = [`${money(safe.left)} left`];
+  if (safe.billsDue > 0) parts.push(`− ${money(safe.billsDue)} bills due`);
+  if (safe.keep > 0) parts.push(`− ${money(safe.keep)} to keep`);
+  return (
+    <p className="safe-line">
+      {parts.join(' ')} = <strong>{money(safe.pot)}</strong> over {safe.days} {safe.days === 1 ? 'day' : 'days'}
+      {safe.today < 0 && <span className="spend-text"> · {money(-safe.today)} over today's share</span>}
+    </p>
+  );
+}
+
+/** Shown when no paydays are set: the same figure, to the end of the budget month. */
+export function SafeToSpendCard() {
+  const safe = useSafeToSpend();
+  if (safe.left === 0 && safe.billsDue === 0) return null;
+  return (
+    <section className="card payday">
+      <div className="payday-row">
+        <div className="payday-budget" style={{ textAlign: 'left', alignItems: 'flex-start' }}>
+          <span className="label">Safe to spend today</span>
+          <span className={`payday-perday ${safe.today < 0 ? 'spend-text' : ''}`}>{money(Math.max(0, safe.today))}</span>
+        </div>
+      </div>
+      <SafeBreakdown safe={safe} />
     </section>
   );
 }

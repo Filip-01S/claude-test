@@ -941,3 +941,74 @@ main { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 96px
 .status-text-waiting { color: var(--brand); font-weight: 600; }
 .status-text-declined { color: var(--spend); font-weight: 600; }
 .audit .row { padding: 8px 0; }
+
+/* ---------- Sign-in page: short intro beside (desktop) or above (phone) the form ---------- */
+.login { grid-template-columns: minmax(0, 1fr); gap: 22px; align-content: center; }
+.login-intro { max-width: 400px; width: 100%; justify-self: center; text-align: center; }
+.login-intro h1 { font-family: var(--display); font-variation-settings: 'SOFT' 100; font-weight: 650; letter-spacing: -0.025em; font-size: 1.9rem; margin: 12px 0 4px; }
+.login-tagline { margin: 0; font-size: 1.05rem; color: var(--text); }
+.login-points { list-style: none; padding: 0; margin: 14px 0 0; display: none; text-align: left; color: var(--muted); font-size: 0.92rem; }
+.login-points li { padding: 7px 0 7px 22px; position: relative; }
+.login-points li::before { content: ''; position: absolute; left: 4px; top: 14px; width: 7px; height: 7px; border-radius: 50%; background: var(--income); }
+.login-points strong { color: var(--text); font-weight: 650; }
+.login-heading { margin: 0 0 4px; font-size: 1.15rem; }
+.check-row { display: flex; gap: 10px; align-items: flex-start; text-align: left; font-size: 0.86rem; color: var(--muted); line-height: 1.45; }
+.check-row input { width: 20px; height: 20px; min-height: 0; padding: 0; flex: none; margin: 1px 0 0; appearance: auto; -webkit-appearance: checkbox; accent-color: var(--accent); }
+.check-row .link-btn { padding: 0; font-size: inherit; }
+.captcha { min-height: 65px; }
+@media (min-width: 900px) {
+  .login { grid-template-columns: minmax(0, 420px) minmax(0, 400px); justify-content: center; gap: 64px; }
+  .login-intro { text-align: left; justify-self: end; }
+  .login-points { display: block; }
+}
+@media (max-height: 700px) and (max-width: 899px) { .login-intro .login-logo { display: none; } }
+
+/* ---------- Forms, messages, two-factor ---------- */
+.field { display: flex; flex-direction: column; gap: 6px; text-align: left; }
+.field > span { font-size: 0.82rem; font-weight: 600; color: var(--muted); }
+textarea {
+  font: inherit; font-size: 16px; color: var(--text); background: var(--surface-2); border: 1.5px solid transparent;
+  border-radius: var(--radius-sm); padding: 11px 13px; resize: vertical; min-height: 110px; width: 100%;
+}
+textarea:focus { outline: none; border-color: var(--accent); background: var(--surface); }
+.pill.ok { background: var(--income-soft); color: var(--income); }
+.pill.info { background: var(--accent-soft); color: var(--text); }
+.pill.warn { background: var(--warn-soft); color: var(--warn); }
+.pill.bad { background: var(--spend-soft); color: var(--spend); }
+.msg { display: flex; flex-direction: column; gap: 4px; padding: 12px 0; border-top: 1px solid var(--border); }
+.msg:first-child { border-top: 0; }
+.msg-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 650; font-size: 0.9rem; }
+.msg-body { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.92rem; }
+.msg-reply { margin: 0; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--surface-2); font-size: 0.88rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.messages-mine { margin-top: 10px; }
+.code-input { text-align: center; font-size: 1.4rem; letter-spacing: 0.35em; font-variant-numeric: tabular-nums; }
+.qr { align-self: center; background: #fff; border-radius: 12px; padding: 8px; }
+.secret { align-self: center; font-size: 0.8rem; padding: 6px 10px; border-radius: 8px; background: var(--surface-2); user-select: all; overflow-wrap: anywhere; text-align: center; }
+.gate-links { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+.gate-links .link-btn { padding: 0; }
+.terms-box { text-align: left; font-size: 0.9rem; }
+.terms-box ul { margin: 6px 0 0; padding-left: 18px; }
+.segmented.small { padding: 2px; border-radius: 10px; }
+.segmented.small button { padding: 5px 10px; font-size: 0.8rem; border-radius: 8px; flex: none; }
+.safe-line { margin: 10px 0 0; font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.safe-line strong { color: var(--text); font-weight: 650; }
+.a-payday { display: flex; flex-direction: column; gap: 14px; }
+
+/* ---------- First-run set-up ---------- */
+.onboarding { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); overflow-y: auto; }
+.onboarding-card { width: 100%; max-width: 460px; background: var(--surface); border: 1px solid var(--border); border-radius: 24px; padding: 20px 20px 22px; box-shadow: var(--shadow); }
+.onboarding-card h2 { font-family: var(--display); font-variation-settings: 'SOFT' 100; font-weight: 650; font-size: 1.45rem; margin: 6px 0 0; }
+.onboarding-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.onboarding-top .link-btn { padding: 0; font-size: 0.85rem; }
+.dots { display: flex; gap: 6px; }
+.dots span { width: 22px; height: 4px; border-radius: 4px; background: var(--surface-2); }
+.dots span.on { background: var(--text); }
+.onboarding-list { margin: 0; padding-left: 18px; color: var(--muted); }
+.onboarding-list li { padding: 3px 0; }
+.onboarding-bills { display: flex; flex-direction: column; gap: 8px; max-height: 46vh; overflow-y: auto; }
+.onboarding-bill { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 0.9fr) 28px; gap: 6px; align-items: center; }
+.onboarding-bill input, .onboarding-bill select { min-height: 42px; padding: 8px 10px; }
+.onboarding-bill select { padding-right: 26px; background-position: calc(100% - 14px) 52%, calc(100% - 9px) 52%; }
+.mini-check { width: 22px !important; height: 22px; min-height: 0 !important; padding: 0 !important; appearance: auto !important; -webkit-appearance: checkbox !important; accent-color: var(--accent); justify-self: center; }
+.keep-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.code-input::placeholder { letter-spacing: normal; font-size: 1rem; }
