@@ -313,7 +313,9 @@ main { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 96px
 /* =====================================================================
    Dashboard
    ===================================================================== */
-.dash { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); grid-template-areas: 'hero' 'payday' 'stats' 'streaks' 'nudge' 'bills' 'worth' 'cats' 'trend' 'recent'; }
+.dash { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); grid-template-areas: 'hero' 'backup' 'payday' 'stats' 'streaks' 'nudge' 'bills' 'worth' 'cats' 'trend' 'recent'; }
+.dash > .a-backup { grid-area: backup; }
+.dash > .a-backup:empty { display: none; }
 .dash > .a-streaks { grid-area: streaks; }
 .dash > .a-worth { grid-area: worth; }
 .dash > .a-streaks:empty, .dash > .a-worth:empty { display: none; }
@@ -328,7 +330,7 @@ main { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 96px
 @media (min-width: 1100px) {
   .dash {
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    grid-template-areas: 'hero bills' 'payday bills' 'stats worth' 'streaks cats' 'nudge cats' 'trend recent';
+    grid-template-areas: 'hero bills' 'backup bills' 'payday bills' 'stats worth' 'streaks cats' 'nudge cats' 'trend recent';
     align-items: start;
     gap: 16px;
   }
@@ -860,3 +862,9 @@ main { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 96px
 .balance-update { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.85rem; margin-bottom: 8px; }
 .balance-update select { width: auto; min-height: 34px; padding: 4px 28px 4px 8px; font-size: 0.85rem; }
 .imp-check-input { width: 18px; height: 18px; min-height: 0; padding: 0; appearance: auto; -webkit-appearance: checkbox; accent-color: var(--brand); }
+.rule-add { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto; gap: 8px; margin-top: 10px; }
+.split-row { display: grid; grid-template-columns: 120px minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.split-row .target-input { width: auto; }
+.backup { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
+.backup-actions { display: flex; flex-direction: column; align-items: center; gap: 2px; flex: none; }
+.offline-banner { padding: 10px 14px; border-radius: 12px; background: var(--warn-soft); color: var(--text); font-size: 0.86rem; font-weight: 600; }

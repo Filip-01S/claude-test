@@ -56,9 +56,10 @@ export function exportAllCSV(d: All): string {
 }
 
 /** Save a file. On iPhone (incl. home-screen app) the share sheet is the most reliable route. */
-export async function saveFile(filename: string, content: string) {
-  const blob = new Blob(['﻿' + content], { type: 'text/csv;charset=utf-8' });
-  const file = new File([blob], filename, { type: 'text/csv' });
+export async function saveFile(filename: string, content: string, type = 'text/csv') {
+  // CSVs get a byte-order mark so Excel reads £ correctly.
+  const blob = new Blob([type === 'text/csv' ? '\uFEFF' + content : content], { type: `${type};charset=utf-8` });
+  const file = new File([blob], filename, { type });
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
   if (nav.canShare?.({ files: [file] }) && /iPhone|iPad|iPod/.test(navigator.userAgent)) {
     try {

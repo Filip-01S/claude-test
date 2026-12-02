@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Empty, Icon, Sheet, errorText, useToast } from '../components/ui';
+import { saveFile } from '../lib/csv';
+import { billsToICS } from '../lib/ics';
 import { useData } from '../lib/data';
 import {
   FREQUENCY_LABEL,
@@ -114,7 +116,17 @@ export function Bills() {
           <Empty icon="🧾">No bills yet. Add rent, your phone contract, insurance instalments or subscriptions.</Empty>
         </section>
       )}
-      {bills.length > 0 && <p className="muted small center">Tap ✓ when you've paid a bill – it logs the spending and moves the due date on.</p>}
+      {bills.length > 0 && (
+        <>
+          <button type="button" className="btn ghost wide" onClick={() => void saveFile('quid-bills.ics', billsToICS(bills), 'text/calendar')}>
+            📅 Add bills to Calendar
+          </button>
+          <p className="muted small center">
+            Tap ✓ when you've paid a bill – it logs the spending and moves the due date on. Calendar events repeat and remind you the
+            day before; re-add them if you change a bill.
+          </p>
+        </>
+      )}
 
       {editing && <BillSheet bill={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
     </div>

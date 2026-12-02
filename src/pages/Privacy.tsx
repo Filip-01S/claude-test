@@ -7,6 +7,8 @@ export const STORAGE_ITEMS: { key: string; purpose: string }[] = [
   { key: 'reminder-time', purpose: 'Remembers the time you picked for the daily reminder.' },
   { key: 'savings-view', purpose: 'Remembers which Savings section you last opened.' },
   { key: 'storage-notice-ok', purpose: 'Remembers that you have seen the storage notice.' },
+  { key: 'pending-entries', purpose: 'Only if you add something while offline: those entries are kept here until they can be sent, then removed.' },
+  { key: 'backup-month', purpose: 'Remembers the last month you backed up (or skipped), so the backup prompt only appears once a month.' },
   { key: 'lock-credential', purpose: 'If you turn on the Face ID lock: the ID of the passkey on this device (no biometric data – Face ID never leaves your phone).' },
   { key: 'lock-unlocked-at / lock-hidden-at', purpose: 'Session-only timestamps so the lock knows when to ask again. Cleared when the app closes.' },
 ];

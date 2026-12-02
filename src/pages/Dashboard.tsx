@@ -19,6 +19,7 @@ import { useAnalysis } from './Savings';
 import { PaydayCard } from '../components/PaydayCard';
 import { Streaks } from '../components/Streaks';
 import { NetWorthCard } from '../components/NetWorth';
+import { BackupNudge } from '../components/BackupNudge';
 
 export function Dashboard({
   onOpenBills,
@@ -155,6 +156,10 @@ export function Dashboard({
               setTimeout(() => document.getElementById('payday-settings')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150);
             }}
           />
+        </div>
+
+        <div className="a-backup">
+          <BackupNudge />
         </div>
 
         <div className="a-streaks">
