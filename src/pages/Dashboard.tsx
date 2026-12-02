@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import { Donut } from '../components/Charts';
 import { Empty, Icon } from '../components/ui';
 import { useData } from '../lib/data';
 import { useMonths } from '../lib/months';
@@ -13,11 +12,14 @@ import {
   monthShort,
   nextDueDate,
   shiftMonth,
+  today,
 } from '../lib/format';
 import { BillRow } from './Bills';
 import { useAnalysis } from './Savings';
-import { PaydayCard, SafeToSpendCard } from '../components/PaydayCard';
-import { normalisePaydays } from '../lib/features';
+import { ExpectedPay, SafeBreakdown } from '../components/PaydayCard';
+import { useSafeToSpend } from '../lib/safeSpend';
+import { CategoryBars } from '../components/CategoryBars';
+import { daysBetween, normalisePaydays, upcomingPaydays } from '../lib/features';
 import { useMeta } from '../lib/meta';
 import { NetWorthCard, useAccounts } from '../components/NetWorth';
 import { BackupNudge } from '../components/BackupNudge';
@@ -36,6 +38,19 @@ export function Dashboard({
   const savings = useAnalysis();
   const [paydays] = useMeta('payday', normalisePaydays);
   const [accounts] = useAccounts();
+  const safe = useSafeToSpend();
+  const [why, setWhy] = useState(false);
+  const hasPayday = paydays.enabled && paydays.items.length > 0;
+  const payDays = hasPayday ? daysBetween(today(), upcomingPaydays(today(), paydays.items)[0].date) : 0;
+  const setupPayday = () => {
+    try {
+      sessionStorage.setItem('open-setting', 'pay');
+    } catch {
+      /* ignore */
+    }
+    onOpenSettings();
+    setTimeout(() => document.getElementById('payday-settings')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150);
+  };
   const { expenses, bills, categories, categoryById, categoryColor } = useData();
   const { summary, expenseMonth, prefs } = useMonths();
   const [month, setMonth] = useState(currentMonth());
@@ -94,13 +109,13 @@ export function Dashboard({
         <div className="dash-col dash-left">
           <section className="hero a-hero">
             <div className="hero-top">
-              <span className="label">{isCurrent ? 'Left this month' : `Left in ${monthShort(month)}`}</span>
+              <span className="label">{isCurrent ? 'Left this month' : `Left in ${monthLabel(month)}`}</span>
               <div className="month-switch">
                 <button type="button" className="arrow" aria-label="Previous month" onClick={() => setMonth(shiftMonth(month, -1))}>
                   <Icon name="left" size={18} />
                 </button>
                 <button type="button" className="name" onClick={() => setMonth(currentMonth())} title="Back to this month">
-                  {monthLabel(month)}
+                  {monthShort(month)}
                 </button>
                 <button type="button" className="arrow" aria-label="Next month" onClick={() => setMonth(shiftMonth(month, 1))}>
                   <Icon name="right" size={18} />
@@ -110,13 +125,10 @@ export function Dashboard({
             <span className="hero-amount">{money(stats.left)}</span>
             <span className="hero-sub">
               {stats.inc === 0 && stats.out === 0
-                ? 'Nothing in yet – add something with +'
-                : [
-                    stats.billsLeft > 0 ? `${money(stats.left - stats.billsLeft)} after ${money(stats.billsLeft)} of bills due` : 'No more bills due',
-                    prefs.carryOver && Math.abs(stats.carried) >= 0.005 ? `${stats.carried >= 0 ? 'incl.' : 'after'} ${money(Math.abs(stats.carried))} ${stats.carried >= 0 ? 'carried over' : 'overspent before'}` : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
+                ? 'Nothing in yet – tap + to add something'
+                : prefs.carryOver && Math.abs(stats.carried) >= 0.005
+                  ? `${stats.carried >= 0 ? 'Includes' : 'After'} ${money(Math.abs(stats.carried))} ${stats.carried >= 0 ? 'carried over' : 'overspent before'}`
+                  : `Spent ${money(stats.out)} of ${money(stats.inc)}`}
             </span>
             <div className="hero-bar">
               <div className="track">
@@ -127,25 +139,40 @@ export function Dashboard({
                 <span>{money(stats.out)} of {money(stats.inc)}</span>
               </div>
             </div>
+            {isCurrent && (
+              <>
+                <div className="hero-tiles">
+                  <button type="button" className="hero-tile" aria-expanded={why} onClick={() => setWhy(!why)}>
+                    <span className="t-label">Safe today</span>
+                    <span className={`t-value${safe.today < 0 ? ' neg' : ''}`}>{money(Math.max(0, safe.today))}</span>
+                  </button>
+                  {hasPayday ? (
+                    <div className="hero-tile">
+                      <span className="t-label">Payday</span>
+                      <span className="t-value">{payDays === 0 ? 'Today' : `${payDays} ${payDays === 1 ? 'day' : 'days'}`}</span>
+                    </div>
+                  ) : (
+                    <button type="button" className="hero-tile" onClick={setupPayday}>
+                      <span className="t-label">Payday</span>
+                      <span className="t-value t-link">Set up</span>
+                    </button>
+                  )}
+                  <button type="button" className="hero-tile" onClick={onOpenBills}>
+                    <span className="t-label">Bills due</span>
+                    <span className="t-value">{money(safe.billsDue)}</span>
+                  </button>
+                </div>
+                {why && <SafeBreakdown safe={safe} />}
+              </>
+            )}
           </section>
+
+          <div className="a-payday">
+            <ExpectedPay />
+          </div>
 
           <div className="a-backup">
             <BackupNudge />
-          </div>
-
-          <div className="a-payday">
-            {isCurrent && !(paydays.enabled && paydays.items.length) && <SafeToSpendCard />}
-            <PaydayCard
-              onSetup={() => {
-                try {
-                  sessionStorage.setItem('open-setting', 'pay');
-                } catch {
-                  /* ignore */
-                }
-                onOpenSettings();
-                setTimeout(() => document.getElementById('payday-settings')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150);
-              }}
-            />
           </div>
 
           {savings.potentialMonthly >= 5 && expenses.length >= 3 && (
@@ -159,8 +186,6 @@ export function Dashboard({
             </button>
           )}
 
-        </div>
-        <div className="dash-col dash-right">
           <section className="card a-bills">
             <div className="card-head">
               <h3>Upcoming bills</h3>
@@ -178,7 +203,8 @@ export function Dashboard({
               <Empty icon="🗓️">Nothing due in the next 30 days.</Empty>
             )}
           </section>
-
+        </div>
+        <div className="dash-col dash-right">
           {accounts.length > 0 && (
             <div className="a-worth">
               <NetWorthCard />
@@ -186,9 +212,12 @@ export function Dashboard({
           )}
 
           <section className="card a-cats">
-            <h3>Spending by category</h3>
+            <div className="card-head">
+              <h3>Where it went</h3>
+              <span className="muted small">{isCurrent ? 'This month' : monthLabel(month)}</span>
+            </div>
             {stats.byCat.some((c) => c.value > 0) ? (
-              <Donut data={stats.byCat.filter((c) => c.value > 0)} centreLabel={isCurrent ? 'THIS MONTH' : monthShort(month).toUpperCase()} />
+              <CategoryBars data={stats.byCat.filter((c) => c.value > 0)} onMore={onOpenSpending} />
             ) : (
               <Empty icon="🍩">No spending logged {isCurrent ? 'this month yet' : 'in this month'}.</Empty>
             )}

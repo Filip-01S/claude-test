@@ -20,6 +20,7 @@ import { Savings } from './pages/Savings';
 import { Login } from './pages/Login';
 import { Privacy } from './pages/Privacy';
 import { Terms } from './pages/Terms';
+import { Install, isStandalone } from './pages/Install';
 import { Admin, usePendingCount } from './pages/Admin';
 import { AccessGate } from './pages/AccessGate';
 import { ProfileProvider, useProfile } from './lib/profile';
@@ -79,8 +80,11 @@ export default function App() {
   };
 
   // Privacy notice and terms: overlays reachable from anywhere (including the login screen) via #privacy / #terms.
-  type LegalPage = 'privacy' | 'terms';
-  const hashPage = (): LegalPage | null => (location.hash === '#privacy' ? 'privacy' : location.hash === '#terms' ? 'terms' : null);
+  type LegalPage = 'privacy' | 'terms' | 'install';
+  const hashPage = (): LegalPage | null =>
+    location.hash === '#privacy' ? 'privacy' : location.hash === '#terms' ? 'terms' : location.hash === '#install' && !isStandalone() ? 'install' : null;
+  // Opened from the home screen with an old #install link: nothing to show.
+  if (location.hash === '#install' && isStandalone()) history.replaceState(null, '', location.pathname);
   const [legalPage, setLegalPage] = useState<LegalPage | null>(hashPage);
   const [returnHash, setReturnHash] = useState('');
   useEffect(() => {
@@ -99,6 +103,7 @@ export default function App() {
   };
   const openPrivacy = () => openLegal('privacy');
   const openTerms = () => openLegal('terms');
+  const openInstall = () => openLegal('install');
   const closeLegal = () => {
     setLegalPage(null);
     history.replaceState(null, '', returnHash || location.pathname);
@@ -107,6 +112,7 @@ export default function App() {
     <>
       {legalPage === 'privacy' && <Privacy onBack={closeLegal} onTerms={openTerms} />}
       {legalPage === 'terms' && <Terms onBack={closeLegal} onPrivacy={openPrivacy} />}
+      {legalPage === 'install' && <Install onDone={closeLegal} />}
       {!legalPage && <StorageNotice onPrivacy={openPrivacy} low={low} />}
     </>
   );
@@ -122,7 +128,7 @@ export default function App() {
   if (!session)
     return (
       <>
-        <Login onPrivacy={openPrivacy} onTerms={openTerms} />
+        <Login onPrivacy={openPrivacy} onTerms={openTerms} onInstall={openInstall} />
         {legal(true)}
       </>
     );
@@ -210,7 +216,7 @@ function Shell({ email, theme, setTheme, onPrivacy, onTerms }: { email: string; 
   }, [loading, error]);
 
   useEffect(() => {
-    if (location.hash === '#privacy' || location.hash === '#terms') return;
+    if (location.hash === '#privacy' || location.hash === '#terms' || location.hash === '#install') return;
     history.replaceState(null, '', tab === 'home' ? location.pathname : `#${tab}`);
     window.scrollTo(0, 0);
   }, [tab]);
