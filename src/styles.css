@@ -868,3 +868,7 @@ main { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 96px
 .backup { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
 .backup-actions { display: flex; flex-direction: column; align-items: center; gap: 2px; flex: none; }
 .offline-banner { padding: 10px 14px; border-radius: 12px; background: var(--warn-soft); color: var(--text); font-size: 0.86rem; font-weight: 600; }
+.payday-edit { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 14px; background: var(--surface-2); }
+.payday-edit-head { display: flex; justify-content: space-between; align-items: center; min-height: 32px; }
+.payday-list { list-style: none; margin: 12px 0 0; padding: 10px 0 0; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px; font-size: 0.86rem; }
+.payday-list li { display: flex; justify-content: space-between; gap: 10px; }

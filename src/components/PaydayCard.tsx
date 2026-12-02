@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useData } from '../lib/data';
-import { daysBetween, lastPayday, nextPayday, normalisePayday } from '../lib/features';
+import { daysBetween, lastPayday, normalisePaydays, upcomingPaydays, type Payday } from '../lib/features';
 import { currentMonth, fromISODate, money, today } from '../lib/format';
 import { useMeta } from '../lib/meta';
 import { useMonths } from '../lib/months';
@@ -8,19 +8,23 @@ import { errorText, useToast } from './ui';
 
 const dayFmt = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 
-/** "12 days to payday · £214 left = £17.80/day", plus a one-tap log when expected pay hasn't been entered. */
+/**
+ * Countdown to the next payday (across every pay source), spend-per-day until then,
+ * and a one-tap "Log it" for any expected pay that hasn't been entered.
+ */
 export function PaydayCard({ onSetup }: { onSetup: () => void }) {
-  const [payday] = useMeta('payday', normalisePayday);
+  const [settings] = useMeta('payday', normalisePaydays);
   const { income, insert, sourceById } = useData();
   const { summary } = useMonths();
   const toast = useToast();
-  const [busy, setBusy] = useState(false);
-  if (!payday.enabled) {
+  const [busy, setBusy] = useState<string | null>(null);
+
+  if (!settings.enabled || !settings.items.length) {
     return (
       <button type="button" className="card payday setup" onClick={onSetup}>
         <span className="payday-icon" aria-hidden="true">📅</span>
         <span className="row-main">
-          <span className="row-title">Set your payday</span>
+          <span className="row-title">Set your paydays</span>
           <span className="row-sub">See a countdown and how much you can spend per day</span>
         </span>
       </button>
@@ -28,32 +32,34 @@ export function PaydayCard({ onSetup }: { onSetup: () => void }) {
   }
 
   const t = today();
-  const next = nextPayday(t, payday);
-  const days = daysBetween(t, next);
+  const upcoming = upcomingPaydays(t, settings.items);
+  const next = upcoming[0];
+  const days = daysBetween(t, next.date);
   const left = summary(currentMonth()).left;
   const perDay = days > 0 ? left / days : left;
+  const name = (p: Payday) => (p.sourceId && sourceById.get(p.sourceId)?.name) || 'Pay';
 
-  // Expected pay: the most recent payday was within the last 10 days but nothing like it was logged.
-  const last = lastPayday(t, payday);
-  const since = daysBetween(last, t);
-  const logged = income.some(
-    (i) =>
-      daysBetween(last, i.date) >= -4 &&
-      i.date <= t &&
-      (payday.sourceId ? i.source_id === payday.sourceId : true) &&
-      (payday.amount > 0 ? i.amount >= payday.amount * 0.7 : true),
-  );
-  const expected = payday.amount > 0 && since >= 0 && since <= 10 && !logged;
+  // Expected pay: a payday in the last 10 days with nothing like it logged.
+  const expected = settings.items
+    .filter((p) => p.amount > 0)
+    .map((p) => ({ p, date: lastPayday(t, p) }))
+    .filter(({ p, date }) => {
+      const since = daysBetween(date, t);
+      if (since < 0 || since > 10) return false;
+      return !income.some(
+        (i) => daysBetween(date, i.date) >= -4 && i.date <= t && (p.sourceId ? i.source_id === p.sourceId : true) && i.amount >= p.amount * 0.7,
+      );
+    });
 
-  async function logPay() {
-    setBusy(true);
+  async function logPay(p: Payday, date: string) {
+    setBusy(p.id);
     try {
-      await insert('income', { amount: payday.amount, date: last, source_id: payday.sourceId, note: 'Pay' });
-      toast({ text: `Logged ${money(payday.amount)} pay` });
+      await insert('income', { amount: p.amount, date, source_id: p.sourceId, note: 'Pay' });
+      toast({ text: `Logged ${money(p.amount)} from ${name(p)}` });
     } catch (e) {
       toast({ text: errorText(e), error: true });
     }
-    setBusy(false);
+    setBusy(null);
   }
 
   return (
@@ -69,21 +75,34 @@ export function PaydayCard({ onSetup }: { onSetup: () => void }) {
             {money(perDay)}
             {days > 0 && <small>/day</small>}
           </span>
-          <span className="muted small">{money(left)} left · paid {dayFmt.format(fromISODate(next))}</span>
+          <span className="muted small">
+            {money(left)} left · {name(next.p)} {dayFmt.format(fromISODate(next.date))}
+          </span>
         </div>
       </div>
-      {expected && (
-        <div className="expected">
+      {upcoming.length > 1 && (
+        <ul className="payday-list">
+          {upcoming.map(({ p, date }) => (
+            <li key={p.id}>
+              <span>{name(p)}</span>
+              <span className="muted">
+                {dayFmt.format(fromISODate(date))}
+                {p.amount > 0 ? ` · ${money(p.amount)}` : ''}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {expected.map(({ p, date }) => (
+        <div key={p.id} className="expected">
           <span>
-            Expecting <strong>{money(payday.amount)}</strong>
-            {payday.sourceId && sourceById.get(payday.sourceId) ? ` from ${sourceById.get(payday.sourceId)!.name}` : ''} on{' '}
-            {dayFmt.format(fromISODate(last))}
+            Expecting <strong>{money(p.amount)}</strong> from {name(p)} on {dayFmt.format(fromISODate(date))}
           </span>
-          <button type="button" className="btn primary small" disabled={busy} onClick={() => void logPay()}>
+          <button type="button" className="btn primary small" disabled={busy === p.id} onClick={() => void logPay(p, date)}>
             Log it
           </button>
         </div>
-      )}
+      ))}
     </section>
   );
 }

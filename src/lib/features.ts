@@ -4,19 +4,25 @@ import { bool, num, str } from './meta';
 
 // ------------------------------------------------------------------ Payday
 
+/** One regular payment (e.g. salary on the 30th, a second job on the 15th). */
 export interface Payday {
-  enabled: boolean;
+  id: string;
   day: number; // day of month you're paid (clamped to month length)
   weekend: 'before' | 'after' | 'none'; // if it lands on a weekend
-  amount: number; // expected take-home pay
+  amount: number; // expected take-home pay (0 = not set)
   sourceId: string | null; // income source it arrives as
 }
 
-export const normalisePayday = (raw: unknown): Payday => {
+export interface PaydaySettings {
+  enabled: boolean;
+  items: Payday[];
+}
+
+const normaliseItem = (raw: unknown, i: number): Payday => {
   const r = (raw ?? {}) as Record<string, unknown>;
   const w = r.weekend;
   return {
-    enabled: bool(r.enabled, false),
+    id: typeof r.id === 'string' ? r.id : `payday-${i}`,
     day: num(r.day, 28, 1, 31),
     weekend: w === 'after' || w === 'none' ? w : 'before',
     amount: num(r.amount, 0, 0, 1e7),
@@ -24,8 +30,18 @@ export const normalisePayday = (raw: unknown): Payday => {
   };
 };
 
+/** Reads both the new list shape and the original single-payday shape. */
+export const normalisePaydays = (raw: unknown): PaydaySettings => {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  if (Array.isArray(r.items)) return { enabled: bool(r.enabled, false), items: r.items.slice(0, 8).map(normaliseItem) };
+  if (typeof r.day === 'number') return { enabled: bool(r.enabled, false), items: [normaliseItem(r, 0)] };
+  return { enabled: false, items: [] };
+};
+
+export const newPayday = (day = 28): Payday => ({ id: `payday-${Date.now().toString(36)}`, day, weekend: 'before', amount: 0, sourceId: null });
+
 /** Payday within a calendar month (YYYY-MM), moved off weekends as configured. */
-export function paydayIn(ym: string, p: Payday): string {
+export function paydayIn(ym: string, p: Pick<Payday, 'day' | 'weekend'>): string {
   const [y, m] = ym.split('-').map(Number);
   const last = new Date(y, m, 0).getDate();
   let d = new Date(y, m - 1, Math.min(p.day, last));
@@ -38,7 +54,7 @@ export function paydayIn(ym: string, p: Payday): string {
 const ymOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 
 /** Next payday on or after `fromIso`. */
-export function nextPayday(fromIso: string, p: Payday): string {
+export function nextPayday(fromIso: string, p: Pick<Payday, 'day' | 'weekend'>): string {
   const from = fromISODate(fromIso);
   const thisMonth = paydayIn(ymOf(from), p);
   if (thisMonth >= fromIso) return thisMonth;
@@ -46,11 +62,16 @@ export function nextPayday(fromIso: string, p: Payday): string {
 }
 
 /** Most recent payday on or before `fromIso`. */
-export function lastPayday(fromIso: string, p: Payday): string {
+export function lastPayday(fromIso: string, p: Pick<Payday, 'day' | 'weekend'>): string {
   const from = fromISODate(fromIso);
   const thisMonth = paydayIn(ymOf(from), p);
   if (thisMonth <= fromIso) return thisMonth;
   return paydayIn(ymOf(new Date(from.getFullYear(), from.getMonth() - 1, 1)), p);
+}
+
+/** The soonest upcoming payday across all your pay sources. */
+export function upcomingPaydays(fromIso: string, items: Payday[]) {
+  return items.map((p) => ({ p, date: nextPayday(fromIso, p) })).sort((a, b) => a.date.localeCompare(b.date));
 }
 
 export const daysBetween = (a: string, b: string) =>

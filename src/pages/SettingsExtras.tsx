@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { errorText, useToast } from '../components/ui';
+import { Icon, errorText, useToast } from '../components/ui';
 import { useData } from '../lib/data';
-import { nextPayday, normalisePayday, type Payday } from '../lib/features';
+import { newPayday, nextPayday, normalisePaydays, type Payday, type PaydaySettings } from '../lib/features';
 import { fromISODate, parseAmount, today } from '../lib/format';
 import { disableLock, enableLock, lockEnabled, lockSupported } from '../lib/lock';
 import { useMeta } from '../lib/meta';
@@ -10,79 +10,109 @@ const ord = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2
 const longDate = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 
 export function PaydaySettings() {
-  const [payday, setPayday] = useMeta('payday', normalisePayday);
+  const [settings, setSettings] = useMeta('payday', normalisePaydays);
   const { income_sources } = useData();
   const toast = useToast();
-  const [amount, setAmount] = useState(payday.amount ? String(payday.amount) : '');
-  const save = (p: Payday) =>
-    void setPayday(p).then(
-      () => toast({ text: 'Saved' }),
+  const [amounts, setAmounts] = useState<Record<string, string>>({});
+  const save = (next: PaydaySettings, msg = 'Saved') =>
+    void setSettings(next).then(
+      () => toast({ text: msg }),
       (e) => toast({ text: errorText(e), error: true }),
     );
+  const patch = (id: string, p: Partial<Payday>) => save({ ...settings, items: settings.items.map((x) => (x.id === id ? { ...x, ...p } : x)) });
+
+  function toggle() {
+    // Turning on for the first time starts you with one payday.
+    if (!settings.enabled && !settings.items.length) save({ enabled: true, items: [newPayday()] });
+    else save({ ...settings, enabled: !settings.enabled });
+  }
 
   return (
     <section className="card" id="payday-settings">
       <div className="setting-row">
         <div className="text">
-          <strong>Payday countdown</strong>
-          <span className="muted small">Shows days to payday and how much you can spend per day.</span>
+          <strong>Paydays</strong>
+          <span className="muted small">Countdown to your next pay and how much you can spend per day. Add one for each way you're paid.</span>
         </div>
-        <button type="button" role="switch" aria-checked={payday.enabled} aria-label="Payday countdown" className={`switch${payday.enabled ? ' on' : ''}`} onClick={() => save({ ...payday, enabled: !payday.enabled })} />
+        <button type="button" role="switch" aria-checked={settings.enabled} aria-label="Payday countdown" className={`switch${settings.enabled ? ' on' : ''}`} onClick={toggle} />
       </div>
-      {payday.enabled && (
+      {settings.enabled && (
         <div className="form" style={{ marginTop: 8 }}>
-          <div className="row-2">
-            <label>
-              Paid on the
-              <select aria-label="Payday" value={payday.day} onChange={(e) => save({ ...payday, day: Number(e.target.value) })}>
-                {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
-                  <option key={d} value={d}>
-                    {ord(d)}
-                    {d >= 29 ? ' (or last day)' : ''}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              If it's a weekend
-              <select aria-label="Weekend rule" value={payday.weekend} onChange={(e) => save({ ...payday, weekend: e.target.value as Payday['weekend'] })}>
-                <option value="before">Friday before</option>
-                <option value="after">Monday after</option>
-                <option value="none">Same day</option>
-              </select>
-            </label>
-          </div>
-          <div className="row-2">
-            <label>
-              Usual take-home (£)
-              <input
-                inputMode="decimal"
-                placeholder="Optional"
-                aria-label="Usual take-home pay"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                onBlur={() => {
-                  const v = amount.trim() ? parseAmount(amount) : 0;
-                  if (Number.isFinite(v) && v !== payday.amount) save({ ...payday, amount: Math.max(0, v) });
-                }}
-              />
-            </label>
-            <label>
-              Paid as
-              <select aria-label="Pay income source" value={payday.sourceId ?? ''} onChange={(e) => save({ ...payday, sourceId: e.target.value || null })}>
-                <option value="">Any income</option>
-                {income_sources.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <p className="muted small" style={{ margin: 0 }}>
-            Next payday: <strong>{longDate.format(fromISODate(nextPayday(today(), payday)))}</strong>
-            {payday.amount > 0 ? '. If it isn’t logged by then, the dashboard offers a one-tap “Log it”.' : ''}
-          </p>
+          {settings.items.map((p, i) => (
+            <div key={p.id} className="payday-edit">
+              <div className="payday-edit-head">
+                <strong>Payday {i + 1}</strong>
+                {settings.items.length > 1 && (
+                  <button type="button" className="icon-btn danger-text" aria-label={`Remove payday ${i + 1}`} onClick={() => save({ ...settings, items: settings.items.filter((x) => x.id !== p.id) }, 'Payday removed')}>
+                    <Icon name="trash" size={18} />
+                  </button>
+                )}
+              </div>
+              <div className="row-2">
+                <label>
+                  Paid on the
+                  <select aria-label={`Payday ${i + 1} day`} value={p.day} onChange={(e) => patch(p.id, { day: Number(e.target.value) })}>
+                    {Array.from({ length: 31 }, (_, d) => d + 1).map((d) => (
+                      <option key={d} value={d}>
+                        {ord(d)}
+                        {d >= 29 ? ' (or last day)' : ''}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  If it's a weekend
+                  <select aria-label={`Payday ${i + 1} weekend rule`} value={p.weekend} onChange={(e) => patch(p.id, { weekend: e.target.value as Payday['weekend'] })}>
+                    <option value="before">Friday before</option>
+                    <option value="after">Monday after</option>
+                    <option value="none">Same day</option>
+                  </select>
+                </label>
+              </div>
+              <div className="row-2">
+                <label>
+                  Usual amount (£)
+                  <input
+                    inputMode="decimal"
+                    placeholder="Optional"
+                    aria-label={`Payday ${i + 1} amount`}
+                    value={amounts[p.id] ?? (p.amount ? String(p.amount) : '')}
+                    onChange={(e) => setAmounts((a) => ({ ...a, [p.id]: e.target.value }))}
+                    onBlur={() => {
+                      const raw = amounts[p.id];
+                      if (raw === undefined) return;
+                      const v = raw.trim() ? parseAmount(raw) : 0;
+                      if (Number.isFinite(v) && v !== p.amount) patch(p.id, { amount: Math.max(0, v) });
+                    }}
+                  />
+                </label>
+                <label>
+                  Paid as
+                  <select aria-label={`Payday ${i + 1} source`} value={p.sourceId ?? ''} onChange={(e) => patch(p.id, { sourceId: e.target.value || null })}>
+                    <option value="">Any income</option>
+                    {income_sources.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <p className="muted small" style={{ margin: 0 }}>
+                Next: <strong>{longDate.format(fromISODate(nextPayday(today(), p)))}</strong>
+              </p>
+            </div>
+          ))}
+          {settings.items.length < 8 && (
+            <button
+              type="button"
+              className="btn ghost wide"
+              onClick={() => save({ ...settings, items: [...settings.items, newPayday(settings.items.some((x) => x.day === 15) ? 28 : 15)] }, 'Payday added')}
+            >
+              <Icon name="plus" size={18} /> Add another payday
+            </button>
+          )}
+          <p className="muted small" style={{ margin: 0 }}>With an amount set, the dashboard offers a one-tap “Log it” if that pay isn't logged by payday.</p>
         </div>
       )}
     </section>
