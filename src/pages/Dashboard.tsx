@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Donut, IncomeSpendBars } from '../components/Charts';
+import { Donut } from '../components/Charts';
 import { Empty, Icon } from '../components/ui';
 import { useData } from '../lib/data';
 import { useMonths } from '../lib/months';
@@ -19,26 +19,24 @@ import { useAnalysis } from './Savings';
 import { PaydayCard, SafeToSpendCard } from '../components/PaydayCard';
 import { normalisePaydays } from '../lib/features';
 import { useMeta } from '../lib/meta';
-import { Streaks } from '../components/Streaks';
-import { NetWorthCard } from '../components/NetWorth';
+import { NetWorthCard, useAccounts } from '../components/NetWorth';
 import { BackupNudge } from '../components/BackupNudge';
 
 export function Dashboard({
   onOpenBills,
   onOpenSpending,
-  onOpenMonths,
   onOpenSavings,
   onOpenSettings,
 }: {
   onOpenBills: () => void;
   onOpenSpending: () => void;
-  onOpenMonths: () => void;
   onOpenSavings: () => void;
   onOpenSettings: () => void;
 }) {
   const savings = useAnalysis();
   const [paydays] = useMeta('payday', normalisePaydays);
-  const { expenses, bills, categories, categoryById, categoryColor, savings_goals } = useData();
+  const [accounts] = useAccounts();
+  const { expenses, bills, categories, categoryById, categoryColor } = useData();
   const { summary, expenseMonth, prefs } = useMonths();
   const [month, setMonth] = useState(currentMonth());
   const isCurrent = month === currentMonth();
@@ -88,7 +86,6 @@ export function Dashboard({
   }, [summary, expenses, expenseMonth, bills, month, categories, categoryById, categoryColor]);
 
   const upcoming = bills.filter((b) => daysUntil(b.next_due) <= 30).slice(0, 5);
-  const saved = savings_goals.reduce((s, g) => s + g.saved_amount, 0);
   const spentPct = stats.inc > 0 ? (stats.out / stats.inc) * 100 : stats.out > 0 ? 100 : 0;
 
   return (
@@ -111,18 +108,15 @@ export function Dashboard({
               </div>
             </div>
             <span className="hero-amount">{money(stats.left)}</span>
-            {prefs.carryOver && Math.abs(stats.carried) >= 0.005 && (
-              <span className="hero-sub carry">
-                {stats.carried >= 0 ? 'Includes ' : 'After '}
-                {money(Math.abs(stats.carried))} {stats.carried >= 0 ? 'carried over' : 'overspent'} from earlier months
-              </span>
-            )}
             <span className="hero-sub">
-              {stats.billsLeft > 0
-                ? `${money(stats.left - stats.billsLeft)} after ${money(stats.billsLeft)} of bills still due`
-                : stats.inc === 0 && stats.out === 0
-                  ? 'Nothing in yet – add something with +'
-                  : 'No more bills due this month'}
+              {stats.inc === 0 && stats.out === 0
+                ? 'Nothing in yet – add something with +'
+                : [
+                    stats.billsLeft > 0 ? `${money(stats.left - stats.billsLeft)} after ${money(stats.billsLeft)} of bills due` : 'No more bills due',
+                    prefs.carryOver && Math.abs(stats.carried) >= 0.005 ? `${stats.carried >= 0 ? 'incl.' : 'after'} ${money(Math.abs(stats.carried))} ${stats.carried >= 0 ? 'carried over' : 'overspent before'}` : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
             </span>
             <div className="hero-bar">
               <div className="track">
@@ -143,29 +137,15 @@ export function Dashboard({
             {isCurrent && !(paydays.enabled && paydays.items.length) && <SafeToSpendCard />}
             <PaydayCard
               onSetup={() => {
+                try {
+                  sessionStorage.setItem('open-setting', 'pay');
+                } catch {
+                  /* ignore */
+                }
                 onOpenSettings();
                 setTimeout(() => document.getElementById('payday-settings')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150);
               }}
             />
-          </div>
-
-          <div className="stats a-stats">
-            <div className="stat">
-              <span className="label">Income</span>
-              <span className="stat-value income-text">{money(stats.inc)}</span>
-            </div>
-            <div className="stat">
-              <span className="label">Spending</span>
-              <span className="stat-value spend-text">{money(stats.out)}</span>
-            </div>
-            <div className="stat">
-              <span className="label">Saved</span>
-              <span className="stat-value">{money(saved)}</span>
-            </div>
-          </div>
-
-          <div className="a-streaks">
-            <Streaks />
           </div>
 
           {savings.potentialMonthly >= 5 && expenses.length >= 3 && (
@@ -179,15 +159,6 @@ export function Dashboard({
             </button>
           )}
 
-          <section className="card a-trend">
-            <div className="card-head">
-              <h3>Income vs spending</h3>
-              <button type="button" className="link-btn" onClick={onOpenMonths}>
-                Monthly analytics
-              </button>
-            </div>
-            <IncomeSpendBars data={stats.bars} />
-          </section>
         </div>
         <div className="dash-col dash-right">
           <section className="card a-bills">
@@ -208,14 +179,16 @@ export function Dashboard({
             )}
           </section>
 
-          <div className="a-worth">
-            <NetWorthCard />
-          </div>
+          {accounts.length > 0 && (
+            <div className="a-worth">
+              <NetWorthCard />
+            </div>
+          )}
 
           <section className="card a-cats">
             <h3>Spending by category</h3>
             {stats.byCat.some((c) => c.value > 0) ? (
-              <Donut data={stats.byCat} centreLabel={isCurrent ? 'THIS MONTH' : monthShort(month).toUpperCase()} />
+              <Donut data={stats.byCat.filter((c) => c.value > 0)} centreLabel={isCurrent ? 'THIS MONTH' : monthShort(month).toUpperCase()} />
             ) : (
               <Empty icon="🍩">No spending logged {isCurrent ? 'this month yet' : 'in this month'}.</Empty>
             )}

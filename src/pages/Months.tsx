@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { DailyBars } from '../components/Charts';
+import { IncomeSpendBars } from '../components/Charts';
 import { Empty, MonthPicker } from '../components/ui';
 import { useData } from '../lib/data';
 import { addDays, currentMonth, fromISODate, money, monthLabel, monthShort, shiftMonth, toISODate, today, ukDate } from '../lib/format';
@@ -175,9 +175,9 @@ export function Months() {
 
           <section className="card m-cats">
             <h3>By category</h3>
-            {data.cats.length ? (
+            {data.cats.some((c) => c.value > 0) ? (
               <ul className="cat-bars">
-                {data.cats.map((c) => (
+                {data.cats.filter((c) => c.value > 0).map((c) => (
                   <li key={c.id} className={c.value > 0 ? '' : 'zero'}>
                     <div className="cat-bar-top">
                       <span className="row-icon sm" style={{ ['--cat' as string]: c.color }}>{c.emoji}</span>
@@ -197,13 +197,16 @@ export function Months() {
             ) : (
               <Empty icon="🍩">No spending this month.</Empty>
             )}
+            {data.cats.some((c) => c.value > 0) && data.cats.some((c) => c.value === 0) && (
+              <p className="muted small" style={{ margin: '10px 0 0' }}>
+                Nothing spent on {data.cats.filter((c) => c.value === 0).map((c) => c.name.toLowerCase()).join(', ')}.
+              </p>
+            )}
           </section>
         </div>
         <div className="months-col">
           <section className="card m-daily">
-            <h3>Spending per day</h3>
-            {data.monthExp.length ? <DailyBars days={data.days} avg={data.avg} /> : <Empty icon="📅">No spending this month.</Empty>}
-            <h3 style={{ marginTop: 18 }}>Spending calendar</h3>
+            <h3>Spending calendar</h3>
             <SpendCalendar start={data.range.start} end={data.range.end} perDay={data.perDay} />
           </section>
 
@@ -250,6 +253,14 @@ export function Months() {
 
       <section className="card">
         <h3>All months</h3>
+        {activeMonths.length > 1 && (
+          <IncomeSpendBars
+            data={Array.from({ length: 6 }, (_, i) => shiftMonth(currentMonth(), i - 5)).map((ym) => {
+              const ms = summary(ym);
+              return { label: monthShort(ym), income: ms.income, spending: ms.spending };
+            })}
+          />
+        )}
         {activeMonths.length ? (
           <div className="table-wrap">
             <table className="months-table">

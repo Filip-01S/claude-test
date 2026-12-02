@@ -1012,3 +1012,18 @@ textarea:focus { outline: none; border-color: var(--accent); background: var(--s
 .mini-check { width: 22px !important; height: 22px; min-height: 0 !important; padding: 0 !important; appearance: auto !important; -webkit-appearance: checkbox !important; accent-color: var(--accent); justify-self: center; }
 .keep-options { display: flex; flex-wrap: wrap; gap: 8px; }
 .code-input::placeholder { letter-spacing: normal; font-size: 1rem; }
+
+/* ---------- Settings: collapsible groups ---------- */
+.settings-list { display: flex; flex-direction: column; gap: 10px; max-width: 720px; margin: 0 auto; width: 100%; }
+.appearance-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.appearance-row h3 { margin: 0; }
+.sgroup { padding: 0; overflow: hidden; }
+.sgroup-head { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 16px; background: none; border: 0; text-align: left; cursor: pointer; color: inherit; }
+.sgroup-head .row-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sgroup-icon { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 10px; background: var(--surface-2); color: var(--text); }
+.sgroup-chev { color: var(--muted); transition: transform 0.18s; flex: none; }
+.sgroup.open .sgroup-chev { transform: rotate(90deg); }
+.sgroup-body { padding: 0 16px 6px; border-top: 1px solid var(--border); }
+.sgroup-body > .card { background: none; border: 0; box-shadow: none; border-radius: 0; padding: 16px 0; margin: 0; }
+.sgroup-body > .card + .card { border-top: 1px solid var(--border); }
+.why-btn { border: 0; background: var(--surface-2); color: var(--muted); font-size: 0.7rem; font-weight: 650; padding: 2px 7px; border-radius: 99px; margin-left: 4px; cursor: pointer; vertical-align: 1px; }

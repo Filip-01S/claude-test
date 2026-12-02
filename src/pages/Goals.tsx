@@ -1,3 +1,4 @@
+import { NetWorthCard } from '../components/NetWorth';
 import { useState } from 'react';
 import { Empty, Icon, Progress, Sheet, errorText, useToast } from '../components/ui';
 import { useData } from '../lib/data';
@@ -19,6 +20,7 @@ export function Goals({ embedded = false }: { embedded?: boolean } = {}) {
 
   return (
     <div className={embedded ? 'embedded-stack' : 'page'}>
+      <NetWorthCard />
       {savings_goals.length > 0 && (
         <section className="hero">
           <span className="label">Saved across all goals</span>
