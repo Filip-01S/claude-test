@@ -53,6 +53,8 @@ export function Settings({ email, theme, setTheme }: { email: string; theme: The
             </div>
           </section>
 
+          <ReminderCard />
+
           <MonthSettings />
 
           <ListEditor kind="categories" />
@@ -190,6 +192,63 @@ function ClearAllSheet({
         </div>
       </form>
     </Sheet>
+  );
+}
+
+function ReminderCard() {
+  const [time, setTime] = useState(() => {
+    try {
+      return localStorage.getItem('reminder-time') || '2000';
+    } catch {
+      return '2000';
+    }
+  });
+  const times = Array.from({ length: 36 }, (_, i) => {
+    const h = 6 + Math.floor(i / 2);
+    return `${String(h).padStart(2, '0')}${i % 2 ? '30' : '00'}`;
+  });
+  const label = (t: string) => `${t.slice(0, 2)}:${t.slice(2)}`;
+  const href = `${import.meta.env.BASE_URL}reminders/daily-${time}.ics`;
+
+  return (
+    <section className="card">
+      <h3>Daily reminder</h3>
+      <p className="muted small" style={{ marginTop: -4 }}>
+        Adds a repeating event to your iPhone Calendar that alerts you every day to log your spending. No account or app
+        permissions needed – you can delete it from Calendar any time.
+      </p>
+      <div className="row-2">
+        <select
+          aria-label="Reminder time"
+          value={time}
+          onChange={(e) => {
+            setTime(e.target.value);
+            try {
+              localStorage.setItem('reminder-time', e.target.value);
+            } catch {
+              /* ignore */
+            }
+          }}
+        >
+          {times.map((t) => (
+            <option key={t} value={t}>
+              Every day at {label(t)}
+            </option>
+          ))}
+        </select>
+        <a className="btn primary" href={href} target="_blank" rel="noopener">
+          📅 Add to Calendar
+        </a>
+      </div>
+      <details className="howto" style={{ marginTop: 12 }}>
+        <summary>How it works on iPhone</summary>
+        <ol>
+          <li>Tap <strong>Add to Calendar</strong>; Safari shows the event – tap <strong>Add All</strong> (or Add to Calendar).</li>
+          <li>Make sure Calendar notifications are on: Settings → Notifications → Calendar.</li>
+          <li>To change the time, delete the event in Calendar and add a new one.</li>
+        </ol>
+      </details>
+    </section>
   );
 }
 
