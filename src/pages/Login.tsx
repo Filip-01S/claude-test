@@ -2,11 +2,12 @@ import { useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { markUnlocked } from '../lib/lock';
 import { TERMS_VERSION } from '../lib/legal';
+import { isStandalone } from './Install';
 import { Captcha, TURNSTILE_SITE_KEY, type CaptchaHandle } from '../components/Captcha';
 
 type Mode = 'password' | 'link' | 'request';
 
-export function Login({ onPrivacy, onTerms }: { onPrivacy: () => void; onTerms: () => void }) {
+export function Login({ onPrivacy, onTerms, onInstall }: { onPrivacy: () => void; onTerms: () => void; onInstall: () => void }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
@@ -197,6 +198,11 @@ export function Login({ onPrivacy, onTerms }: { onPrivacy: () => void; onTerms: 
           </button>{' '}
           · No cookies or tracking
         </p>
+        {!isStandalone() && (
+          <button type="button" className="link-btn install-link" onClick={onInstall}>
+            📲 Add Quid to your home screen
+          </button>
+        )}
       </div>
     </div>
   );

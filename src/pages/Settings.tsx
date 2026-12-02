@@ -10,6 +10,7 @@ import { today, ukDate } from '../lib/format';
 import { supabase } from '../lib/supabase';
 import { TwoFactorSettings, useMfa } from '../components/TwoFactor';
 import { ContactCard } from '../components/Contact';
+import { ShareQuid } from './Install';
 import { useProfile } from '../lib/profile';
 
 export type Theme = 'system' | 'light' | 'dark';
@@ -111,8 +112,9 @@ export function Settings({ email, theme, setTheme, onPrivacy, onTerms }: { email
           <TwoFactorSettings mfa={mfa} />
         </SettingsGroup>
 
-        <SettingsGroup id="help" icon="bulb" title="Help & privacy" sub="Contact us, complaints, privacy and terms">
+        <SettingsGroup id="help" icon="bulb" title="Help & privacy" sub="Contact us, share Quid, privacy and terms">
           <ContactCard />
+          <ShareQuid />
           <section className="card">
             <div className="row-2">
               <button type="button" className="btn ghost" onClick={onPrivacy}>Privacy notice</button>

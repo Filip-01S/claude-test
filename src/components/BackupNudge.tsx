@@ -42,20 +42,18 @@ export function BackupNudge() {
     }
   }
   return (
-    <section className="card backup">
-      <span className="payday-icon" aria-hidden="true"><Icon name="box" size={19} /></span>
+    <section className="card slim-row">
+      <span className="slim-icon" aria-hidden="true"><Icon name="box" size={17} /></span>
       <span className="row-main">
-        <span className="row-title">Back up {monthLabel(prev).split(' ')[0]}?</span>
-        <span className="row-sub">Everything as a CSV, for safe keeping</span>
+        <span className="row-title">Back up {monthLabel(prev).split(' ')[0]}</span>
+        <span className="row-sub">Everything as a CSV file</span>
       </span>
-      <div className="backup-actions">
-        <button type="button" className="btn primary small" onClick={() => void backup()}>
-          Download
-        </button>
-        <button type="button" className="link-btn small" onClick={() => (write(prev), setDone(prev))}>
-          Not now
-        </button>
-      </div>
+      <button type="button" className="btn soft small" onClick={() => void backup()}>
+        Download
+      </button>
+      <button type="button" className="icon-btn slim-close" aria-label="Not now" onClick={() => (write(prev), setDone(prev))}>
+        <Icon name="close" size={16} />
+      </button>
     </section>
   );
 }

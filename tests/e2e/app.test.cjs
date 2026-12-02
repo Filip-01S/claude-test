@@ -213,18 +213,20 @@ async function test(name, fn) {
     const page = await ctx.newPage();
     const errs = errorsOf(page);
     await page.goto(BASE);
-    await page.waitForSelector('.payday');
+    await page.waitForSelector('.hero-tiles');
     await page.waitForTimeout(1500);
-    ok(/Safe to spend today/.test(await page.textContent('.a-payday')), 'dashboard: safe to spend shown');
-    await page.click('.why-btn');
-    ok(/bills due/.test(await page.textContent('.safe-line')), 'dashboard: "How?" explains the figure');
+    const tiles = await page.textContent('.hero-tiles');
+    ok(/Safe today/.test(tiles) && /Payday/.test(tiles) && /days/.test(tiles) && /Bills due/.test(tiles), 'dashboard: safe today, payday and bills tiles');
+    await page.click('.hero-tile:has-text("Safe today")');
+    ok(/bills due/.test(await page.textContent('.safe-line')), 'dashboard: tapping "Safe today" explains the figure');
+    ok(await page.isVisible('.catbars'), 'dashboard: compact category bars');
     ok(m.db.expenses.some((e) => e.note === 'Netflix' && e.date === d(-2) && /^[0-9a-f-]{36}$/.test(e.id)), 'auto bill: logged on its due date with a stable id');
     ok(m.db.bills.find((b) => b.id === 'b-auto').next_due > d(0), 'auto bill: due date moved on');
     ok(m.db.income.some((i) => i.amount === 1500 && i.note === 'Pay'), 'auto pay: payday logged as income');
     ok(m.session.user.user_metadata.payday.items[0].autoFrom > d(0), 'auto pay: remembers where it got to');
     const before = m.db.expenses.length;
     await page.reload();
-    await page.waitForSelector('.payday');
+    await page.waitForSelector('.hero-tiles');
     await page.waitForTimeout(1200);
     ok(m.db.expenses.length === before, 'auto entries: not added twice on reload');
 
@@ -282,6 +284,26 @@ async function test(name, fn) {
     ok(meta.targets?.keepPct === 15 && meta.onboarded === true, 'onboarding: keep % saved and finished');
     ok(errs.length === 0, `onboarding: no console errors ${errs.join(' | ')}`);
     await ctx.close();
+  });
+
+  await test('add to home screen link', async () => {
+    const iphone = await newCtx();
+    await iphone.addInitScript(() => localStorage.setItem('storage-notice-ok', '1'));
+    const p = await iphone.newPage();
+    await p.goto(BASE + '#install');
+    await p.waitForSelector('.install-steps');
+    const t = await p.textContent('.install');
+    ok(/Add to Home Screen/.test(t) && /Share/.test(t), 'install (iPhone Safari): Share → Add to Home Screen steps');
+    await p.click('button:has-text("Continue in the browser")');
+    await p.waitForSelector('input[type=email]');
+    ok(await p.isVisible('.install-link'), 'install: link back to it from the sign-in page');
+    await iphone.close();
+    const insta = await browser.newContext({ ...phone, userAgent: phone.userAgent + ' Instagram 300.0' });
+    const p2 = await insta.newPage();
+    await p2.goto(BASE + '#install');
+    await p2.waitForSelector('.install-steps');
+    ok(/Open in Safari/.test(await p2.textContent('.install')), 'install (Instagram browser): tells you to open Safari');
+    await insta.close();
   });
 
   await test('desktop layout', async () => {
