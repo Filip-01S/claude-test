@@ -3,7 +3,7 @@ import { exportAllCSV, saveFile } from '../lib/csv';
 import { useData } from '../lib/data';
 import { currentMonth, monthLabel, shiftMonth, today } from '../lib/format';
 import { useMonths } from '../lib/months';
-import { errorText, useToast } from './ui';
+import { Icon, errorText, useToast } from './ui';
 
 const KEY = 'backup-month';
 const read = () => {
@@ -43,10 +43,10 @@ export function BackupNudge() {
   }
   return (
     <section className="card backup">
-      <span className="payday-icon" aria-hidden="true">📦</span>
+      <span className="payday-icon" aria-hidden="true"><Icon name="box" size={19} /></span>
       <span className="row-main">
-        <span className="row-title">{monthLabel(prev).split(' ')[0]} is done – back it up?</span>
-        <span className="row-sub">A CSV of everything, saved to your Files</span>
+        <span className="row-title">Back up {monthLabel(prev).split(' ')[0]}?</span>
+        <span className="row-sub">Everything as a CSV, for safe keeping</span>
       </span>
       <div className="backup-actions">
         <button type="button" className="btn primary small" onClick={() => void backup()}>

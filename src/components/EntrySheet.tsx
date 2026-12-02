@@ -42,7 +42,7 @@ export function EntrySheet({ target, onClose }: { target: EntryTarget; onClose: 
   const options =
     kind === 'expense'
       ? categories.map((c) => ({ id: c.id, label: c.name, emoji: c.emoji ?? '•', color: categoryColor(c.id) }))
-      : income_sources.map((s) => ({ id: s.id, label: s.name, emoji: '💷', color: 'var(--income)' }));
+      : income_sources.map((s) => ({ id: s.id, label: s.name, emoji: '£', color: 'var(--income)' }));
 
   async function save(chosen: string | null) {
     const value = parseAmount(amount);

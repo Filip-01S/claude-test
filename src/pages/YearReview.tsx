@@ -90,7 +90,7 @@ export function YearReview() {
       ) : (
         <>
           <section className="hero">
-            <span className="label">Your {year} in money</span>
+            <span className="label">{year}, all told</span>
             <span className="hero-amount">{money(r.kept)}</span>
             <span className="hero-sub">
               kept{r.keptPct !== null ? ` – ${Math.max(0, Math.round(r.keptPct))}% of everything you earned` : ''}
@@ -131,7 +131,7 @@ export function YearReview() {
             <div className="wrap-tile">
               <span className="wrap-k">No-spend days</span>
               <span className="wrap-v">{r.noSpend}</span>
-              <span className="wrap-s">days you spent nothing 🌱</span>
+              <span className="wrap-s">days with nothing spent</span>
             </div>
             {r.biggest && (
               <div className="wrap-tile">

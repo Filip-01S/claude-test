@@ -15,10 +15,10 @@ export function NetWorthCard() {
     <>
       {accounts.length === 0 ? (
         <button type="button" className="card payday setup" onClick={() => setOpen(true)}>
-          <span className="payday-icon" aria-hidden="true">🏦</span>
+          <span className="payday-icon" aria-hidden="true"><Icon name="bank" size={19} /></span>
           <span className="row-main">
-            <span className="row-title">Track your net worth</span>
-            <span className="row-sub">Add your accounts – statement imports keep balances up to date</span>
+            <span className="row-title">Add your accounts</span>
+            <span className="row-sub">See what you're worth overall. Imports keep balances current.</span>
           </span>
         </button>
       ) : (
@@ -35,7 +35,6 @@ export function NetWorthCard() {
               const t = ACCOUNT_TYPES[a.type];
               return (
                 <li key={a.id} className="row">
-                  <span className="row-icon sm">{t.icon}</span>
                   <span className="row-main">
                     <span className="row-title">{a.name}</span>
                     <span className="row-sub">

@@ -38,7 +38,7 @@ export function AppLock({ children }: { children: React.ReactNode }) {
         <img src={`${import.meta.env.BASE_URL}pwa-192.png`} alt="" width={64} height={64} className="login-logo" />
         <h1>Quid is locked</h1>
         <button type="button" className="btn primary wide" onClick={() => void tryUnlock()} autoFocus>
-          🔒 Unlock with Face ID
+          Unlock with Face ID
         </button>
         {error && <p className="error-text small">{error}</p>}
         <button type="button" className="link-btn" onClick={() => void supabase.auth.signOut()}>

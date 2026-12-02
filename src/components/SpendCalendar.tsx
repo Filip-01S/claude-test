@@ -44,7 +44,7 @@ export function SpendCalendar({ start, end, perDay }: { start: string; end: stri
       <div className="cal-foot">
         {shown ? (
           <span>
-            <strong>{dayFmt.format(fromISODate(shown))}</strong> · {(perDay.get(shown) ?? 0) > 0 ? money(perDay.get(shown)!) : 'no spending 🌱'}
+            <strong>{dayFmt.format(fromISODate(shown))}</strong> · {(perDay.get(shown) ?? 0) > 0 ? money(perDay.get(shown)!) : 'nothing spent'}
           </span>
         ) : (
           <span className="muted">Tap a day for its total</span>

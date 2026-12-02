@@ -240,7 +240,7 @@ function Shell({ email, theme, setTheme, onPrivacy }: { email: string; theme: Th
         {pendingCount > 0 && (
           <div className="page">
             <div className="offline-banner" role="status">
-              ☁️ {pendingCount} {pendingCount === 1 ? 'entry' : 'entries'} saved on this device – will sync when you're back online
+              {pendingCount} {pendingCount === 1 ? 'entry' : 'entries'} saved on this device – will sync when you're back online
             </div>
           </div>
         )}

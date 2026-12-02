@@ -126,123 +126,126 @@ export function Months() {
       </p>
 
       <div className="months-grid">
-        <section className="card m-summary">
-          <span className="label">Left over in {monthLabel(month)}</span>
-          <span className={`big-num ${cur.net < 0 ? 'spend-text' : ''}`}>{money(cur.net)}</span>
-          {prefs.carryOver && (
-            <div className="carry-line">
-              <span>Carried in {money(cur.carriedIn)}</span>
-              <span>→</span>
-              <span>
-                Carries out <strong>{money(cur.left)}</strong>
-              </span>
+        <div className="months-col">
+          <section className="card m-summary">
+            <span className="label">Left over in {monthLabel(month)}</span>
+            <span className={`big-num ${cur.net < 0 ? 'spend-text' : ''}`}>{money(cur.net)}</span>
+            {prefs.carryOver && (
+              <div className="carry-line">
+                <span>Carried in {money(cur.carriedIn)}</span>
+                <span>→</span>
+                <span>
+                  Carries out <strong>{money(cur.left)}</strong>
+                </span>
+              </div>
+            )}
+            <div className="kpis">
+              <div className="kpi">
+                <span className="label">Income</span>
+                <span className="kpi-value income-text">{money(cur.income)}</span>
+                <Delta pct={change(cur.income, prev.income)} goodWhenUp />
+              </div>
+              <div className="kpi">
+                <span className="label">Spending</span>
+                <span className="kpi-value spend-text">{money(cur.spending)}</span>
+                <Delta pct={change(cur.spending, prev.spending)} goodWhenUp={false} />
+              </div>
+              <div className="kpi">
+                <span className="label">Kept</span>
+                <span className="kpi-value">{data.savingsRate === null ? '–' : `${Math.round(data.savingsRate)}%`}</span>
+                <span className="delta muted">of income</span>
+              </div>
+              <div className="kpi">
+                <span className="label">Per day</span>
+                <span className="kpi-value">{money(data.avg)}</span>
+                {month === currentMonth() ? (
+                  <span className="delta muted">so far this month</span>
+                ) : (
+                  <Delta pct={change(data.avg, data.prevAvg)} goodWhenUp={false} />
+                )}
+              </div>
             </div>
-          )}
-          <div className="kpis">
-            <div className="kpi">
-              <span className="label">Income</span>
-              <span className="kpi-value income-text">{money(cur.income)}</span>
-              <Delta pct={change(cur.income, prev.income)} goodWhenUp />
-            </div>
-            <div className="kpi">
-              <span className="label">Spending</span>
-              <span className="kpi-value spend-text">{money(cur.spending)}</span>
-              <Delta pct={change(cur.spending, prev.spending)} goodWhenUp={false} />
-            </div>
-            <div className="kpi">
-              <span className="label">Kept</span>
-              <span className="kpi-value">{data.savingsRate === null ? '–' : `${Math.round(data.savingsRate)}%`}</span>
-              <span className="delta muted">of income</span>
-            </div>
-            <div className="kpi">
-              <span className="label">Per day</span>
-              <span className="kpi-value">{money(data.avg)}</span>
-              {month === currentMonth() ? (
-                <span className="delta muted">so far this month</span>
-              ) : (
-                <Delta pct={change(data.avg, data.prevAvg)} goodWhenUp={false} />
-              )}
-            </div>
-          </div>
-          {data.rolledIn.length > 0 && (
-            <p className="muted small rolled-note">
-              Includes {data.rolledIn.length} payment{data.rolledIn.length === 1 ? '' : 's'} received in {monthShort(shiftMonth(month, -1))} (
-              {money(data.rolledIn.reduce((s, i) => s + i.amount, 0))}) that count towards {monthShort(month)}.
-            </p>
-          )}
-        </section>
+            {data.rolledIn.length > 0 && (
+              <p className="muted small rolled-note">
+                Includes {data.rolledIn.length} payment{data.rolledIn.length === 1 ? '' : 's'} received in {monthShort(shiftMonth(month, -1))} (
+                {money(data.rolledIn.reduce((s, i) => s + i.amount, 0))}) that count towards {monthShort(month)}.
+              </p>
+            )}
+          </section>
 
-        <section className="card m-daily">
-          <h3>Spending per day</h3>
-          {data.monthExp.length ? <DailyBars days={data.days} avg={data.avg} /> : <Empty icon="📅">No spending this month.</Empty>}
-          <h3 style={{ marginTop: 18 }}>Spending calendar</h3>
-          <SpendCalendar start={data.range.start} end={data.range.end} perDay={data.perDay} />
-        </section>
-
-        <section className="card m-cats">
-          <h3>By category</h3>
-          {data.cats.length ? (
-            <ul className="cat-bars">
-              {data.cats.map((c) => (
-                <li key={c.id} className={c.value > 0 ? '' : 'zero'}>
-                  <div className="cat-bar-top">
-                    <span className="row-icon sm" style={{ ['--cat' as string]: c.color }}>{c.emoji}</span>
-                    <span className="cat-name">{c.name}</span>
-                    <span className="cat-amount">{money(c.value)}</span>
-                  </div>
-                  <div className="cat-bar-track">
-                    <div className="cat-bar-fill" style={{ width: `${(c.value / maxCat) * 100}%`, background: c.color }} />
-                  </div>
-                  <div className="cat-bar-meta">
-                    <span>{c.value > 0 ? `${Math.round(c.pct)}% of spending` : 'Nothing spent'}</span>
-                    <Delta pct={c.change} goodWhenUp={false} />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <Empty icon="🍩">No spending this month.</Empty>
-          )}
-        </section>
-
-        <section className="card m-side">
-          <h3>Income by source</h3>
-          {data.sources.length ? (
-            <ul className="list">
-              {data.sources.map((s) => (
-                <li key={s.id} className="row">
-                  <span className="row-main">
-                    <span className="row-title">{s.name}</span>
-                  </span>
-                  <span className="row-amount income-text">{money(s.value)}</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <Empty icon="💷">No income counted towards this month.</Empty>
-          )}
-
-          <h3 style={{ marginTop: 18 }}>Biggest purchases</h3>
-          {data.biggest.length ? (
-            <ul className="list">
-              {data.biggest.map((e) => {
-                const c = e.category_id ? categoryById.get(e.category_id) : undefined;
-                return (
-                  <li key={e.id} className="row">
-                    <span className="row-icon sm" style={{ ['--cat' as string]: categoryColor(e.category_id) }}>{c?.emoji ?? '•'}</span>
-                    <span className="row-main">
-                      <span className="row-title">{e.note || c?.name || 'Uncategorised'}</span>
-                      <span className="row-sub">{ukDate(e.date)}</span>
-                    </span>
-                    <span className="row-amount">{money(e.amount)}</span>
+          <section className="card m-cats">
+            <h3>By category</h3>
+            {data.cats.length ? (
+              <ul className="cat-bars">
+                {data.cats.map((c) => (
+                  <li key={c.id} className={c.value > 0 ? '' : 'zero'}>
+                    <div className="cat-bar-top">
+                      <span className="row-icon sm" style={{ ['--cat' as string]: c.color }}>{c.emoji}</span>
+                      <span className="cat-name">{c.name}</span>
+                      <span className="cat-amount">{money(c.value)}</span>
+                    </div>
+                    <div className="cat-bar-track">
+                      <div className="cat-bar-fill" style={{ width: `${(c.value / maxCat) * 100}%`, background: c.color }} />
+                    </div>
+                    <div className="cat-bar-meta">
+                      <span>{c.value > 0 ? `${Math.round(c.pct)}% of spending` : 'Nothing spent'}</span>
+                      <Delta pct={c.change} goodWhenUp={false} />
+                    </div>
                   </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <Empty>Nothing yet.</Empty>
-          )}
-        </section>
+                ))}
+              </ul>
+            ) : (
+              <Empty icon="🍩">No spending this month.</Empty>
+            )}
+          </section>
+        </div>
+        <div className="months-col">
+          <section className="card m-daily">
+            <h3>Spending per day</h3>
+            {data.monthExp.length ? <DailyBars days={data.days} avg={data.avg} /> : <Empty icon="📅">No spending this month.</Empty>}
+            <h3 style={{ marginTop: 18 }}>Spending calendar</h3>
+            <SpendCalendar start={data.range.start} end={data.range.end} perDay={data.perDay} />
+          </section>
+
+          <section className="card m-side">
+            <h3>Income by source</h3>
+            {data.sources.length ? (
+              <ul className="list">
+                {data.sources.map((s) => (
+                  <li key={s.id} className="row">
+                    <span className="row-main">
+                      <span className="row-title">{s.name}</span>
+                    </span>
+                    <span className="row-amount income-text">{money(s.value)}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <Empty icon="💷">No income counted towards this month.</Empty>
+            )}
+
+            <h3 style={{ marginTop: 18 }}>Biggest purchases</h3>
+            {data.biggest.length ? (
+              <ul className="list">
+                {data.biggest.map((e) => {
+                  const c = e.category_id ? categoryById.get(e.category_id) : undefined;
+                  return (
+                    <li key={e.id} className="row">
+                      <span className="row-icon sm" style={{ ['--cat' as string]: categoryColor(e.category_id) }}>{c?.emoji ?? '•'}</span>
+                      <span className="row-main">
+                        <span className="row-title">{e.note || c?.name || 'Uncategorised'}</span>
+                        <span className="row-sub">{ukDate(e.date)}</span>
+                      </span>
+                      <span className="row-amount">{money(e.amount)}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <Empty>Nothing yet.</Empty>
+            )}
+          </section>
+        </div>
       </div>
 
       <section className="card">

@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useData } from '../lib/data';
 import { addDays, currentMonth, fromISODate, toISODate, today } from '../lib/format';
 
-/** Gentle motivation: logging streak and no-spend days this month. */
+/** Gentle motivation: in a row logged and no-spend days this month. */
 export function Streaks() {
   const { expenses, income } = useData();
   const s = useMemo(() => {
@@ -33,11 +33,11 @@ export function Streaks() {
     <div className="streaks">
       <div className={`streak${s.streak >= 3 ? ' hot' : ''}`}>
         <span className="streak-n">{s.streak}</span>
-        <span className="streak-l">day{s.streak === 1 ? '' : 's'} logging streak {s.streak >= 7 ? '🔥' : ''}</span>
+        <span className="streak-l">day{s.streak === 1 ? '' : 's'} in a row logged</span>
       </div>
       <div className="streak">
         <span className="streak-n">{s.noSpend}</span>
-        <span className="streak-l">no-spend day{s.noSpend === 1 ? '' : 's'} this month {s.noSpend >= 5 ? '🌱' : ''}</span>
+        <span className="streak-l">no-spend day{s.noSpend === 1 ? '' : 's'} this month</span>
       </div>
     </div>
   );

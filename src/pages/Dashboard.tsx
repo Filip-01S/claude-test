@@ -91,134 +91,134 @@ export function Dashboard({
   return (
     <div className="page">
       <div className="dash">
-        <section className="hero a-hero">
-          <div className="hero-top">
-            <span className="label">{isCurrent ? 'Left this month' : `Left in ${monthShort(month)}`}</span>
-            <div className="month-switch">
-              <button type="button" className="arrow" aria-label="Previous month" onClick={() => setMonth(shiftMonth(month, -1))}>
-                <Icon name="left" size={18} />
-              </button>
-              <button type="button" className="name" onClick={() => setMonth(currentMonth())} title="Back to this month">
-                {monthLabel(month)}
-              </button>
-              <button type="button" className="arrow" aria-label="Next month" onClick={() => setMonth(shiftMonth(month, 1))}>
-                <Icon name="right" size={18} />
-              </button>
+        <div className="dash-col dash-left">
+          <section className="hero a-hero">
+            <div className="hero-top">
+              <span className="label">{isCurrent ? 'Left this month' : `Left in ${monthShort(month)}`}</span>
+              <div className="month-switch">
+                <button type="button" className="arrow" aria-label="Previous month" onClick={() => setMonth(shiftMonth(month, -1))}>
+                  <Icon name="left" size={18} />
+                </button>
+                <button type="button" className="name" onClick={() => setMonth(currentMonth())} title="Back to this month">
+                  {monthLabel(month)}
+                </button>
+                <button type="button" className="arrow" aria-label="Next month" onClick={() => setMonth(shiftMonth(month, 1))}>
+                  <Icon name="right" size={18} />
+                </button>
+              </div>
             </div>
-          </div>
-          <span className="hero-amount">{money(stats.left)}</span>
-          {prefs.carryOver && Math.abs(stats.carried) >= 0.005 && (
-            <span className="hero-sub carry">
-              {stats.carried >= 0 ? 'Includes ' : 'After '}
-              {money(Math.abs(stats.carried))} {stats.carried >= 0 ? 'carried over' : 'overspent'} from earlier months
+            <span className="hero-amount">{money(stats.left)}</span>
+            {prefs.carryOver && Math.abs(stats.carried) >= 0.005 && (
+              <span className="hero-sub carry">
+                {stats.carried >= 0 ? 'Includes ' : 'After '}
+                {money(Math.abs(stats.carried))} {stats.carried >= 0 ? 'carried over' : 'overspent'} from earlier months
+              </span>
+            )}
+            <span className="hero-sub">
+              {stats.billsLeft > 0
+                ? `${money(stats.left - stats.billsLeft)} after ${money(stats.billsLeft)} of bills still due`
+                : stats.inc === 0 && stats.out === 0
+                  ? 'Nothing in yet – add something with +'
+                  : 'No more bills due this month'}
             </span>
-          )}
-          <span className="hero-sub">
-            {stats.billsLeft > 0
-              ? `${money(stats.left - stats.billsLeft)} after ${money(stats.billsLeft)} of bills still due`
-              : stats.inc === 0 && stats.out === 0
-                ? 'Nothing logged yet – tap + to add your first entry'
-                : 'No more bills due this month'}
-          </span>
-          <div className="hero-bar">
-            <div className="track">
-              <div className={`fill${spentPct > 100 ? ' over' : ''}`} style={{ width: `${Math.min(100, spentPct)}%` }} />
+            <div className="hero-bar">
+              <div className="track">
+                <div className={`fill${spentPct > 100 ? ' over' : ''}`} style={{ width: `${Math.min(100, spentPct)}%` }} />
+              </div>
+              <div className="caption">
+                <span>Spent {Math.round(spentPct)}% of income</span>
+                <span>{money(stats.out)} of {money(stats.inc)}</span>
+              </div>
             </div>
-            <div className="caption">
-              <span>Spent {Math.round(spentPct)}% of income</span>
-              <span>{money(stats.out)} of {money(stats.inc)}</span>
+          </section>
+
+          <div className="a-backup">
+            <BackupNudge />
+          </div>
+
+          <div className="a-payday">
+            <PaydayCard
+              onSetup={() => {
+                onOpenSettings();
+                setTimeout(() => document.getElementById('payday-settings')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150);
+              }}
+            />
+          </div>
+
+          <div className="stats a-stats">
+            <div className="stat">
+              <span className="label">Income</span>
+              <span className="stat-value income-text">{money(stats.inc)}</span>
+            </div>
+            <div className="stat">
+              <span className="label">Spending</span>
+              <span className="stat-value spend-text">{money(stats.out)}</span>
+            </div>
+            <div className="stat">
+              <span className="label">Saved</span>
+              <span className="stat-value">{money(saved)}</span>
             </div>
           </div>
-        </section>
 
-        <div className="stats a-stats">
-          <div className="stat">
-            <div className="stat-icon in"><Icon name="in" size={17} /></div>
-            <span className="label">Income</span>
-            <span className="stat-value income-text">{money(stats.inc)}</span>
+          <div className="a-streaks">
+            <Streaks />
           </div>
-          <div className="stat">
-            <div className="stat-icon out"><Icon name="out" size={17} /></div>
-            <span className="label">Spending</span>
-            <span className="stat-value spend-text">{money(stats.out)}</span>
-          </div>
-          <div className="stat">
-            <div className="stat-icon save"><Icon name="goals" size={17} /></div>
-            <span className="label">Saved</span>
-            <span className="stat-value">{money(saved)}</span>
-          </div>
-        </div>
 
-        <div className="a-payday">
-          <PaydayCard
-            onSetup={() => {
-              onOpenSettings();
-              setTimeout(() => document.getElementById('payday-settings')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150);
-            }}
-          />
-        </div>
-
-        <div className="a-backup">
-          <BackupNudge />
-        </div>
-
-        <div className="a-streaks">
-          <Streaks />
-        </div>
-
-        <div className="a-worth">
-          <NetWorthCard />
-        </div>
-
-        {savings.potentialMonthly >= 5 && expenses.length >= 3 && (
-          <button type="button" className="card save-nudge a-nudge" onClick={onOpenSavings}>
-            <span className="idea-icon" aria-hidden="true">💡</span>
-            <span className="row-main">
-              <span className="row-title">You could save ~{money(savings.potentialMonthly)}/month</span>
-              <span className="row-sub">{savings.suggestions[0]?.title ?? 'See where'} · tap to see how</span>
-            </span>
-            <Icon name="right" size={18} />
-          </button>
-        )}
-
-        <section className="card a-bills">
-          <div className="card-head">
-            <h3>Upcoming bills</h3>
-            <button type="button" className="link-btn" onClick={onOpenBills}>
-              See all
+          {savings.potentialMonthly >= 5 && expenses.length >= 3 && (
+            <button type="button" className="card save-nudge a-nudge" onClick={onOpenSavings}>
+              <span className="idea-icon" aria-hidden="true"><Icon name="bulb" size={19} /></span>
+              <span className="row-main">
+                <span className="row-title">About {money(savings.potentialMonthly)} a month to be found</span>
+                <span className="row-sub">{savings.suggestions[0]?.title ?? 'Have a look'}</span>
+              </span>
+              <Icon name="right" size={18} />
             </button>
-          </div>
-          {upcoming.length ? (
-            <ul className="list">
-              {upcoming.map((b) => (
-                <BillRow key={b.id} bill={b} compact />
-              ))}
-            </ul>
-          ) : (
-            <Empty icon="🗓️">Nothing due in the next 30 days.</Empty>
           )}
-        </section>
 
-        <section className="card a-cats">
-          <h3>Spending by category</h3>
-          {stats.byCat.some((c) => c.value > 0) ? (
-            <Donut data={stats.byCat} centreLabel={isCurrent ? 'THIS MONTH' : monthShort(month).toUpperCase()} />
-          ) : (
-            <Empty icon="🍩">No spending logged {isCurrent ? 'this month yet' : 'in this month'}.</Empty>
-          )}
-        </section>
+          <section className="card a-trend">
+            <div className="card-head">
+              <h3>Income vs spending</h3>
+              <button type="button" className="link-btn" onClick={onOpenMonths}>
+                Monthly analytics
+              </button>
+            </div>
+            <IncomeSpendBars data={stats.bars} />
+          </section>
+        </div>
+        <div className="dash-col dash-right">
+          <section className="card a-bills">
+            <div className="card-head">
+              <h3>Upcoming bills</h3>
+              <button type="button" className="link-btn" onClick={onOpenBills}>
+                See all
+              </button>
+            </div>
+            {upcoming.length ? (
+              <ul className="list">
+                {upcoming.map((b) => (
+                  <BillRow key={b.id} bill={b} compact />
+                ))}
+              </ul>
+            ) : (
+              <Empty icon="🗓️">Nothing due in the next 30 days.</Empty>
+            )}
+          </section>
 
-        <section className="card a-trend">
-          <div className="card-head">
-            <h3>Income vs spending</h3>
-            <button type="button" className="link-btn" onClick={onOpenMonths}>
-              Monthly analytics
-            </button>
+          <div className="a-worth">
+            <NetWorthCard />
           </div>
-          <IncomeSpendBars data={stats.bars} />
-        </section>
 
-        <RecentList onOpenSpending={onOpenSpending} />
+          <section className="card a-cats">
+            <h3>Spending by category</h3>
+            {stats.byCat.some((c) => c.value > 0) ? (
+              <Donut data={stats.byCat} centreLabel={isCurrent ? 'THIS MONTH' : monthShort(month).toUpperCase()} />
+            ) : (
+              <Empty icon="🍩">No spending logged {isCurrent ? 'this month yet' : 'in this month'}.</Empty>
+            )}
+          </section>
+
+          <RecentList onOpenSpending={onOpenSpending} />
+        </div>
       </div>
     </div>
   );

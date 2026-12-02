@@ -78,7 +78,7 @@ export function Settings({ email, theme, setTheme, onPrivacy }: { email: string;
               anything already in the app is skipped.
             </p>
             <button type="button" className="btn soft wide" onClick={() => setImporting(true)}>
-              🏦 Import bank statement
+              Import a bank statement
             </button>
           </section>
 
@@ -252,7 +252,7 @@ function ReminderCard() {
           ))}
         </select>
         <a className="btn primary" href={href} target="_blank" rel="noopener">
-          📅 Add to Calendar
+          Add to Calendar
         </a>
       </div>
       <details className="howto" style={{ marginTop: 12 }}>
