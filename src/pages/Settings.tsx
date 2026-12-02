@@ -9,7 +9,7 @@ import { supabase } from '../lib/supabase';
 
 export type Theme = 'system' | 'light' | 'dark';
 
-export function Settings({ email, theme, setTheme }: { email: string; theme: Theme; setTheme: (t: Theme) => void }) {
+export function Settings({ email, theme, setTheme, onPrivacy }: { email: string; theme: Theme; setTheme: (t: Theme) => void; onPrivacy: () => void }) {
   const data = useData();
   const months = useMonths();
   const toast = useToast();
@@ -112,7 +112,12 @@ export function Settings({ email, theme, setTheme }: { email: string; theme: The
           </section>
         </div>
       </div>
-      <p className="muted small center">Pocket Ledger · your data is private to your account</p>
+      <p className="muted small center">
+        Pocket Ledger · no cookies or tracking ·{' '}
+        <button type="button" className="link-btn small" onClick={onPrivacy}>
+          Privacy &amp; cookies
+        </button>
+      </p>
 
       {importing && <ImportSheet onClose={() => setImporting(false)} />}
       {confirmClear && (

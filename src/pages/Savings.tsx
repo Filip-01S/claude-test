@@ -124,6 +124,7 @@ function Potential({ a, onTargets }: { a: SavingsAnalysis; onTargets: () => void
         ) : (
           <Empty icon="🌱">Nothing stands out – your spending looks steady. Set targets to keep it that way.</Empty>
         )}
+        <p className="muted small disclaimer">Estimates based only on what you've logged – general information, not financial advice.</p>
         <button type="button" className="btn soft wide" onClick={onTargets} style={{ marginTop: 12 }}>
           <Icon name="goals" size={18} /> Set spending targets
         </button>

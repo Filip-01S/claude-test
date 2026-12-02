@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase';
 
 type Mode = 'password' | 'link';
 
-export function Login() {
+export function Login({ onPrivacy }: { onPrivacy: () => void }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
@@ -117,6 +117,12 @@ export function Login() {
             {mode === 'password' ? 'Email me a one-time sign-in link instead' : 'Use password instead'}
           </button>
         </div>
+        <p className="login-foot">
+          Private app – no sign-ups ·{' '}
+          <button type="button" className="link-btn" onClick={onPrivacy}>
+            Privacy &amp; cookies
+          </button>
+        </p>
       </div>
     </div>
   );

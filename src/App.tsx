@@ -10,6 +10,8 @@ import { Bills } from './pages/Bills';
 import { Dashboard } from './pages/Dashboard';
 import { Savings } from './pages/Savings';
 import { Login } from './pages/Login';
+import { Privacy } from './pages/Privacy';
+import { StorageNotice } from './components/StorageNotice';
 import { Months } from './pages/Months';
 import { Settings, type Theme } from './pages/Settings';
 import { Transactions } from './pages/Transactions';
@@ -63,6 +65,30 @@ export default function App() {
     }
   };
 
+  // Privacy page: an overlay reachable from anywhere (including the login screen) via #privacy.
+  const [privacy, setPrivacy] = useState(() => location.hash === '#privacy');
+  const [returnHash, setReturnHash] = useState('');
+  useEffect(() => {
+    const onHash = () => location.hash === '#privacy' && setPrivacy(true);
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+  const openPrivacy = () => {
+    setReturnHash(location.hash === '#privacy' ? '' : location.hash);
+    setPrivacy(true);
+    history.pushState(null, '', '#privacy');
+  };
+  const closePrivacy = () => {
+    setPrivacy(false);
+    history.replaceState(null, '', returnHash || location.pathname);
+  };
+  const legal = (low: boolean) => (
+    <>
+      {privacy && <Privacy onBack={closePrivacy} />}
+      {!privacy && <StorageNotice onPrivacy={openPrivacy} low={low} />}
+    </>
+  );
+
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
     const { data } = supabase.auth.onAuthStateChange((_event, s) => setSession(s));
@@ -71,7 +97,13 @@ export default function App() {
 
   if (configError) return <div className="login"><div className="login-card"><h1>Setup needed</h1><p className="error-text">{configError}</p></div></div>;
   if (session === undefined) return <div className="splash" aria-label="Loading" />;
-  if (!session) return <Login />;
+  if (!session)
+    return (
+      <>
+        <Login onPrivacy={openPrivacy} />
+        {legal(true)}
+      </>
+    );
 
   return (
     <ToastProvider>
@@ -79,7 +111,8 @@ export default function App() {
       <DataProvider key={session.user.id}>
         <MonthsProvider userMeta={session.user.user_metadata}>
           <TargetsProvider userMeta={session.user.user_metadata}>
-            <Shell email={session.user.email ?? ''} theme={theme} setTheme={setTheme} />
+            <Shell email={session.user.email ?? ''} theme={theme} setTheme={setTheme} onPrivacy={openPrivacy} />
+            {legal(false)}
           </TargetsProvider>
         </MonthsProvider>
       </DataProvider>
@@ -87,7 +120,7 @@ export default function App() {
   );
 }
 
-function Shell({ email, theme, setTheme }: { email: string; theme: Theme; setTheme: (t: Theme) => void }) {
+function Shell({ email, theme, setTheme, onPrivacy }: { email: string; theme: Theme; setTheme: (t: Theme) => void; onPrivacy: () => void }) {
   const { loading, error, reload } = useData();
   const [tab, setTab] = useState<Tab>(() => {
     const h = location.hash.slice(1) as Tab;
@@ -97,6 +130,7 @@ function Shell({ email, theme, setTheme }: { email: string; theme: Theme; setThe
   const primer = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    if (location.hash === '#privacy') return;
     history.replaceState(null, '', tab === 'home' ? location.pathname : `#${tab}`);
     window.scrollTo(0, 0);
   }, [tab]);
@@ -174,7 +208,7 @@ function Shell({ email, theme, setTheme }: { email: string; theme: Theme; setThe
             {tab === 'income' && <Transactions kind="income" onEdit={setEntry} />}
             {tab === 'bills' && <Bills />}
             {tab === 'goals' && <Savings />}
-            {tab === 'settings' && <Settings email={email} theme={theme} setTheme={setTheme} />}
+            {tab === 'settings' && <Settings email={email} theme={theme} setTheme={setTheme} onPrivacy={onPrivacy} />}
           </>
         )}
       </main>
