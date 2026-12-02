@@ -7,7 +7,8 @@ import { MonthsProvider } from './lib/months';
 import { TargetsProvider } from './lib/targets';
 import { MetaProvider } from './lib/meta';
 import { AppLock } from './components/AppLock';
-import { makeCategoriser } from './lib/bankImport';
+import { makeCategoriser, normaliseRules } from './lib/bankImport';
+import { useMeta } from './lib/meta';
 import { money, parseAmount, today } from './lib/format';
 import { useToast } from './components/ui';
 import { configError, supabase } from './lib/supabase';
@@ -130,7 +131,7 @@ export default function App() {
 }
 
 function Shell({ email, theme, setTheme, onPrivacy }: { email: string; theme: Theme; setTheme: (t: Theme) => void; onPrivacy: () => void }) {
-  const { loading, error, reload } = useData();
+  const { loading, error, reload, pendingCount } = useData();
   const [tab, setTab] = useState<Tab>(() => {
     const h = location.hash.slice(1) as Tab;
     return h in TITLES ? h : 'home';
@@ -139,6 +140,7 @@ function Shell({ email, theme, setTheme, onPrivacy }: { email: string; theme: Th
   const primer = useRef<HTMLInputElement>(null);
   const { categories, income_sources, expenses, insert } = useData();
   const toast = useToast();
+  const [rules] = useMeta('category_rules', normaliseRules);
 
   // Deep links for Siri/Shortcuts: #add?amount=4.50&note=Coffee[&category=Groceries][&type=income][&save=1]
   useEffect(() => {
@@ -156,7 +158,7 @@ function Shell({ email, theme, setTheme, onPrivacy }: { email: string; theme: Th
       if (kind === 'expense') {
         refId = categories.find((c) => c.name.toLowerCase() === want)?.id ?? null;
         if (!refId && note) {
-          const guess = makeCategoriser(categories, expenses)({ key: '', date: today(), description: note, raw: note, type: '', amount: amount || 0, direction: 'out' });
+          const guess = makeCategoriser(categories, expenses, rules)({ key: '', date: today(), description: note, raw: note, type: '', amount: amount || 0, direction: 'out' });
           refId = guess;
         }
       } else refId = income_sources.find((s) => s.name.toLowerCase() === want)?.id ?? null;
@@ -235,6 +237,13 @@ function Shell({ email, theme, setTheme, onPrivacy }: { email: string; theme: Th
       </header>
 
       <main>
+        {pendingCount > 0 && (
+          <div className="page">
+            <div className="offline-banner" role="status">
+              ☁️ {pendingCount} {pendingCount === 1 ? 'entry' : 'entries'} saved on this device – will sync when you're back online
+            </div>
+          </div>
+        )}
         {loading ? (
           <div className="page"><div className="skeleton" /><div className="skeleton" /><div className="skeleton short" /></div>
         ) : error ? (

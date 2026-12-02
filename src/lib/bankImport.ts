@@ -199,7 +199,29 @@ export function merchantKey(s: string) {
   return s.toLowerCase().replace(/\d+/g, '').replace(/[^a-z]+/g, ' ').trim().split(' ').slice(0, 3).join(' ');
 }
 
-export function makeCategoriser(categories: Category[], expenses: Expense[]) {
+/** A rule you set: if the description contains `match`, use `categoryId`. */
+export interface CategoryRule {
+  id: string;
+  match: string;
+  categoryId: string;
+}
+
+export const normaliseRules = (raw: unknown): CategoryRule[] =>
+  Array.isArray(raw)
+    ? raw
+        .map((x) => x as Record<string, unknown>)
+        .filter((x) => typeof x.match === 'string' && x.match.trim() && typeof x.categoryId === 'string')
+        .map((x) => ({ id: typeof x.id === 'string' ? x.id : String(Math.random()), match: (x.match as string).trim().slice(0, 60), categoryId: x.categoryId as string }))
+    : [];
+
+/** Does a user rule match this text? (case-insensitive "contains") */
+export function ruleFor(text: string, rules: CategoryRule[], categories: Category[]): string | null {
+  const t = text.toLowerCase();
+  for (const r of rules) if (t.includes(r.match.toLowerCase()) && categories.some((c) => c.id === r.categoryId)) return r.categoryId;
+  return null;
+}
+
+export function makeCategoriser(categories: Category[], expenses: Expense[], rules: CategoryRule[] = []) {
   const byName = new Map(categories.map((c) => [c.name.toLowerCase(), c.id]));
   // Learn from the past: merchant → last category you used for it.
   const learned = new Map<string, string>();
@@ -208,8 +230,13 @@ export function makeCategoriser(categories: Category[], expenses: Expense[]) {
   }
   const other = byName.get('other') ?? null;
   return (t: BankTxn): string | null => {
+    // 1. Your own rules always win.
+    const own = ruleFor(`${t.raw} ${t.description}`, rules, categories);
+    if (own) return own;
+    // 2. Whatever you chose for this merchant last time.
     const k = merchantKey(t.description);
     if (k && learned.has(k)) return learned.get(k)!;
+    // 3. Built-in merchant rules.
     for (const [re, name] of RULES) if (re.test(t.raw) && byName.has(name)) return byName.get(name)!;
     if (['DD', 'SO'].includes(t.type) && byName.has('bills')) return byName.get('bills')!;
     return other;

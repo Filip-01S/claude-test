@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { supabase } from './supabase';
 import type { Bill, Category, Expense, Income, IncomeSource, SavingsGoal, TableName, Tables } from './types';
 
@@ -59,6 +59,8 @@ async function fetchAll<K extends TableName>(table: K): Promise<Tables[K][]> {
 }
 
 interface DataCtx extends Store {
+  /** Entries added while offline, waiting to be sent. */
+  pendingCount: number;
   loading: boolean;
   error: string | null;
   reload: () => Promise<void>;
@@ -80,6 +82,29 @@ const ALL_TABLES: TableName[] = ['expenses', 'income', 'bills', 'savings_goals',
 
 const Ctx = createContext<DataCtx | null>(null);
 
+// ---- Offline queue: new spending/income added without a connection is kept on this device and sent later.
+type Pending = { tempId: string; table: 'expenses' | 'income'; row: Record<string, unknown> };
+const PENDING_KEY = 'pending-entries';
+const readPending = (): Pending[] => {
+  try {
+    const v = JSON.parse(localStorage.getItem(PENDING_KEY) || '[]');
+    return Array.isArray(v) ? v : [];
+  } catch {
+    return [];
+  }
+};
+const writePending = (p: Pending[]) => {
+  try {
+    if (p.length) localStorage.setItem(PENDING_KEY, JSON.stringify(p));
+    else localStorage.removeItem(PENDING_KEY);
+  } catch {
+    /* storage unavailable */
+  }
+};
+const isNetworkError = (e: { message?: string } | null | undefined) =>
+  !navigator.onLine || /failed to fetch|load failed|network|fetch ?error|networkerror/i.test(e?.message ?? '');
+const pendingRow = (p: Pending) => ({ id: p.tempId, created_at: new Date().toISOString(), note: null, ...p.row });
+
 function sortRows<K extends TableName>(table: K, rows: Tables[K][]): Tables[K][] {
   const order = ORDER[table];
   return [...rows].sort((a, b) => {
@@ -98,6 +123,18 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [store, setStore] = useState<Store>(EMPTY);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const [pendingCount, setPendingCount] = useState(() => readPending().length);
+  const withPending = (st: Store): Store => {
+    const p = readPending();
+    if (!p.length) return st;
+    const rowsFor = (t: 'expenses' | 'income') => p.filter((x) => x.table === t).map((x) => pendingRow(x) as Record<string, unknown>);
+    return {
+      ...st,
+      expenses: sortRows('expenses', [...st.expenses, ...rowsFor('expenses').map((r) => normalise('expenses', r))]),
+      income: sortRows('income', [...st.income, ...rowsFor('income').map((r) => normalise('income', r))]),
+    };
+  };
 
   const reload = useCallback(async () => {
     setError(null);
@@ -134,7 +171,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         if (error) throw error;
         next = { ...next, income_sources: await fetchAll('income_sources') };
       }
-      setStore(next);
+      setStore(withPending(next));
     } catch (e) {
       setError(e instanceof Error ? e.message : String((e as { message?: string })?.message ?? e));
     } finally {
@@ -146,8 +183,50 @@ export function DataProvider({ children }: { children: ReactNode }) {
     void reload();
   }, [reload]);
 
+  // Send anything saved offline as soon as we're back online (and on start-up).
+  const flushing = useRef(false);
+  const flush = useCallback(async () => {
+    if (flushing.current || !navigator.onLine) return;
+    const queue = readPending();
+    if (!queue.length) return;
+    flushing.current = true;
+    try {
+      for (const p of queue) {
+        const { data, error } = await supabase.from(p.table).insert(p.row as never).select().single();
+        if (error) break; // still offline or a real error – try again later
+        const created = normalise(p.table, data);
+        writePending(readPending().filter((x) => x.tempId !== p.tempId));
+        setStore((s) => ({ ...s, [p.table]: sortRows(p.table, (s[p.table] as { id: string }[]).map((r) => (r.id === p.tempId ? created : r)) as never) }));
+      }
+    } finally {
+      flushing.current = false;
+      setPendingCount(readPending().length);
+    }
+  }, []);
+  useEffect(() => {
+    const t = setTimeout(() => void flush(), 1500);
+    const on = () => void flush();
+    window.addEventListener('online', on);
+    document.addEventListener('visibilitychange', on);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener('online', on);
+      document.removeEventListener('visibilitychange', on);
+    };
+  }, [flush]);
+
   const insert = useCallback(async <K extends TableName>(table: K, row: Partial<Tables[K]>) => {
     const { data, error } = await supabase.from(table).insert(row as never).select().single();
+    if (error && (table === 'expenses' || table === 'income') && isNetworkError(error)) {
+      // Offline: keep it on this device and show it straight away.
+      const p: Pending = { tempId: `pending-${crypto.randomUUID()}`, table, row: row as Record<string, unknown> };
+      const queue = [...readPending(), p];
+      writePending(queue);
+      setPendingCount(queue.length);
+      const temp = normalise(table, pendingRow(p));
+      setStore((s) => ({ ...s, [table]: sortRows(table, [...(s[table] as Tables[K][]), temp]) }));
+      return temp;
+    }
     if (error) throw error;
     const created = normalise(table, data);
     setStore((s) => ({ ...s, [table]: sortRows(table, [...(s[table] as Tables[K][]), created]) }));
@@ -166,6 +245,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const update = useCallback(async <K extends TableName>(table: K, id: string, patch: Partial<Tables[K]>) => {
+    if (id.startsWith('pending-')) {
+      const queue = readPending().map((p) => (p.tempId === id ? { ...p, row: { ...p.row, ...(patch as Record<string, unknown>) } } : p));
+      writePending(queue);
+      const p = queue.find((x) => x.tempId === id)!;
+      const updated = normalise(table, pendingRow(p) as Record<string, unknown>) as Tables[K];
+      setStore((s) => ({ ...s, [table]: sortRows(table, (s[table] as Tables[K][]).map((r) => ((r as { id: string }).id === id ? updated : r))) }));
+      return updated;
+    }
     const { data, error } = await supabase.from(table).update(patch as never).eq('id', id).select().single();
     if (error) throw error;
     const updated = normalise(table, data);
@@ -180,6 +267,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const remove = useCallback(async (table: TableName, id: string) => {
+    if (id.startsWith('pending-')) {
+      const queue = readPending().filter((p) => p.tempId !== id);
+      writePending(queue);
+      setPendingCount(queue.length);
+      setStore((s) => ({ ...s, [table]: (s[table] as { id: string }[]).filter((r) => r.id !== id) }));
+      return;
+    }
     const { error } = await supabase.from(table).delete().eq('id', id);
     if (error) throw error;
     setStore((s) => ({ ...s, [table]: (s[table] as { id: string }[]).filter((r) => r.id !== id) }));
@@ -201,6 +295,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       const index = new Map(store.categories.map((c, i) => [c.id, i]));
       return {
       ...store,
+      pendingCount,
       loading,
       error,
       reload,
@@ -217,7 +312,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       clearAll,
     };
     },
-    [store, loading, error, reload, insert, update, insertMany, remove, clearAll],
+    [store, pendingCount, loading, error, reload, insert, update, insertMany, remove, clearAll],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

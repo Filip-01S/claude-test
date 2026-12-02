@@ -4,6 +4,7 @@ import { monthLabel, money, parseAmount, today } from '../lib/format';
 import { budgetMonth, useMonths } from '../lib/months';
 import type { Expense, Income } from '../lib/types';
 import { Icon, Sheet, errorText, useToast } from './ui';
+import { SplitForm } from './SplitSheet';
 
 export type EntryKind = 'expense' | 'income';
 
@@ -98,7 +99,14 @@ export function EntrySheet({ target, onClose }: { target: EntryTarget; onClose: 
     }
   }
 
-  const title = editing ? (kind === 'expense' ? 'Edit spending' : 'Edit income') : 'Add';
+  const [splitting, setSplitting] = useState(false);
+  const title = splitting ? 'Split spending' : editing ? (kind === 'expense' ? 'Edit spending' : 'Edit income') : 'Add';
+  if (splitting && target.kind === 'expense' && target.existing)
+    return (
+      <Sheet title={title} onClose={onClose}>
+        <SplitForm expense={target.existing} onDone={onClose} onCancel={() => setSplitting(false)} />
+      </Sheet>
+    );
 
   return (
     <Sheet title={title} onClose={onClose}>
@@ -181,6 +189,11 @@ export function EntrySheet({ target, onClose }: { target: EntryTarget; onClose: 
             <button type="button" className="btn danger" onClick={del} disabled={busy}>
               <Icon name="trash" size={18} /> Delete
             </button>
+            {kind === 'expense' && (
+              <button type="button" className="btn ghost" onClick={() => setSplitting(true)} disabled={busy}>
+                Split
+              </button>
+            )}
             <button type="submit" className="btn primary" disabled={busy}>
               Save
             </button>

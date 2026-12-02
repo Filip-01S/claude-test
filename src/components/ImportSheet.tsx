@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
-import { findDuplicate, makeCategoriser, makeSourcer, merchantKey, parseBankCSV, type BankTxn, type ParseResult } from '../lib/bankImport';
+import { findDuplicate, makeCategoriser, makeSourcer, merchantKey, normaliseRules, parseBankCSV, type BankTxn, type ParseResult } from '../lib/bankImport';
+import { useMeta } from '../lib/meta';
 import { useData } from '../lib/data';
 import { fromISODate, money, ukDate } from '../lib/format';
 import { Icon, Sheet, errorText, useToast } from './ui';
@@ -25,6 +26,7 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   const [reading, setReading] = useState(false);
   const [accounts, setAccounts] = useAccounts();
+  const [rules] = useMeta('category_rules', normaliseRules);
   const [balAcct, setBalAcct] = useState<string>(() => accounts.find((a) => a.type === 'current')?.id ?? accounts[0]?.id ?? '');
   const [updateBal, setUpdateBal] = useState(true);
 
@@ -38,7 +40,7 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
       const res = isPdf
         ? await (await import('../lib/pdfImport')).parseBankPDF(await f.arrayBuffer())
         : parseBankCSV(await f.text());
-      const categorise = makeCategoriser(categories, expenses);
+      const categorise = makeCategoriser(categories, expenses, rules);
       const source = makeSourcer(income_sources, income);
       const state = new Map<string, RowState>();
       for (const t of res.txns) {

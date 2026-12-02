@@ -19,6 +19,10 @@
 - **Search** across all your spending and income.
 - **Spending calendar** heatmap, **streaks** (logging and no-spend days) and a **Year in review**.
 - **Net worth** from your account balances – statement imports can update a balance automatically.
+- **Categorisation rules** ("contains GREGGS → Eating out") for imports, Siri and existing entries.
+- **Split** a transaction across categories.
+- **Offline logging** – entries added without signal are kept on the device and synced automatically.
+- **Monthly backup** prompt and **bills in your calendar** (repeating events with a reminder the day before).
 - **CSV export** and **delete all data**.
 - UK formats throughout (£, DD/MM/YYYY), light and dark mode.
 

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ImportSheet } from '../components/ImportSheet';
 import { LockSettings, PaydaySettings, ShortcutSettings } from './SettingsExtras';
+import { RulesSettings } from './RulesSettings';
 import { Icon, Sheet, errorText, useToast } from '../components/ui';
 import { exportAllCSV, saveFile, toCSV } from '../lib/csv';
 import { useData } from '../lib/data';
@@ -63,6 +64,8 @@ export function Settings({ email, theme, setTheme, onPrivacy }: { email: string;
           <MonthSettings />
 
           <ListEditor kind="categories" />
+
+          <RulesSettings />
         </div>
 
         <div className="stack" style={{ gap: 14 }}>
