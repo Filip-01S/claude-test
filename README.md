@@ -28,7 +28,7 @@
 
 ## Privacy & security
 
-- Single-user app: there is no sign-up screen and accounts are created manually.
+- **Accounts by approval:** people can request access from the login screen, but new accounts can't read or store anything until the owner approves them in the in-app **Admin** page (owner only). Accounts the owner creates in Supabase with a temporary password must choose their own password on first sign-in. Set up with [`supabase/migrations/002_accounts_and_approval.sql`](supabase/migrations/002_accounts_and_approval.sql).
 - Data lives in Supabase with **Row Level Security** on every table – a signed-in user can only read or change their own rows, and logged-out requests are refused. See [`supabase/schema.sql`](supabase/schema.sql).
 - The frontend only ever uses the Supabase project URL and **publishable** key, supplied at build time; no secret keys are used anywhere.
 - A Content-Security-Policy restricts the page to this site and its own Supabase project.

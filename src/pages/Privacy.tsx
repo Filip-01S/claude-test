@@ -38,8 +38,9 @@ export function Privacy({ onBack }: { onBack: () => void }) {
         <section>
           <h2>Who this app is for</h2>
           <p>
-            Quid is a private, single-user personal finance app run by its owner for their own use. It is not a
-            public service: there is no sign-up, and accounts are created manually by the owner.
+            Quid is a private personal finance app run by its owner. It isn't a public service: anyone can ask for an
+            account, but nothing can be stored or seen until the owner approves it, and the owner can revoke access at any
+            time.
           </p>
         </section>
 
@@ -88,6 +89,15 @@ export function Privacy({ onBack }: { onBack: () => void }) {
         </section>
 
         <section>
+          <h2>Accounts and the owner</h2>
+          <p>
+            When you ask for an account, your name, email address and account status (waiting, approved or declined) are
+            stored so the owner can decide whether to approve it. The owner can see that list – <strong>never your
+            financial data</strong>, which only you can read.
+          </p>
+        </section>
+
+        <section>
           <h2>Service providers</h2>
           <ul>
             <li><strong>GitHub Pages</strong> (GitHub, Inc.) hosts the app's files. Like any web host, it may log technical information such as IP addresses for security and reliability.</li>
@@ -102,7 +112,7 @@ export function Privacy({ onBack }: { onBack: () => void }) {
             <li>Your data is kept until you delete it.</li>
             <li><strong>Export:</strong> Settings → Export all data (CSV).</li>
             <li><strong>Delete:</strong> Settings → Delete all my data removes every entry, bill and goal immediately.</li>
-            <li>The sign-in account itself can be removed by the app's owner from the Supabase dashboard.</li>
+            <li>To close your account entirely (sign-in and all data), ask the app's owner, who can remove it.</li>
           </ul>
         </section>
 
