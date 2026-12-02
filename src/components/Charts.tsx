@@ -131,3 +131,66 @@ export function IncomeSpendBars({ data }: { data: BarGroup[] }) {
     </div>
   );
 }
+
+/** Bars for each day of a period, with a dashed daily-average line. */
+export function DailyBars({ days, avg }: { days: { date: string; value: number }[]; avg: number }) {
+  const [active, setActive] = useState<number | null>(null);
+  const W = 320;
+  const H = 120;
+  const padB = 16;
+  const max = Math.max(1, ...days.map((d) => d.value), avg);
+  const slot = W / Math.max(1, days.length);
+  const barW = Math.max(2, Math.min(9, slot - 2.5));
+  const y = (v: number) => H - padB - (v / max) * (H - padB - 6);
+  const sel = active !== null ? days[active] : null;
+  const label = (iso: string) => String(Number(iso.slice(8, 10)));
+  return (
+    <div>
+      <svg viewBox={`0 0 ${W} ${H}`} className="bars" role="img" aria-label="Spending per day">
+        <line x1="0" x2={W} y1={H - padB} y2={H - padB} className="axis" />
+        {days.map((d, i) => {
+          const x = slot * i + (slot - barW) / 2;
+          const h = H - padB - y(d.value);
+          return (
+            <g key={d.date} onClick={() => setActive(active === i ? null : i)} style={{ cursor: 'pointer' }}>
+              <rect x={slot * i} y="0" width={slot} height={H} fill="transparent" />
+              <rect
+                x={x}
+                y={d.value > 0 ? y(d.value) : H - padB - 1.5}
+                width={barW}
+                height={d.value > 0 ? Math.max(1.5, h) : 1.5}
+                rx={Math.min(3, barW / 2)}
+                fill={d.value > 0 ? (active === i ? 'var(--accent)' : 'var(--spend)') : 'var(--track)'}
+                opacity={active === null || active === i ? 1 : 0.45}
+              />
+              {(i === 0 || i === days.length - 1 || label(d.date) === '1' || (days.length <= 16 && i % 2 === 0)) && (
+                <text x={slot * i + slot / 2} y={H - 3} textAnchor="middle" className="bar-label">
+                  {label(d.date)}
+                </text>
+              )}
+            </g>
+          );
+        })}
+        {avg > 0 && <line x1="0" x2={W} y1={y(avg)} y2={y(avg)} className="avg-line" />}
+      </svg>
+      <div className="bars-key">
+        {sel ? (
+          <span>
+            <strong>{ukDay(sel.date)}</strong>&nbsp;{money(sel.value)}
+          </span>
+        ) : (
+          <span className="muted">Tap a day to see its total</span>
+        )}
+        <span>
+          <span className="avg-swatch" /> Average {money(avg)}/day
+        </span>
+      </div>
+    </div>
+  );
+}
+
+const ukDayFmt = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+function ukDay(iso: string) {
+  const [y, m, d] = iso.split('-').map(Number);
+  return ukDayFmt.format(new Date(y, m - 1, d));
+}

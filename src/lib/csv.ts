@@ -20,7 +20,12 @@ interface All {
   savings_goals: SavingsGoal[];
   categoryById: Map<string, Category>;
   sourceById: Map<string, IncomeSource>;
+  /** Budget month (YYYY-MM) each entry counts towards. */
+  incomeMonth?: (i: Income) => string;
+  expenseMonth?: (e: Expense) => string;
 }
+
+const ym = (s: string | undefined) => (s ? `${s.slice(5, 7)}/${s.slice(0, 4)}` : '');
 
 /** One spreadsheet-friendly file containing every record. */
 export function exportAllCSV(d: All): string {
@@ -36,12 +41,13 @@ export function exportAllCSV(d: All): string {
     'Saved (GBP)',
     'Target date',
     'Note',
+    'Counts towards (MM/YYYY)',
   ];
   const rows: unknown[][] = [];
   for (const i of [...d.income].sort((a, b) => a.date.localeCompare(b.date)))
-    rows.push(['Income', ukDate(i.date), '', i.amount.toFixed(2), d.sourceById.get(i.source_id ?? '')?.name ?? '', '', '', '', '', '', i.note]);
+    rows.push(['Income', ukDate(i.date), '', i.amount.toFixed(2), d.sourceById.get(i.source_id ?? '')?.name ?? '', '', '', '', '', '', i.note, ym(d.incomeMonth?.(i))]);
   for (const e of [...d.expenses].sort((a, b) => a.date.localeCompare(b.date)))
-    rows.push(['Spending', ukDate(e.date), '', e.amount.toFixed(2), d.categoryById.get(e.category_id ?? '')?.name ?? '', '', '', '', '', '', e.note]);
+    rows.push(['Spending', ukDate(e.date), '', e.amount.toFixed(2), d.categoryById.get(e.category_id ?? '')?.name ?? '', '', '', '', '', '', e.note, ym(d.expenseMonth?.(e))]);
   for (const b of d.bills)
     rows.push(['Bill', '', b.name, b.amount.toFixed(2), d.categoryById.get(b.category_id ?? '')?.name ?? '', b.frequency, ukDate(b.next_due), '', '', '', b.note]);
   for (const g of d.savings_goals)

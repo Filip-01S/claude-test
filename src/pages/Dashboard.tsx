@@ -2,11 +2,11 @@ import { useMemo, useState } from 'react';
 import { Donut, IncomeSpendBars } from '../components/Charts';
 import { Empty, Icon } from '../components/ui';
 import { useData } from '../lib/data';
+import { useMonths } from '../lib/months';
 import {
   currentMonth,
   daysUntil,
   friendlyDate,
-  inMonth,
   lastDayOfMonth,
   money,
   monthLabel,
@@ -16,18 +16,28 @@ import {
 } from '../lib/format';
 import { BillRow } from './Bills';
 
-export function Dashboard({ onOpenBills, onOpenSpending }: { onOpenBills: () => void; onOpenSpending: () => void }) {
-  const { income, expenses, bills, categoryById, categoryColor, savings_goals } = useData();
+export function Dashboard({
+  onOpenBills,
+  onOpenSpending,
+  onOpenMonths,
+}: {
+  onOpenBills: () => void;
+  onOpenSpending: () => void;
+  onOpenMonths: () => void;
+}) {
+  const { expenses, bills, categoryById, categoryColor, savings_goals } = useData();
+  const { summary, expenseMonth, prefs } = useMonths();
   const [month, setMonth] = useState(currentMonth());
   const isCurrent = month === currentMonth();
 
   const stats = useMemo(() => {
-    const inc = income.filter((i) => inMonth(i.date, month)).reduce((s, i) => s + i.amount, 0);
-    const out = expenses.filter((e) => inMonth(e.date, month)).reduce((s, e) => s + e.amount, 0);
+    const sum = summary(month);
+    const inc = sum.income;
+    const out = sum.spending;
 
     const byCat = new Map<string, { label: string; value: number; color: string }>();
     for (const e of expenses) {
-      if (!inMonth(e.date, month)) continue;
+      if (expenseMonth(e) !== month) continue;
       const key = e.category_id ?? 'none';
       const cur = byCat.get(key) ?? {
         label: (e.category_id && categoryById.get(e.category_id)?.name) || 'Uncategorised',
@@ -39,11 +49,10 @@ export function Dashboard({ onOpenBills, onOpenSpending }: { onOpenBills: () => 
     }
 
     const months = Array.from({ length: 6 }, (_, i) => shiftMonth(month, i - 5));
-    const bars = months.map((m) => ({
-      label: monthShort(m),
-      income: income.filter((i) => inMonth(i.date, m)).reduce((s, i) => s + i.amount, 0),
-      spending: expenses.filter((e) => inMonth(e.date, m)).reduce((s, e) => s + e.amount, 0),
-    }));
+    const bars = months.map((m) => {
+      const ms = summary(m);
+      return { label: monthShort(m), income: ms.income, spending: ms.spending };
+    });
 
     // Bills still to pay before the end of this month (incl. overdue), counting repeats of weekly bills.
     let billsLeft = 0;
@@ -59,8 +68,8 @@ export function Dashboard({ onOpenBills, onOpenSpending }: { onOpenBills: () => 
       }
     }
 
-    return { inc, out, left: inc - out, byCat: [...byCat.values()], bars, billsLeft };
-  }, [income, expenses, bills, month, categoryById, categoryColor]);
+    return { inc, out, carried: sum.carriedIn, left: sum.left, byCat: [...byCat.values()], bars, billsLeft };
+  }, [summary, expenses, expenseMonth, bills, month, categoryById, categoryColor]);
 
   const upcoming = bills.filter((b) => daysUntil(b.next_due) <= 30).slice(0, 5);
   const saved = savings_goals.reduce((s, g) => s + g.saved_amount, 0);
@@ -85,6 +94,12 @@ export function Dashboard({ onOpenBills, onOpenSpending }: { onOpenBills: () => 
             </div>
           </div>
           <span className="hero-amount">{money(stats.left)}</span>
+          {prefs.carryOver && Math.abs(stats.carried) >= 0.005 && (
+            <span className="hero-sub carry">
+              {stats.carried >= 0 ? 'Includes ' : 'After '}
+              {money(Math.abs(stats.carried))} {stats.carried >= 0 ? 'carried over' : 'overspent'} from earlier months
+            </span>
+          )}
           <span className="hero-sub">
             {stats.billsLeft > 0
               ? `${money(stats.left - stats.billsLeft)} after ${money(stats.billsLeft)} of bills still due`
@@ -149,7 +164,12 @@ export function Dashboard({ onOpenBills, onOpenSpending }: { onOpenBills: () => 
         </section>
 
         <section className="card a-trend">
-          <h3>Income vs spending</h3>
+          <div className="card-head">
+            <h3>Income vs spending</h3>
+            <button type="button" className="link-btn" onClick={onOpenMonths}>
+              Monthly analytics
+            </button>
+          </div>
           <IncomeSpendBars data={stats.bars} />
         </section>
 

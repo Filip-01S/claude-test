@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useData } from '../lib/data';
-import { money, parseAmount, today } from '../lib/format';
+import { monthLabel, money, parseAmount, today } from '../lib/format';
+import { budgetMonth, useMonths } from '../lib/months';
 import type { Expense, Income } from '../lib/types';
 import { Icon, Sheet, errorText, useToast } from './ui';
 
@@ -17,6 +18,7 @@ export type EntryTarget =
  */
 export function EntrySheet({ target, onClose }: { target: EntryTarget; onClose: () => void }) {
   const { categories, income_sources, insert, update, remove, categoryById, sourceById, categoryColor } = useData();
+  const { prefs } = useMonths();
   const toast = useToast();
   const editing = !!target.existing;
 
@@ -142,6 +144,10 @@ export function EntrySheet({ target, onClose }: { target: EntryTarget; onClose: 
             onChange={(e) => setNote(e.target.value)}
           />
         </div>
+        {(() => {
+          const bm = budgetMonth(date, kind === 'income' || prefs.rollSpending, prefs.rollDay);
+          return bm !== date.slice(0, 7) ? <p className="muted small rolled-hint">Counts towards <span className="rolled">{monthLabel(bm)}</span></p> : null;
+        })()}
 
         <p className="hint">
           {editing

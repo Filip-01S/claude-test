@@ -3,18 +3,21 @@ import { useEffect, useRef, useState } from 'react';
 import { EntrySheet, type EntryTarget } from './components/EntrySheet';
 import { Icon, ToastProvider } from './components/ui';
 import { DataProvider, useData } from './lib/data';
+import { MonthsProvider } from './lib/months';
 import { configError, supabase } from './lib/supabase';
 import { Bills } from './pages/Bills';
 import { Dashboard } from './pages/Dashboard';
 import { Goals } from './pages/Goals';
 import { Login } from './pages/Login';
+import { Months } from './pages/Months';
 import { Settings, type Theme } from './pages/Settings';
 import { Transactions } from './pages/Transactions';
 
-type Tab = 'home' | 'spending' | 'income' | 'bills' | 'goals' | 'settings';
+type Tab = 'home' | 'months' | 'spending' | 'income' | 'bills' | 'goals' | 'settings';
 
 const TABS: { id: Exclude<Tab, 'settings'>; label: string; icon: string }[] = [
   { id: 'home', label: 'Home', icon: 'home' },
+  { id: 'months', label: 'Months', icon: 'chart' },
   { id: 'spending', label: 'Spending', icon: 'spend' },
   { id: 'income', label: 'Income', icon: 'income' },
   { id: 'bills', label: 'Bills', icon: 'bills' },
@@ -23,6 +26,7 @@ const TABS: { id: Exclude<Tab, 'settings'>; label: string; icon: string }[] = [
 
 const TITLES: Record<Tab, string> = {
   home: 'Overview',
+  months: 'Monthly analytics',
   spending: 'Spending',
   income: 'Income',
   bills: 'Bills & recurring',
@@ -72,7 +76,9 @@ export default function App() {
     <ToastProvider>
       {/* key: wipe all in-memory data if the user changes */}
       <DataProvider key={session.user.id}>
-        <Shell email={session.user.email ?? ''} theme={theme} setTheme={setTheme} />
+        <MonthsProvider userMeta={session.user.user_metadata}>
+          <Shell email={session.user.email ?? ''} theme={theme} setTheme={setTheme} />
+        </MonthsProvider>
       </DataProvider>
     </ToastProvider>
   );
@@ -102,7 +108,7 @@ function Shell({ email, theme, setTheme }: { email: string; theme: Theme; setThe
   const ready = !loading && !error;
 
   return (
-    <div className={`app${tab === 'home' || tab === 'settings' || tab === 'goals' ? ' wide' : ''}`}>
+    <div className={`app${tab === 'home' || tab === 'months' || tab === 'settings' || tab === 'goals' ? ' wide' : ''}`}>
       <input ref={primer} className="kb-primer" inputMode="decimal" aria-hidden="true" tabIndex={-1} />
 
       <aside className="sidebar">
@@ -157,7 +163,10 @@ function Shell({ email, theme, setTheme }: { email: string; theme: Theme; setThe
           </div>
         ) : (
           <>
-            {tab === 'home' && <Dashboard onOpenBills={() => setTab('bills')} onOpenSpending={() => setTab('spending')} />}
+            {tab === 'home' && (
+              <Dashboard onOpenBills={() => setTab('bills')} onOpenSpending={() => setTab('spending')} onOpenMonths={() => setTab('months')} />
+            )}
+            {tab === 'months' && <Months />}
             {tab === 'spending' && <Transactions kind="expense" onEdit={setEntry} />}
             {tab === 'income' && <Transactions kind="income" onEdit={setEntry} />}
             {tab === 'bills' && <Bills />}
