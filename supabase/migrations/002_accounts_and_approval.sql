@@ -1,4 +1,3 @@
--- =====================================================================
 -- Quid – accounts, approval and forced password setup
 -- Run once in Supabase: SQL Editor → New query → paste → Run. Safe to re-run.
 --
@@ -11,7 +10,6 @@
 -- * The first account ever created (the owner) becomes the admin.
 -- * Admins can see the list of accounts (email, name, status) – never anyone
 --   else's financial data.
--- =====================================================================
 
 create table if not exists public.profiles (
   id                uuid primary key references auth.users (id) on delete cascade,
