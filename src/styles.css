@@ -894,3 +894,17 @@ main { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 96px
 .idea-icon, .payday-icon { color: var(--text-2); }
 .empty { font-style: italic; color: var(--muted); }
 .label { letter-spacing: 0.01em; }
+
+/* =====================================================================
+   Accounts: gate, admin, social sign-in
+   ===================================================================== */
+.login-card.gate { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.login-card.gate p { margin: 0; }
+.login-card.gate form { width: 100%; }
+.admin-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; flex-wrap: wrap; }
+.admin-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.admin-help { padding-left: 20px; margin: 0 0 8px; display: flex; flex-direction: column; gap: 6px; color: var(--text-2); font-size: 0.92rem; }
+.nav-badge { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; background: var(--brand); color: #07130d; font-size: 0.72rem; font-weight: 750; display: inline-grid; place-items: center; }
+.admin-card { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.admin-entry { padding-bottom: 0; }
+@media (min-width: 900px) { .admin-entry { display: none; } }

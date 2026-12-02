@@ -127,3 +127,7 @@ $$;
 -- ---------- Check (optional) ----------
 -- Should list all six tables with rowsecurity = true:
 -- select tablename, rowsecurity from pg_tables where schemaname = 'public';
+
+-- ---------- Next ----------
+-- Then run supabase/migrations/002_accounts_and_approval.sql for accounts,
+-- approval and first-sign-in password setup.

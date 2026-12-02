@@ -17,12 +17,15 @@ import { Dashboard } from './pages/Dashboard';
 import { Savings } from './pages/Savings';
 import { Login } from './pages/Login';
 import { Privacy } from './pages/Privacy';
+import { Admin, usePendingCount } from './pages/Admin';
+import { AccessGate } from './pages/AccessGate';
+import { ProfileProvider, useProfile } from './lib/profile';
 import { StorageNotice } from './components/StorageNotice';
 import { Months } from './pages/Months';
 import { Settings, type Theme } from './pages/Settings';
 import { Transactions } from './pages/Transactions';
 
-type Tab = 'home' | 'months' | 'spending' | 'income' | 'bills' | 'goals' | 'settings';
+type Tab = 'home' | 'months' | 'spending' | 'income' | 'bills' | 'goals' | 'settings' | 'admin';
 
 const TABS: { id: Exclude<Tab, 'settings'>; label: string; icon: string }[] = [
   { id: 'home', label: 'Home', icon: 'home' },
@@ -41,6 +44,7 @@ const TITLES: Record<Tab, string> = {
   bills: 'Bills & recurring',
   goals: 'Savings',
   settings: 'Settings',
+  admin: 'Admin',
 };
 
 function readTheme(): Theme {
@@ -114,6 +118,8 @@ export default function App() {
   return (
     <ToastProvider>
       {/* key: wipe all in-memory data if the user changes */}
+      <ProfileProvider key={`p-${session.user.id}`} userId={session.user.id}>
+      <AccessGate email={session.user.email ?? ''}>
       <DataProvider key={session.user.id}>
         <MonthsProvider userMeta={session.user.user_metadata}>
           <TargetsProvider userMeta={session.user.user_metadata}>
@@ -126,12 +132,17 @@ export default function App() {
           </TargetsProvider>
         </MonthsProvider>
       </DataProvider>
+      </AccessGate>
+      </ProfileProvider>
     </ToastProvider>
   );
 }
 
 function Shell({ email, theme, setTheme, onPrivacy }: { email: string; theme: Theme; setTheme: (t: Theme) => void; onPrivacy: () => void }) {
   const { loading, error, reload, pendingCount } = useData();
+  const { profile } = useProfile();
+  const isAdmin = !!profile?.is_admin;
+  const waiting = usePendingCount(isAdmin);
   const [tab, setTab] = useState<Tab>(() => {
     const h = location.hash.slice(1) as Tab;
     return h in TITLES ? h : 'home';
@@ -209,10 +220,11 @@ function Shell({ email, theme, setTheme, onPrivacy }: { email: string; theme: Th
           </button>
         )}
         <nav className="side-nav">
-          {[...TABS, { id: 'settings' as const, label: 'Settings', icon: 'settings' }].map((t) => (
+          {[...TABS, { id: 'settings' as const, label: 'Settings', icon: 'settings' }, ...(isAdmin ? [{ id: 'admin' as const, label: 'Admin', icon: 'lock' }] : [])].map((t) => (
             <button key={t.id} type="button" className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}>
               <Icon name={t.icon} size={20} />
               {t.label}
+              {t.id === 'admin' && waiting > 0 && <span className="nav-badge" aria-label={`${waiting} waiting`}>{waiting}</span>}
             </button>
           ))}
         </nav>
@@ -271,7 +283,24 @@ function Shell({ email, theme, setTheme, onPrivacy }: { email: string; theme: Th
             {tab === 'income' && <Transactions kind="income" onEdit={setEntry} />}
             {tab === 'bills' && <Bills />}
             {tab === 'goals' && <Savings />}
-            {tab === 'settings' && <Settings email={email} theme={theme} setTheme={setTheme} onPrivacy={onPrivacy} />}
+            {tab === 'settings' && (
+              <>
+                {isAdmin && (
+                  <div className="page admin-entry">
+                    <button type="button" className="card admin-card" onClick={() => setTab('admin')}>
+                      <span className="payday-icon" aria-hidden="true"><Icon name="lock" size={19} /></span>
+                      <span className="row-main">
+                        <span className="row-title">Admin</span>
+                        <span className="row-sub">{waiting ? `${waiting} account${waiting === 1 ? '' : 's'} waiting for approval` : 'Accounts and access'}</span>
+                      </span>
+                      {waiting > 0 && <span className="nav-badge">{waiting}</span>}
+                    </button>
+                  </div>
+                )}
+                <Settings email={email} theme={theme} setTheme={setTheme} onPrivacy={onPrivacy} />
+              </>
+            )}
+            {tab === 'admin' && isAdmin && <Admin />}
           </>
         )}
       </main>
