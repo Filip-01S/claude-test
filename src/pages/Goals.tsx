@@ -10,7 +10,7 @@ function monthsBetween(fromIso: string, toIso: string) {
   return (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth()) + (b.getDate() >= a.getDate() ? 0 : -1);
 }
 
-export function Goals() {
+export function Goals({ embedded = false }: { embedded?: boolean } = {}) {
   const { savings_goals } = useData();
   const [editing, setEditing] = useState<SavingsGoal | 'new' | null>(null);
   const [topUp, setTopUp] = useState<SavingsGoal | null>(null);
@@ -18,7 +18,7 @@ export function Goals() {
   const totalTarget = savings_goals.reduce((s, g) => s + g.target_amount, 0);
 
   return (
-    <div className="page">
+    <div className={embedded ? 'embedded-stack' : 'page'}>
       {savings_goals.length > 0 && (
         <section className="hero">
           <span className="label">Saved across all goals</span>

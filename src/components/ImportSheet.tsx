@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { findDuplicate, makeCategoriser, makeSourcer, parseBankCSV, type BankTxn, type ParseResult } from '../lib/bankImport';
+import { findDuplicate, makeCategoriser, makeSourcer, merchantKey, parseBankCSV, type BankTxn, type ParseResult } from '../lib/bankImport';
 import { useData } from '../lib/data';
 import { fromISODate, money, ukDate } from '../lib/format';
 import { Icon, Sheet, errorText, useToast } from './ui';
@@ -63,6 +63,15 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
 
   function setRow(key: string, patch: Partial<RowState>) {
     setRows((m) => new Map(m).set(key, { ...m.get(key)!, ...patch }));
+  }
+  /** Changing a row's category also updates other rows from the same merchant in this import. */
+  function setRef(t: BankTxn, ref: string | null) {
+    const k = merchantKey(t.description);
+    setRows((m) => {
+      const n = new Map(m);
+      for (const o of lists[t.direction]) if (o.key === t.key || (k && merchantKey(o.description) === k)) n.set(o.key, { ...n.get(o.key)!, ref });
+      return n;
+    });
   }
   function setAll(include: boolean) {
     setRows((m) => {
@@ -221,7 +230,7 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
                         <select
                           className="imp-select"
                           value={r.ref ?? ''}
-                          onChange={(e) => setRow(t.key, { ref: e.target.value || null })}
+                          onChange={(e) => setRef(t, e.target.value || null)}
                           aria-label={view === 'out' ? 'Category' : 'Source'}
                         >
                           <option value="">{view === 'out' ? 'Uncategorised' : 'No source'}</option>

@@ -1,6 +1,43 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+
+/** Daily "log your spending" reminders as calendar files (one per half hour), emitted at build time. */
+function reminderCalendars(): Plugin {
+  const ics = (hh: string, mm: string) =>
+    [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//Pocket Ledger//Daily reminder//EN',
+      'CALSCALE:GREGORIAN',
+      'BEGIN:VEVENT',
+      `UID:pocket-ledger-daily-${hh}${mm}@pocket-ledger`,
+      'DTSTAMP:20260101T000000Z',
+      `DTSTART:20260101T${hh}${mm}00`,
+      'DURATION:PT5M',
+      'RRULE:FREQ=DAILY',
+      "SUMMARY:💷 Log today's spending",
+      "DESCRIPTION:Open Pocket Ledger from your home screen and add today's income and spending.",
+      'BEGIN:VALARM',
+      'ACTION:DISPLAY',
+      "DESCRIPTION:Log today's spending in Pocket Ledger",
+      'TRIGGER:PT0M',
+      'END:VALARM',
+      'END:VEVENT',
+      'END:VCALENDAR',
+      '',
+    ].join('\r\n');
+  return {
+    name: 'reminder-calendars',
+    generateBundle() {
+      for (let h = 6; h <= 23; h++)
+        for (const m of ['00', '30']) {
+          const hh = String(h).padStart(2, '0');
+          this.emitFile({ type: 'asset', fileName: `reminders/daily-${hh}${m}.ics`, source: ics(hh, m) });
+        }
+    },
+  };
+}
 
 // GitHub Pages serves the app from /<repo-name>/
 const base = process.env.VITE_BASE ?? '/claude-test/';
@@ -9,6 +46,7 @@ export default defineConfig({
   base,
   plugins: [
     react(),
+    reminderCalendars(),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
@@ -35,7 +73,8 @@ export default defineConfig({
         globIgnores: ['**/pdf.worker*', '**/pdf-*.js', '**/pdfImport-*.js'],
         navigateFallback: `${base}index.html`,
         // Never cache Supabase API responses – financial data always comes live.
-        navigateFallbackDenylist: [/^\/rest\//, /^\/auth\//],
+        // Let calendar files load as real files rather than the app shell.
+        navigateFallbackDenylist: [/^\/rest\//, /^\/auth\//, /\/reminders\//, /\.ics$/],
       },
     }),
   ],

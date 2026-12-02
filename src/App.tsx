@@ -4,10 +4,11 @@ import { EntrySheet, type EntryTarget } from './components/EntrySheet';
 import { Icon, ToastProvider } from './components/ui';
 import { DataProvider, useData } from './lib/data';
 import { MonthsProvider } from './lib/months';
+import { TargetsProvider } from './lib/targets';
 import { configError, supabase } from './lib/supabase';
 import { Bills } from './pages/Bills';
 import { Dashboard } from './pages/Dashboard';
-import { Goals } from './pages/Goals';
+import { Savings } from './pages/Savings';
 import { Login } from './pages/Login';
 import { Months } from './pages/Months';
 import { Settings, type Theme } from './pages/Settings';
@@ -21,7 +22,7 @@ const TABS: { id: Exclude<Tab, 'settings'>; label: string; icon: string }[] = [
   { id: 'spending', label: 'Spending', icon: 'spend' },
   { id: 'income', label: 'Income', icon: 'income' },
   { id: 'bills', label: 'Bills', icon: 'bills' },
-  { id: 'goals', label: 'Goals', icon: 'goals' },
+  { id: 'goals', label: 'Savings', icon: 'goals' },
 ];
 
 const TITLES: Record<Tab, string> = {
@@ -30,7 +31,7 @@ const TITLES: Record<Tab, string> = {
   spending: 'Spending',
   income: 'Income',
   bills: 'Bills & recurring',
-  goals: 'Savings goals',
+  goals: 'Savings',
   settings: 'Settings',
 };
 
@@ -77,7 +78,9 @@ export default function App() {
       {/* key: wipe all in-memory data if the user changes */}
       <DataProvider key={session.user.id}>
         <MonthsProvider userMeta={session.user.user_metadata}>
-          <Shell email={session.user.email ?? ''} theme={theme} setTheme={setTheme} />
+          <TargetsProvider userMeta={session.user.user_metadata}>
+            <Shell email={session.user.email ?? ''} theme={theme} setTheme={setTheme} />
+          </TargetsProvider>
         </MonthsProvider>
       </DataProvider>
     </ToastProvider>
@@ -164,13 +167,13 @@ function Shell({ email, theme, setTheme }: { email: string; theme: Theme; setThe
         ) : (
           <>
             {tab === 'home' && (
-              <Dashboard onOpenBills={() => setTab('bills')} onOpenSpending={() => setTab('spending')} onOpenMonths={() => setTab('months')} />
+              <Dashboard onOpenBills={() => setTab('bills')} onOpenSpending={() => setTab('spending')} onOpenMonths={() => setTab('months')} onOpenSavings={() => setTab('goals')} />
             )}
             {tab === 'months' && <Months />}
             {tab === 'spending' && <Transactions kind="expense" onEdit={setEntry} />}
             {tab === 'income' && <Transactions kind="income" onEdit={setEntry} />}
             {tab === 'bills' && <Bills />}
-            {tab === 'goals' && <Goals />}
+            {tab === 'goals' && <Savings />}
             {tab === 'settings' && <Settings email={email} theme={theme} setTheme={setTheme} />}
           </>
         )}

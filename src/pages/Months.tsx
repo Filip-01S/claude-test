@@ -28,7 +28,7 @@ function Delta({ pct, goodWhenUp }: { pct: number | null; goodWhenUp: boolean })
 }
 
 export function Months() {
-  const { expenses, income, categoryById, categoryColor, sourceById } = useData();
+  const { expenses, income, categories, categoryById, categoryColor, sourceById } = useData();
   const { summary, expenseMonth, incomeMonth, spendingRange, incomeRange, activeMonths, prefs } = useMonths();
   const [month, setMonth] = useState(currentMonth());
 
@@ -47,7 +47,9 @@ export function Months() {
     };
     const nowCats = catTotals(monthExp);
     const prevCats = catTotals(prevExp);
-    const cats = [...nowCats.entries()]
+    const ids = new Set<string>([...categories.map((c) => c.id), ...nowCats.keys()]);
+    const cats = [...ids]
+      .map((id) => [id, nowCats.get(id) ?? 0] as const)
       .map(([id, value]) => ({
         id,
         name: id === 'none' ? 'Uncategorised' : (categoryById.get(id)?.name ?? 'Deleted category'),
@@ -57,7 +59,7 @@ export function Months() {
         pct: cur.spending ? (value / cur.spending) * 100 : 0,
         change: change(value, prevCats.get(id) ?? 0),
       }))
-      .sort((a, b) => b.value - a.value);
+      .sort((a, b) => b.value - a.value || (categoryById.get(a.id)?.sort_order ?? 99) - (categoryById.get(b.id)?.sort_order ?? 99));
 
     // Income by source
     const srcMap = new Map<string, number>();
@@ -88,7 +90,7 @@ export function Months() {
     const prevRate = prev.income > 0 ? (prev.net / prev.income) * 100 : null;
 
     return { cur, prev, cats, sources, days, avg, prevAvg, biggest, rolledIn, savingsRate, prevRate, monthExp };
-  }, [month, summary, expenses, income, expenseMonth, incomeMonth, spendingRange, categoryById, categoryColor, sourceById]);
+  }, [month, summary, expenses, income, expenseMonth, incomeMonth, spendingRange, categories, categoryById, categoryColor, sourceById]);
 
   const { cur, prev } = data;
   const empty = cur.income === 0 && cur.spending === 0;
@@ -158,7 +160,7 @@ export function Months() {
           {data.cats.length ? (
             <ul className="cat-bars">
               {data.cats.map((c) => (
-                <li key={c.id}>
+                <li key={c.id} className={c.value > 0 ? '' : 'zero'}>
                   <div className="cat-bar-top">
                     <span className="row-icon sm" style={{ ['--cat' as string]: c.color }}>{c.emoji}</span>
                     <span className="cat-name">{c.name}</span>
@@ -168,7 +170,7 @@ export function Months() {
                     <div className="cat-bar-fill" style={{ width: `${(c.value / maxCat) * 100}%`, background: c.color }} />
                   </div>
                   <div className="cat-bar-meta">
-                    <span>{Math.round(c.pct)}% of spending</span>
+                    <span>{c.value > 0 ? `${Math.round(c.pct)}% of spending` : 'Nothing spent'}</span>
                     <Delta pct={c.change} goodWhenUp={false} />
                   </div>
                 </li>

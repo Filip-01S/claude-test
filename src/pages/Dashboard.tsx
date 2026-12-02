@@ -15,17 +15,21 @@ import {
   shiftMonth,
 } from '../lib/format';
 import { BillRow } from './Bills';
+import { useAnalysis } from './Savings';
 
 export function Dashboard({
   onOpenBills,
   onOpenSpending,
   onOpenMonths,
+  onOpenSavings,
 }: {
   onOpenBills: () => void;
   onOpenSpending: () => void;
   onOpenMonths: () => void;
+  onOpenSavings: () => void;
 }) {
-  const { expenses, bills, categoryById, categoryColor, savings_goals } = useData();
+  const savings = useAnalysis();
+  const { expenses, bills, categories, categoryById, categoryColor, savings_goals } = useData();
   const { summary, expenseMonth, prefs } = useMonths();
   const [month, setMonth] = useState(currentMonth());
   const isCurrent = month === currentMonth();
@@ -35,7 +39,10 @@ export function Dashboard({
     const inc = sum.income;
     const out = sum.spending;
 
-    const byCat = new Map<string, { label: string; value: number; color: string }>();
+    // Start with every category at £0 so none go missing from the breakdown.
+    const byCat = new Map<string, { label: string; value: number; color: string }>(
+      categories.map((c) => [c.id, { label: c.name, value: 0, color: categoryColor(c.id) }]),
+    );
     for (const e of expenses) {
       if (expenseMonth(e) !== month) continue;
       const key = e.category_id ?? 'none';
@@ -69,7 +76,7 @@ export function Dashboard({
     }
 
     return { inc, out, carried: sum.carriedIn, left: sum.left, byCat: [...byCat.values()], bars, billsLeft };
-  }, [summary, expenses, expenseMonth, bills, month, categoryById, categoryColor]);
+  }, [summary, expenses, expenseMonth, bills, month, categories, categoryById, categoryColor]);
 
   const upcoming = bills.filter((b) => daysUntil(b.next_due) <= 30).slice(0, 5);
   const saved = savings_goals.reduce((s, g) => s + g.saved_amount, 0);
@@ -136,6 +143,17 @@ export function Dashboard({
           </div>
         </div>
 
+        {savings.potentialMonthly >= 5 && expenses.length >= 3 && (
+          <button type="button" className="card save-nudge a-nudge" onClick={onOpenSavings}>
+            <span className="idea-icon" aria-hidden="true">💡</span>
+            <span className="row-main">
+              <span className="row-title">You could save ~{money(savings.potentialMonthly)}/month</span>
+              <span className="row-sub">{savings.suggestions[0]?.title ?? 'See where'} · tap to see how</span>
+            </span>
+            <Icon name="right" size={18} />
+          </button>
+        )}
+
         <section className="card a-bills">
           <div className="card-head">
             <h3>Upcoming bills</h3>
@@ -156,7 +174,7 @@ export function Dashboard({
 
         <section className="card a-cats">
           <h3>Spending by category</h3>
-          {stats.byCat.length ? (
+          {stats.byCat.some((c) => c.value > 0) ? (
             <Donut data={stats.byCat} centreLabel={isCurrent ? 'THIS MONTH' : monthShort(month).toUpperCase()} />
           ) : (
             <Empty icon="🍩">No spending logged {isCurrent ? 'this month yet' : 'in this month'}.</Empty>

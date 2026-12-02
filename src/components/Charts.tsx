@@ -18,11 +18,11 @@ export interface Slice {
   color?: string;
 }
 
-/** Donut chart with a legend. Small slices beyond 7 are grouped as "Everything else". */
+/** Donut chart with a legend. Every category is listed; ones with nothing spent appear muted at the end. */
 export function Donut({ data, centreLabel }: { data: Slice[]; centreLabel: string }) {
   const [active, setActive] = useState<number | null>(null);
-  const sorted = [...data].filter((d) => d.value > 0).sort((a, b) => b.value - a.value);
-  const slices: Slice[] = sorted.length > 8 ? [...sorted.slice(0, 7), { label: 'Everything else', value: sorted.slice(7).reduce((s, d) => s + d.value, 0), color: 'var(--c10)' }] : sorted;
+  const slices = [...data].filter((d) => d.value > 0).sort((a, b) => b.value - a.value);
+  const empty = data.filter((d) => !(d.value > 0));
   const colour = (s: Slice, i: number) => s.color ?? PALETTE[i % PALETTE.length];
   const total = slices.reduce((s, d) => s + d.value, 0);
 
@@ -72,6 +72,14 @@ export function Donut({ data, centreLabel }: { data: Slice[]; centreLabel: strin
             <span className="legend-label">{s.label}</span>
             <span className="legend-value">{money(s.value)}</span>
             <span className="legend-pct">{Math.round((s.value / total) * 100)}%</span>
+          </li>
+        ))}
+        {empty.map((s) => (
+          <li key={s.label} className="zero">
+            <span className="dot" style={{ background: s.color ?? 'var(--track)' }} />
+            <span className="legend-label">{s.label}</span>
+            <span className="legend-value">{money(0)}</span>
+            <span className="legend-pct">–</span>
           </li>
         ))}
       </ul>

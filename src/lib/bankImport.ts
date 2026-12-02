@@ -171,7 +171,7 @@ export function parseBankCSV(text: string): ParseResult {
 const RULES: [RegExp, string][] = [
   [/netflix|spotify|disney\s?plus|disney\+|apple\.com|itunes|amazon prime|prime video|youtube|google (one|storage)|icloud|now tv|xbox|playstation|chatgpt|openai|patreon|audible|dazn|\bsky\b/i, 'subscriptions'],
   [/tesco|sainsbury|\basda\b|\baldi\b|\blidl\b|morrisons|waitrose|\bco-?op\b|iceland|ocado|m ?& ?s food|\bspar\b|farmfoods|budgens/i, 'groceries'],
-  [/\bshell\b|\bbp\b|\besso\b|texaco|jet petrol|\bgulf\b|\bmurco\b|petrol|\bfuel\b|applegreen|\bmfg\b/i, 'fuel'],
+  [/\bshell\b|\bbp\b|\besso\b|texaco|jet petrol|\bgulf\b|\bmurco\b|petrol|\bfuel\b|applegreen|\bmfg\b|\bser\b|\bs\/?stn\b|service station|filling station|\bmotor ?fuel/i, 'fuel'],
   [/mcdonald|\bkfc\b|burger king|greggs|nando|deliveroo|just ?eat|uber ?eats|\bcosta\b|starbucks|\bpret\b|subway|domino|pizza|wagamama|five guys|tim hortons|caffe nero|\bleon\b|wetherspoon|restaurant|\bcafe\b|takeaway|chipotle/i, 'eating out'],
   [/\btfl\b|trainline|national rail|\blner\b|avanti|\bgwr\b|northern rail|scotrail|stagecoach|arriva|first bus|\buber\b(?! ?eats)|bolt\.eu|addison lee|parking|ringgo|paybyphone|\bdvla\b|\blime\b/i, 'transport'],
   [/council tax|octopus energy|british gas|\bedf\b|e\.on|\bovo\b|thames water|severn trent|united utilities|anglian water|tv licen|vodafone|\bee\b|\bo2\b|\bthree\b|giffgaff|virgin media|\bbt\b|plusnet|insurance|admiral|aviva|direct line|hastings|\blv=|churchill|\brent\b|mortgage|\bhmrc\b/i, 'bills'],
@@ -181,7 +181,7 @@ const RULES: [RegExp, string][] = [
   [/moonpig|card factory|interflora|funky pigeon/i, 'gifts'],
 ];
 
-function key(s: string) {
+export function merchantKey(s: string) {
   return s.toLowerCase().replace(/\d+/g, '').replace(/[^a-z]+/g, ' ').trim().split(' ').slice(0, 3).join(' ');
 }
 
@@ -190,11 +190,11 @@ export function makeCategoriser(categories: Category[], expenses: Expense[]) {
   // Learn from the past: merchant → last category you used for it.
   const learned = new Map<string, string>();
   for (const e of [...expenses].sort((a, b) => a.date.localeCompare(b.date))) {
-    if (e.note && e.category_id) learned.set(key(e.note), e.category_id);
+    if (e.note && e.category_id) learned.set(merchantKey(e.note), e.category_id);
   }
   const other = byName.get('other') ?? null;
   return (t: BankTxn): string | null => {
-    const k = key(t.description);
+    const k = merchantKey(t.description);
     if (k && learned.has(k)) return learned.get(k)!;
     for (const [re, name] of RULES) if (re.test(t.raw) && byName.has(name)) return byName.get(name)!;
     if (['DD', 'SO'].includes(t.type) && byName.has('bills')) return byName.get('bills')!;
@@ -205,11 +205,11 @@ export function makeCategoriser(categories: Category[], expenses: Expense[]) {
 export function makeSourcer(sources: IncomeSource[], income: Income[]) {
   const learned = new Map<string, string>();
   for (const i of [...income].sort((a, b) => a.date.localeCompare(b.date))) {
-    if (i.note && i.source_id) learned.set(key(i.note), i.source_id);
+    if (i.note && i.source_id) learned.set(merchantKey(i.note), i.source_id);
   }
   const other = sources.find((s) => s.name.toLowerCase() === 'other')?.id ?? null;
   return (t: BankTxn): string | null => {
-    const k = key(t.description);
+    const k = merchantKey(t.description);
     if (k && learned.has(k)) return learned.get(k)!;
     const desc = t.raw.toLowerCase().replace(/[^a-z0-9]/g, '');
     for (const s of sources) {
