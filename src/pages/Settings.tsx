@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Icon, errorText, useToast } from '../components/ui';
+import { Icon, Sheet, errorText, useToast } from '../components/ui';
 import { exportAllCSV, saveFile, toCSV } from '../lib/csv';
 import { useData } from '../lib/data';
 import { today, ukDate } from '../lib/format';
@@ -10,6 +10,7 @@ export type Theme = 'system' | 'light' | 'dark';
 export function Settings({ email, theme, setTheme }: { email: string; theme: Theme; setTheme: (t: Theme) => void }) {
   const data = useData();
   const toast = useToast();
+  const [confirmClear, setConfirmClear] = useState(false);
 
   async function exportAll() {
     await saveFile(`pocket-ledger-${today()}.csv`, exportAllCSV(data));
@@ -27,49 +28,150 @@ export function Settings({ email, theme, setTheme }: { email: string; theme: The
     await saveFile(`income-${today()}.csv`, toCSV(['Date', 'Amount (GBP)', 'Source', 'Note'], rows));
   }
 
+  const counts = {
+    entries: data.expenses.length + data.income.length,
+    bills: data.bills.length,
+    goals: data.savings_goals.length,
+  };
+
   return (
     <div className="page">
-      <section className="card">
-        <h3>Appearance</h3>
-        <div className="segmented">
-          {(['system', 'light', 'dark'] as Theme[]).map((t) => (
-            <button key={t} type="button" className={theme === t ? 'on' : ''} onClick={() => setTheme(t)}>
-              {t === 'system' ? 'Auto' : t === 'light' ? 'Light' : 'Dark'}
-            </button>
-          ))}
+      <div className="settings-grid">
+        <div className="stack" style={{ gap: 14 }}>
+          <section className="card">
+            <h3>Appearance</h3>
+            <div className="segmented">
+              {(['system', 'light', 'dark'] as Theme[]).map((t) => (
+                <button key={t} type="button" className={theme === t ? 'on' : ''} onClick={() => setTheme(t)}>
+                  {t === 'system' ? 'Auto' : t === 'light' ? 'Light' : 'Dark'}
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <ListEditor kind="categories" />
         </div>
-      </section>
 
-      <ListEditor kind="categories" />
-      <ListEditor kind="income_sources" />
+        <div className="stack" style={{ gap: 14 }}>
+          <ListEditor kind="income_sources" />
 
-      <section className="card">
-        <h3>Export</h3>
-        <p className="muted small">CSV files open in Numbers, Excel or Google Sheets. Dates are DD/MM/YYYY.</p>
-        <div className="stack">
-          <button type="button" className="btn primary wide" onClick={() => void exportAll().catch((e) => toast({ text: errorText(e), error: true }))}>
-            <Icon name="download" size={18} /> Export all data
-          </button>
-          <div className="row-2">
-            <button type="button" className="btn" onClick={() => void exportSpending()}>
-              Spending only
+          <section className="card">
+            <h3>Export</h3>
+            <p className="muted small" style={{ marginTop: -4 }}>CSV files open in Numbers, Excel or Google Sheets. Dates are DD/MM/YYYY.</p>
+            <div className="stack">
+              <button type="button" className="btn primary wide" onClick={() => void exportAll().catch((e) => toast({ text: errorText(e), error: true }))}>
+                <Icon name="download" size={18} /> Export all data
+              </button>
+              <div className="row-2">
+                <button type="button" className="btn" onClick={() => void exportSpending()}>
+                  Spending only
+                </button>
+                <button type="button" className="btn" onClick={() => void exportIncome()}>
+                  Income only
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <section className="card">
+            <h3>Account</h3>
+            <p className="muted small" style={{ marginTop: -4 }}>Signed in as {email}</p>
+            <button type="button" className="btn ghost wide" onClick={() => void supabase.auth.signOut()}>
+              <Icon name="logout" size={18} /> Log out
             </button>
-            <button type="button" className="btn" onClick={() => void exportIncome()}>
-              Income only
+          </section>
+
+          <section className="card danger-zone">
+            <h3>Delete all data</h3>
+            <p className="muted small" style={{ marginTop: -4 }}>
+              Permanently removes all your income, spending, bills and savings goals, and resets your categories and income
+              sources to the defaults. Your login stays.
+            </p>
+            <button type="button" className="btn danger wide" onClick={() => setConfirmClear(true)}>
+              <Icon name="trash" size={18} /> Delete all my data
             </button>
+          </section>
+        </div>
+      </div>
+      <p className="muted small center">Pocket Ledger · your data is private to your account</p>
+
+      {confirmClear && (
+        <ClearAllSheet
+          counts={counts}
+          onExport={() => void exportAll().catch((e) => toast({ text: errorText(e), error: true }))}
+          onClose={() => setConfirmClear(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+function ClearAllSheet({
+  counts,
+  onExport,
+  onClose,
+}: {
+  counts: { entries: number; bills: number; goals: number };
+  onExport: () => void;
+  onClose: () => void;
+}) {
+  const { clearAll } = useData();
+  const toast = useToast();
+  const [typed, setTyped] = useState('');
+  const [busy, setBusy] = useState(false);
+  const armed = typed.trim().toUpperCase() === 'DELETE';
+
+  async function run(e: React.FormEvent) {
+    e.preventDefault();
+    if (!armed) return;
+    setBusy(true);
+    try {
+      await clearAll();
+      toast({ text: 'All data deleted' });
+      onClose();
+    } catch (err) {
+      toast({ text: errorText(err), error: true });
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Sheet title="Delete all data?" onClose={busy ? () => {} : onClose}>
+      <form className="form" onSubmit={run}>
+        <div className="warn-box">
+          <Icon name="alert" size={20} />
+          <div>
+            This permanently deletes <strong>{counts.entries}</strong> {counts.entries === 1 ? 'entry' : 'entries'},{' '}
+            <strong>{counts.bills}</strong> {counts.bills === 1 ? 'bill' : 'bills'} and <strong>{counts.goals}</strong>{' '}
+            {counts.goals === 1 ? 'goal' : 'goals'}. It can't be undone.
           </div>
         </div>
-      </section>
-
-      <section className="card">
-        <h3>Account</h3>
-        <p className="muted small">Signed in as {email}</p>
-        <button type="button" className="btn danger wide" onClick={() => void supabase.auth.signOut()}>
-          <Icon name="logout" size={18} /> Log out
+        <button type="button" className="btn ghost wide" onClick={onExport} disabled={busy}>
+          <Icon name="download" size={18} /> Export a backup first
         </button>
-      </section>
-      <p className="muted small center">Pocket Ledger · your data is private to your account</p>
-    </div>
+        <label>
+          Type DELETE to confirm
+          <input
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+            placeholder="DELETE"
+            autoCapitalize="characters"
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            aria-label="Type DELETE to confirm"
+          />
+        </label>
+        <div className="actions">
+          <button type="button" className="btn ghost" onClick={onClose} disabled={busy}>
+            Cancel
+          </button>
+          <button type="submit" className="btn danger solid" disabled={!armed || busy}>
+            {busy ? 'Deleting…' : 'Delete everything'}
+          </button>
+        </div>
+      </form>
+    </Sheet>
   );
 }
 

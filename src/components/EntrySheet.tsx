@@ -16,7 +16,7 @@ export type EntryTarget =
  * New spending: type amount → tap a category chip → saved (chip tap = save).
  */
 export function EntrySheet({ target, onClose }: { target: EntryTarget; onClose: () => void }) {
-  const { categories, income_sources, insert, update, remove, categoryById, sourceById } = useData();
+  const { categories, income_sources, insert, update, remove, categoryById, sourceById, categoryColor } = useData();
   const toast = useToast();
   const editing = !!target.existing;
 
@@ -37,8 +37,8 @@ export function EntrySheet({ target, onClose }: { target: EntryTarget; onClose: 
 
   const options =
     kind === 'expense'
-      ? categories.map((c) => ({ id: c.id, label: c.name, emoji: c.emoji }))
-      : income_sources.map((s) => ({ id: s.id, label: s.name, emoji: null as string | null }));
+      ? categories.map((c) => ({ id: c.id, label: c.name, emoji: c.emoji ?? '•', color: categoryColor(c.id) }))
+      : income_sources.map((s) => ({ id: s.id, label: s.name, emoji: '💷', color: 'var(--income)' }));
 
   async function save(chosen: string | null) {
     const value = parseAmount(amount);
@@ -117,7 +117,7 @@ export function EntrySheet({ target, onClose }: { target: EntryTarget; onClose: 
           </div>
         )}
 
-        <label className={`amount-field${shake ? ' shake' : ''}`}>
+        <label className={`amount-field ${kind === 'expense' ? 'spend' : 'income'}${shake ? ' shake' : ''}`}>
           <span className="currency">£</span>
           <input
             ref={amountRef}
@@ -152,21 +152,22 @@ export function EntrySheet({ target, onClose }: { target: EntryTarget; onClose: 
               ? 'Tap a category to save'
               : 'Tap a source to save'}
         </p>
-        <div className="chips">
+        <div className={`tiles${kind === 'income' ? ' sources' : ''}`}>
           {options.map((o) => (
             <button
               key={o.id}
               type="button"
               disabled={busy}
-              className={`chip${pick === o.id ? ' on' : ''}`}
+              className={`tile${pick === o.id ? ' on' : ''}`}
               onClick={() => (editing ? setPick(o.id) : void save(o.id))}
+              title={o.label}
             >
-              {o.emoji && <span className="chip-emoji">{o.emoji}</span>}
-              {o.label}
+              <span className="tile-icon" style={{ ['--cat' as string]: o.color }}>{o.emoji}</span>
+              <span className="tile-label">{o.label}</span>
             </button>
           ))}
-          {options.length === 0 && <span className="muted">Add some in Settings.</span>}
         </div>
+        {options.length === 0 && <span className="muted small">Add some in Settings.</span>}
 
         {editing ? (
           <div className="actions">
@@ -178,7 +179,7 @@ export function EntrySheet({ target, onClose }: { target: EntryTarget; onClose: 
             </button>
           </div>
         ) : (
-          <button type="submit" className="btn ghost wide" disabled={busy}>
+          <button type="submit" className="btn ghost wide small" disabled={busy}>
             Save without {kind === 'expense' ? 'category' : 'source'}
           </button>
         )}

@@ -20,58 +20,67 @@ export function Goals() {
   return (
     <div className="page">
       {savings_goals.length > 0 && (
-        <section className="card">
+        <section className="hero">
           <span className="label">Saved across all goals</span>
-          <span className="mid">
-            {money(totalSaved)} <span className="muted small">of {money(totalTarget)}</span>
-          </span>
-          <Progress value={totalSaved} max={totalTarget} />
+          <span className="hero-amount">{money(totalSaved)}</span>
+          <span className="hero-sub">of {money(totalTarget)} target</span>
+          <div className="hero-bar">
+            <div className="track">
+              <div className="fill" style={{ width: `${Math.min(100, totalTarget ? (totalSaved / totalTarget) * 100 : 0)}%` }} />
+            </div>
+          </div>
         </section>
       )}
 
-      <button type="button" className="btn primary wide" onClick={() => setEditing('new')}>
+      <button type="button" className="btn soft wide" onClick={() => setEditing('new')}>
         <Icon name="plus" size={18} /> New goal
       </button>
 
-      {savings_goals.length === 0 && <Empty>No goals yet – try a car fund or a holiday fund.</Empty>}
+      {savings_goals.length === 0 && (
+        <section className="card">
+          <Empty icon="🎯">No goals yet – try a car fund or a holiday fund.</Empty>
+        </section>
+      )}
 
-      {savings_goals.map((g) => {
-        const left = Math.max(0, g.target_amount - g.saved_amount);
-        const pct = Math.min(100, Math.round((g.saved_amount / g.target_amount) * 100));
-        const months = g.target_date ? monthsBetween(today(), g.target_date) : null;
-        const perMonth = months !== null && months > 0 && left > 0 ? left / months : null;
-        return (
-          <section key={g.id} className="card goal">
-            <button type="button" className="goal-head as-btn" onClick={() => setEditing(g)}>
-              <h3>{g.name}</h3>
-              <span className="muted small">{pct}%</span>
-            </button>
-            <Progress value={g.saved_amount} max={g.target_amount} />
-            <div className="goal-meta">
-              <span>
-                <strong>{money(g.saved_amount)}</strong> <span className="muted">of {money(g.target_amount)}</span>
+      <div className="goals-grid">
+        {savings_goals.map((g) => {
+          const left = Math.max(0, g.target_amount - g.saved_amount);
+          const pct = Math.min(100, Math.round((g.saved_amount / g.target_amount) * 100));
+          const months = g.target_date ? monthsBetween(today(), g.target_date) : null;
+          const perMonth = months !== null && months > 0 && left > 0 ? left / months : null;
+          return (
+            <section key={g.id} className="card goal">
+              <button type="button" className="goal-head as-btn" onClick={() => setEditing(g)}>
+                <h3>{g.name}</h3>
+                <span className={`goal-pct${left <= 0 ? ' done' : ''}`}>{pct}%</span>
+              </button>
+              <span className="goal-amount">
+                {money(g.saved_amount)} <span className="muted small" style={{ fontWeight: 550, letterSpacing: 0 }}>of {money(g.target_amount)}</span>
               </span>
-              {g.target_date && <span className="muted small">by {ukDate(g.target_date)}</span>}
-            </div>
-            {left > 0 ? (
-              <p className="muted small">
-                {money(left)} to go
-                {perMonth ? ` · about ${money(perMonth)}/month to hit your date` : months !== null && months <= 0 ? ' · target date reached' : ''}
-              </p>
-            ) : (
-              <p className="ok-text small">Goal reached 🎉</p>
-            )}
-            <div className="goal-actions">
-              <button type="button" className="btn small" onClick={() => setTopUp(g)}>
-                + Add money
-              </button>
-              <button type="button" className="btn small ghost" onClick={() => setEditing(g)}>
-                Edit
-              </button>
-            </div>
-          </section>
-        );
-      })}
+              <Progress value={g.saved_amount} max={g.target_amount} />
+              <div className="goal-meta">
+                {left > 0 ? (
+                  <span>
+                    {money(left)} to go
+                    {perMonth ? ` · ${money(perMonth)}/month` : months !== null && months <= 0 ? ' · date passed' : ''}
+                  </span>
+                ) : (
+                  <span className="ok-text">Goal reached 🎉</span>
+                )}
+                {g.target_date && <span>by {ukDate(g.target_date)}</span>}
+              </div>
+              <div className="goal-actions">
+                <button type="button" className="btn small soft" onClick={() => setTopUp(g)}>
+                  + Add money
+                </button>
+                <button type="button" className="btn small ghost" onClick={() => setEditing(g)}>
+                  Edit
+                </button>
+              </div>
+            </section>
+          );
+        })}
+      </div>
 
       {editing && <GoalSheet goal={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
       {topUp && <TopUpSheet goal={topUp} onClose={() => setTopUp(null)} />}

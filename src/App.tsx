@@ -99,19 +99,48 @@ function Shell({ email, theme, setTheme }: { email: string; theme: Theme; setThe
     setEntry({ kind: tab === 'income' ? 'income' : 'expense' });
   }
 
+  const ready = !loading && !error;
+
   return (
-    <div className="app">
+    <div className={`app${tab === 'home' || tab === 'settings' || tab === 'goals' ? ' wide' : ''}`}>
       <input ref={primer} className="kb-primer" inputMode="decimal" aria-hidden="true" tabIndex={-1} />
+
+      <aside className="sidebar">
+        <div className="brand">
+          <img src={`${import.meta.env.BASE_URL}pwa-192.png`} alt="" width={32} height={32} />
+          Pocket Ledger
+        </div>
+        {ready && (
+          <button type="button" className="btn gradient side-add" onClick={openQuickAdd}>
+            <Icon name="plus" size={18} /> Add entry
+          </button>
+        )}
+        <nav className="side-nav">
+          {[...TABS, { id: 'settings' as const, label: 'Settings', icon: 'settings' }].map((t) => (
+            <button key={t.id} type="button" className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}>
+              <Icon name={t.icon} size={20} />
+              {t.label}
+            </button>
+          ))}
+        </nav>
+        <div className="side-foot">
+          <div className="email">{email}</div>
+        </div>
+      </aside>
+
+      <div className="content">
       <header className="topbar">
-        <h1>{TITLES[tab]}</h1>
-        <button
-          type="button"
-          className={`icon-btn ${tab === 'settings' ? 'active' : ''}`}
-          onClick={() => setTab(tab === 'settings' ? 'home' : 'settings')}
-          aria-label="Settings"
-        >
-          <Icon name="settings" />
-        </button>
+        <div className="topbar-inner">
+          <h1>{TITLES[tab]}</h1>
+          <button
+            type="button"
+            className={`icon-btn settings-btn ${tab === 'settings' ? 'active' : ''}`}
+            onClick={() => setTab(tab === 'settings' ? 'home' : 'settings')}
+            aria-label="Settings"
+          >
+            <Icon name="settings" />
+          </button>
+        </div>
       </header>
 
       <main>
@@ -128,7 +157,7 @@ function Shell({ email, theme, setTheme }: { email: string; theme: Theme; setThe
           </div>
         ) : (
           <>
-            {tab === 'home' && <Dashboard onOpenBills={() => setTab('bills')} />}
+            {tab === 'home' && <Dashboard onOpenBills={() => setTab('bills')} onOpenSpending={() => setTab('spending')} />}
             {tab === 'spending' && <Transactions kind="expense" onEdit={setEntry} />}
             {tab === 'income' && <Transactions kind="income" onEdit={setEntry} />}
             {tab === 'bills' && <Bills />}
@@ -137,8 +166,9 @@ function Shell({ email, theme, setTheme }: { email: string; theme: Theme; setThe
           </>
         )}
       </main>
+      </div>
 
-      {!loading && !error && (
+      {ready && (
         <button type="button" className="fab" onClick={openQuickAdd} aria-label="Add spending or income">
           <Icon name="plus" size={28} />
         </button>
