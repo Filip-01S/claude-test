@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ImportSheet } from '../components/ImportSheet';
 import { Icon, Sheet, errorText, useToast } from '../components/ui';
 import { exportAllCSV, saveFile, toCSV } from '../lib/csv';
 import { useData } from '../lib/data';
@@ -13,6 +14,7 @@ export function Settings({ email, theme, setTheme }: { email: string; theme: The
   const months = useMonths();
   const toast = useToast();
   const [confirmClear, setConfirmClear] = useState(false);
+  const [importing, setImporting] = useState(false);
 
   async function exportAll() {
     await saveFile(`pocket-ledger-${today()}.csv`, exportAllCSV({ ...data, incomeMonth: months.incomeMonth, expenseMonth: months.expenseMonth }));
@@ -60,6 +62,17 @@ export function Settings({ email, theme, setTheme }: { email: string; theme: The
           <ListEditor kind="income_sources" />
 
           <section className="card">
+            <h3>Import from your bank</h3>
+            <p className="muted small" style={{ marginTop: -4 }}>
+              Bring in transactions from a Lloyds (or other bank) CSV statement. You review everything before it's added, and
+              anything already in the app is skipped.
+            </p>
+            <button type="button" className="btn soft wide" onClick={() => setImporting(true)}>
+              🏦 Import bank CSV
+            </button>
+          </section>
+
+          <section className="card">
             <h3>Export</h3>
             <p className="muted small" style={{ marginTop: -4 }}>CSV files open in Numbers, Excel or Google Sheets. Dates are DD/MM/YYYY.</p>
             <div className="stack">
@@ -99,6 +112,7 @@ export function Settings({ email, theme, setTheme }: { email: string; theme: The
       </div>
       <p className="muted small center">Pocket Ledger · your data is private to your account</p>
 
+      {importing && <ImportSheet onClose={() => setImporting(false)} />}
       {confirmClear && (
         <ClearAllSheet
           counts={counts}

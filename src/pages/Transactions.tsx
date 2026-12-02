@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { EntryTarget } from '../components/EntrySheet';
+import { ImportSheet } from '../components/ImportSheet';
 import { Empty, MonthPicker } from '../components/ui';
 import { useData } from '../lib/data';
 import { useMonths } from '../lib/months';
@@ -11,6 +12,7 @@ export function Transactions({ kind, onEdit }: { kind: 'expense' | 'income'; onE
   const { incomeMonth, expenseMonth } = useMonths();
   const [month, setMonth] = useState(currentMonth());
   const [filter, setFilter] = useState<string>('all');
+  const [importing, setImporting] = useState(false);
 
   const isSpend = kind === 'expense';
   const options = isSpend ? categories : income_sources;
@@ -44,6 +46,7 @@ export function Transactions({ kind, onEdit }: { kind: 'expense' | 'income'; onE
   return (
     <div className="page">
       <MonthPicker value={month} onChange={setMonth} allowAll />
+      {importing && <ImportSheet onClose={() => setImporting(false)} />}
 
       <div className="filter-bar">
         <select value={filter} onChange={(e) => setFilter(e.target.value)} aria-label={isSpend ? 'Filter by category' : 'Filter by source'}>
@@ -56,6 +59,9 @@ export function Transactions({ kind, onEdit }: { kind: 'expense' | 'income'; onE
           ))}
           <option value="none">{isSpend ? 'Uncategorised' : 'No source'}</option>
         </select>
+        <button type="button" className="btn small ghost" onClick={() => setImporting(true)} title="Import a bank CSV">
+          🏦 Import
+        </button>
         <div className="total-pill">
           <span className="muted small">{rows.length} {rows.length === 1 ? 'entry' : 'entries'}</span>
           <strong className={isSpend ? 'spend-text' : 'income-text'}>{money(total)}</strong>

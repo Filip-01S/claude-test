@@ -684,3 +684,32 @@ main { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 96px
 .switch.on { background: var(--income); }
 .switch.on::after { transform: translateX(20px); }
 .rolled-hint { margin: -6px 2px 0; }
+
+/* =====================================================================
+   Bank CSV import
+   ===================================================================== */
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); border: 0; min-height: 0; }
+.import-hero { display: flex; gap: 14px; align-items: flex-start; background: var(--surface-2); border-radius: 16px; padding: 14px; }
+.import-hero p { margin: 0; font-size: 0.92rem; color: var(--text-2); }
+.import-icon { font-size: 1.8rem; line-height: 1; }
+.howto { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; font-size: 0.9rem; }
+.howto summary { cursor: pointer; font-weight: 620; color: var(--accent); }
+.howto ol { padding-left: 20px; margin: 10px 0 6px; display: flex; flex-direction: column; gap: 6px; color: var(--text-2); }
+.import-summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.import-summary > div { display: flex; flex-direction: column; }
+.import-tools { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: -4px 0 -6px; }
+.import-tools .link-btn { padding: 2px 0; }
+.import-list { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; }
+.imp-row { display: flex; gap: 10px; padding: 11px 12px; align-items: flex-start; transition: opacity 0.15s; }
+.imp-row + .imp-row { border-top: 1px solid var(--border); }
+.imp-row.off { opacity: 0.45; }
+.imp-check { padding-top: 2px; }
+.imp-check input { width: 22px; height: 22px; min-height: 0; padding: 0; accent-color: var(--accent); appearance: auto; -webkit-appearance: checkbox; cursor: pointer; }
+.imp-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.imp-top { display: flex; justify-content: space-between; gap: 10px; }
+.imp-desc { font-weight: 580; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.imp-amount { font-weight: 680; white-space: nowrap; }
+.imp-bottom { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.imp-select { width: auto; min-height: 34px; padding: 5px 30px 5px 10px; font-size: 0.85rem; border-radius: 10px; margin-left: auto; max-width: 60%; }
+.import-footer { position: sticky; bottom: calc(-24px - env(safe-area-inset-bottom)); background: var(--bg-elev); padding: 10px 0 4px; margin-bottom: -4px; }
+.page-tools { display: flex; justify-content: flex-end; margin-bottom: -6px; }

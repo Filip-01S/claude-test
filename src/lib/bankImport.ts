@@ -1,0 +1,234 @@
+/**
+ * Bank statement CSV import (Lloyds first, plus common generic layouts).
+ *
+ * Lloyds online banking "Download transactions" (CSV) columns:
+ *   Transaction Date, Transaction Type, Sort Code, Account Number,
+ *   Transaction Description, Debit Amount, Credit Amount, Balance
+ * Dates are DD/MM/YYYY.
+ */
+import { parseAmount } from './format';
+import type { Category, Expense, Income, IncomeSource } from './types';
+
+export interface BankTxn {
+  key: string; // stable id for this row within the file
+  date: string; // YYYY-MM-DD
+  description: string; // cleaned, human-readable
+  raw: string; // original description
+  type: string; // bank's transaction type code, e.g. DEB, DD, FPI
+  amount: number; // always positive
+  direction: 'out' | 'in';
+}
+
+export interface ParseResult {
+  txns: BankTxn[];
+  format: string;
+  skipped: number;
+}
+
+// ---------------------------------------------------------------- CSV
+
+/** RFC 4180-ish CSV parser (handles quotes, escaped quotes, CRLF, BOM). */
+export function parseCSV(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let field = '';
+  let quoted = false;
+  const s = text.replace(/^﻿/, '');
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (quoted) {
+      if (c === '"') {
+        if (s[i + 1] === '"') {
+          field += '"';
+          i++;
+        } else quoted = false;
+      } else field += c;
+    } else if (c === '"') quoted = true;
+    else if (c === ',') {
+      row.push(field);
+      field = '';
+    } else if (c === '\n' || c === '\r') {
+      if (c === '\r' && s[i + 1] === '\n') i++;
+      row.push(field);
+      if (row.some((f) => f.trim() !== '')) rows.push(row);
+      row = [];
+      field = '';
+    } else field += c;
+  }
+  row.push(field);
+  if (row.some((f) => f.trim() !== '')) rows.push(row);
+  return rows;
+}
+
+const MONTHS: Record<string, number> = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12 };
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/** UK-first date parsing: DD/MM/YYYY, DD/MM/YY, DD-MM-YYYY, YYYY-MM-DD, "01 Dec 2026". */
+export function parseUKDate(input: string): string | null {
+  const s = input.trim();
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) return valid(+m[1], +m[2], +m[3]);
+  m = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})$/);
+  if (m) return valid(m[3].length === 2 ? 2000 + +m[3] : +m[3], +m[2], +m[1]);
+  m = s.match(/^(\d{1,2})[\s-]([A-Za-z]{3,4})[a-z]*[\s-](\d{2,4})$/);
+  if (m && MONTHS[m[2].toLowerCase()]) return valid(m[3].length === 2 ? 2000 + +m[3] : +m[3], MONTHS[m[2].toLowerCase()], +m[1]);
+  return null;
+}
+function valid(y: number, mo: number, d: number): string | null {
+  const dt = new Date(y, mo - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return null;
+  return `${y}-${pad(mo)}-${pad(d)}`;
+}
+
+/** "TESCO STORES 2345   CD 1234" → "Tesco Stores 2345" */
+export function cleanDescription(raw: string): string {
+  let s = raw
+    .replace(/\s+CD\s+\d{4}\b.*$/i, '') // Lloyds card suffix
+    .replace(/\s+\d{2}[A-Z]{3}\d{2}\b/g, '') // e.g. 30NOV26
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+  if (!s) s = raw.trim();
+  return s
+    .toLowerCase()
+    .replace(/\b([a-z])/g, (c) => c.toUpperCase())
+    .replace(/\b(Uk|Gb|Ltd|Plc|Tfl|Bp|Dvla|Hmrc|Ee|O2|Kfc|Asos|Co-Op)\b/gi, (w) => w.toUpperCase())
+    .slice(0, 200);
+}
+
+const norm = (h: string) => h.toLowerCase().replace(/[^a-z]/g, '');
+
+export function parseBankCSV(text: string): ParseResult {
+  const rows = parseCSV(text);
+  if (rows.length < 2) throw new Error('That file has no transactions in it.');
+
+  // Find the header row (some banks put account info above it).
+  const hIdx = rows.findIndex((r) => r.some((c) => /date/i.test(c)) && r.some((c) => /desc|details|narrative|payee|reference|memo|name/i.test(c)));
+  if (hIdx < 0) throw new Error("Couldn't find a header row with Date and Description columns. Is this a bank statement CSV?");
+  const header = rows[hIdx].map(norm);
+  const col = (...names: string[]) => header.findIndex((h) => names.includes(h));
+
+  const iDate = col('transactiondate', 'date', 'postingdate', 'bookingdate', 'completeddate');
+  const iDesc = col('transactiondescription', 'description', 'details', 'narrative', 'payee', 'name', 'memo', 'reference', 'merchant');
+  const iType = col('transactiontype', 'type');
+  const iDebit = col('debitamount', 'debit', 'paidout', 'moneyout', 'out', 'withdrawals', 'spent');
+  const iCredit = col('creditamount', 'credit', 'paidin', 'moneyin', 'in', 'deposits', 'received');
+  const iAmount = col('amount', 'value', 'amountgbp', 'transactionamount');
+
+  if (iDate < 0 || iDesc < 0 || (iAmount < 0 && iDebit < 0 && iCredit < 0)) {
+    throw new Error('This CSV needs Date, Description and amount columns (Debit/Credit, Paid out/Paid in, or a signed Amount).');
+  }
+  const isLloyds = header.includes('transactiondescription') && header.includes('debitamount') && header.includes('sortcode');
+
+  const txns: BankTxn[] = [];
+  let skipped = 0;
+  const seen = new Map<string, number>();
+  for (const r of rows.slice(hIdx + 1)) {
+    const date = parseUKDate(r[iDate] ?? '');
+    const raw = (r[iDesc] ?? '').trim();
+    let amount = NaN;
+    let direction: 'out' | 'in' = 'out';
+    const debit = iDebit >= 0 ? parseAmount(r[iDebit] ?? '') : NaN;
+    const credit = iCredit >= 0 ? parseAmount(r[iCredit] ?? '') : NaN;
+    if (debit > 0) amount = debit;
+    else if (credit > 0) {
+      amount = credit;
+      direction = 'in';
+    } else if (iAmount >= 0) {
+      const v = parseAmount((r[iAmount] ?? '').replace(/^\((.*)\)$/, '-$1'));
+      if (Number.isFinite(v) && v !== 0) {
+        amount = Math.abs(v);
+        direction = v < 0 ? 'out' : 'in';
+      }
+    }
+    if (!date || !raw || !(amount > 0)) {
+      skipped++;
+      continue;
+    }
+    const base = `${date}|${direction}|${amount.toFixed(2)}|${raw}`;
+    const n = (seen.get(base) ?? 0) + 1;
+    seen.set(base, n);
+    txns.push({
+      key: `${base}|${n}`,
+      date,
+      description: cleanDescription(raw),
+      raw,
+      type: iType >= 0 ? (r[iType] ?? '').trim().toUpperCase() : '',
+      amount: Math.round(amount * 100) / 100,
+      direction,
+    });
+  }
+  if (!txns.length) throw new Error('No transactions could be read from that file.');
+  txns.sort((a, b) => b.date.localeCompare(a.date));
+  return { txns, format: isLloyds ? 'Lloyds' : 'Bank CSV', skipped };
+}
+
+// ---------------------------------------------------------------- Categorising
+
+// Order matters: first match wins. Short tokens use word boundaries so e.g.
+// "NETFLIX" doesn't match "TFL" and "PARENT" doesn't match "RENT".
+const RULES: [RegExp, string][] = [
+  [/netflix|spotify|disney\s?plus|disney\+|apple\.com|itunes|amazon prime|prime video|youtube|google (one|storage)|icloud|now tv|xbox|playstation|chatgpt|openai|patreon|audible|dazn|\bsky\b/i, 'subscriptions'],
+  [/tesco|sainsbury|\basda\b|\baldi\b|\blidl\b|morrisons|waitrose|\bco-?op\b|iceland|ocado|m ?& ?s food|\bspar\b|farmfoods|budgens/i, 'groceries'],
+  [/\bshell\b|\bbp\b|\besso\b|texaco|jet petrol|\bgulf\b|\bmurco\b|petrol|\bfuel\b|applegreen|\bmfg\b/i, 'fuel'],
+  [/mcdonald|\bkfc\b|burger king|greggs|nando|deliveroo|just ?eat|uber ?eats|\bcosta\b|starbucks|\bpret\b|subway|domino|pizza|wagamama|five guys|tim hortons|caffe nero|\bleon\b|wetherspoon|restaurant|\bcafe\b|takeaway|chipotle/i, 'eating out'],
+  [/\btfl\b|trainline|national rail|\blner\b|avanti|\bgwr\b|northern rail|scotrail|stagecoach|arriva|first bus|\buber\b(?! ?eats)|bolt\.eu|addison lee|parking|ringgo|paybyphone|\bdvla\b|\blime\b/i, 'transport'],
+  [/council tax|octopus energy|british gas|\bedf\b|e\.on|\bovo\b|thames water|severn trent|united utilities|anglian water|tv licen|vodafone|\bee\b|\bo2\b|\bthree\b|giffgaff|virgin media|\bbt\b|plusnet|insurance|admiral|aviva|direct line|hastings|\blv=|churchill|\brent\b|mortgage|\bhmrc\b/i, 'bills'],
+  [/amazon|\bamzn\b|\bargos\b|primark|\bnext\b|\basos\b|\bzara\b|h ?& ?m\b|jd sports|currys|\bebay\b|\bikea\b|tk ?maxx|shein|vinted|\betsy\b|john lewis|\bb ?& ?q\b|\bwilko\b|the range/i, 'shopping'],
+  [/\bboots\b|superdrug|pharmacy|chemist|dentist|optician|specsavers|\bgym\b|puregym|\bnhs\b/i, 'health'],
+  [/\bpub\b|\bbar\b|\bclub\b|cinema|\bodeon\b|\bvue\b|cineworld|ticketmaster|bowling|eventbrite|skiddle/i, 'going out'],
+  [/moonpig|card factory|interflora|funky pigeon/i, 'gifts'],
+];
+
+function key(s: string) {
+  return s.toLowerCase().replace(/\d+/g, '').replace(/[^a-z]+/g, ' ').trim().split(' ').slice(0, 3).join(' ');
+}
+
+export function makeCategoriser(categories: Category[], expenses: Expense[]) {
+  const byName = new Map(categories.map((c) => [c.name.toLowerCase(), c.id]));
+  // Learn from the past: merchant → last category you used for it.
+  const learned = new Map<string, string>();
+  for (const e of [...expenses].sort((a, b) => a.date.localeCompare(b.date))) {
+    if (e.note && e.category_id) learned.set(key(e.note), e.category_id);
+  }
+  const other = byName.get('other') ?? null;
+  return (t: BankTxn): string | null => {
+    const k = key(t.description);
+    if (k && learned.has(k)) return learned.get(k)!;
+    for (const [re, name] of RULES) if (re.test(t.raw) && byName.has(name)) return byName.get(name)!;
+    if (['DD', 'SO'].includes(t.type) && byName.has('bills')) return byName.get('bills')!;
+    return other;
+  };
+}
+
+export function makeSourcer(sources: IncomeSource[], income: Income[]) {
+  const learned = new Map<string, string>();
+  for (const i of [...income].sort((a, b) => a.date.localeCompare(b.date))) {
+    if (i.note && i.source_id) learned.set(key(i.note), i.source_id);
+  }
+  const other = sources.find((s) => s.name.toLowerCase() === 'other')?.id ?? null;
+  return (t: BankTxn): string | null => {
+    const k = key(t.description);
+    if (k && learned.has(k)) return learned.get(k)!;
+    const desc = t.raw.toLowerCase().replace(/[^a-z0-9]/g, '');
+    for (const s of sources) {
+      const first = s.name.toLowerCase().split(/\s+/)[0].replace(/[^a-z0-9]/g, '');
+      if (first.length >= 4 && first !== 'other' && desc.includes(first)) return s.id;
+    }
+    return other;
+  };
+}
+
+/** Is this bank row already in the app? exact = same date, amount and description; likely = same amount within a day. */
+export function findDuplicate(
+  t: BankTxn,
+  existing: { date: string; amount: number; note: string | null }[],
+): 'exact' | 'likely' | null {
+  const near = (a: string, b: string) => Math.abs(new Date(a).getTime() - new Date(b).getTime()) <= 86_400_000;
+  let likely = false;
+  for (const e of existing) {
+    if (Math.abs(e.amount - t.amount) > 0.004) continue;
+    if (e.date === t.date && e.note && e.note.toLowerCase() === t.description.toLowerCase()) return 'exact';
+    if (near(e.date, t.date)) likely = true;
+  }
+  return likely ? 'likely' : null;
+}
