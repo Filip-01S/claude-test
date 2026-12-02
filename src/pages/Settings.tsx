@@ -22,7 +22,9 @@ export function Settings({ email, theme, setTheme, onPrivacy, onTerms }: { email
   const [importing, setImporting] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const mfa = useMfa();
-  const { legacy } = useProfile();
+  const { legacy, profile } = useProfile();
+  // Account deletion arrives with migration 004 (which also adds terms_version).
+  const canDeleteAccount = !legacy && profile?.terms_version !== undefined;
 
   async function exportAll() {
     await saveFile(`quid-${today()}.csv`, exportAllCSV({ ...data, incomeMonth: months.incomeMonth, expenseMonth: months.expenseMonth }));
@@ -129,7 +131,7 @@ export function Settings({ email, theme, setTheme, onPrivacy, onTerms }: { email
             <button type="button" className="btn danger wide" onClick={() => setConfirmClear(true)}>
               <Icon name="trash" size={18} /> Delete all my data
             </button>
-            {!legacy && (
+            {canDeleteAccount && (
               <>
                 <h3 style={{ marginTop: 18 }}>Delete my account</h3>
                 <p className="muted small" style={{ marginTop: -4 }}>
