@@ -21,13 +21,18 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
   const [view, setView] = useState<'out' | 'in'>('out');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [reading, setReading] = useState(false);
 
   async function onFile(f: File | undefined) {
     if (!f) return;
     setError(null);
     try {
-      if (f.size > 5_000_000) throw new Error('That file is too big (over 5 MB).');
-      const res = parseBankCSV(await f.text());
+      if (f.size > 15_000_000) throw new Error('That file is too big (over 15 MB).');
+      const isPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+      setReading(isPdf);
+      const res = isPdf
+        ? await (await import('../lib/pdfImport')).parseBankPDF(await f.arrayBuffer())
+        : parseBankCSV(await f.text());
       const categorise = makeCategoriser(categories, expenses);
       const source = makeSourcer(income_sources, income);
       const state = new Map<string, RowState>();
@@ -41,6 +46,7 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
     } catch (e) {
       setError(errorText(e));
     } finally {
+      setReading(false);
       if (fileRef.current) fileRef.current.value = '';
     }
   }
@@ -97,9 +103,9 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
       <input
         ref={fileRef}
         type="file"
-        accept=".csv,text/csv,text/comma-separated-values,application/vnd.ms-excel"
+        accept=".pdf,application/pdf,.csv,text/csv,text/comma-separated-values,application/vnd.ms-excel"
         className="visually-hidden"
-        aria-label="Choose a CSV file"
+        aria-label="Choose a statement file"
         onChange={(e) => void onFile(e.target.files?.[0])}
       />
 
@@ -108,25 +114,25 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
           <div className="import-hero">
             <span className="import-icon" aria-hidden="true">🏦</span>
             <p>
-              Import transactions from a <strong>CSV file</strong> downloaded from Lloyds online banking (other banks' CSVs
-              usually work too). Nothing is sent anywhere except your own database.
+              Import transactions from a Lloyds <strong>PDF statement</strong> or a <strong>CSV</strong> export (other UK
+              banks usually work too). The file is read on this device – nothing is sent anywhere except your own database.
             </p>
           </div>
-          <button type="button" className="btn gradient wide" onClick={() => fileRef.current?.click()}>
-            <Icon name="download" size={18} /> Choose CSV file
+          <button type="button" className="btn gradient wide" onClick={() => fileRef.current?.click()} disabled={reading}>
+            <Icon name="download" size={18} /> {reading ? 'Reading statement…' : 'Choose statement (PDF or CSV)'}
           </button>
           {error && <p className="error-text small">{error}</p>}
           <details className="howto">
-            <summary>How to download it from Lloyds</summary>
+            <summary>How to get your statement from Lloyds</summary>
             <ol>
-              <li>Log on to Lloyds <strong>internet banking</strong> in a browser (Safari works).</li>
-              <li>Open your current account and find <strong>Download transactions</strong> (near the statement/search options).</li>
-              <li>Choose the date range and the <strong>CSV / spreadsheet</strong> format, then download.</li>
-              <li>Come back here, tap <strong>Choose CSV file</strong> and pick it from Downloads.</li>
+              <li>In the Lloyds app or internet banking, open your current account and go to <strong>Statements</strong>.</li>
+              <li>Pick a month and <strong>download/save it as a PDF</strong> (in the app: Share → Save to Files).</li>
+              <li>Come back here, tap <strong>Choose statement</strong> and pick the PDF from Files.</li>
+              <li>Check the list, untick anything you don't want, and tap <strong>Import</strong>.</li>
             </ol>
             <p className="muted small">
-              Lloyds sometimes moves this option – if you can't see it, search their help for "download transactions". The
-              Lloyds mobile app may not offer CSV downloads; use the website.
+              If internet banking offers a CSV download of transactions, that works too. Scanned or password-protected PDFs
+              can't be read.
             </p>
           </details>
         </div>
