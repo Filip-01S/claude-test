@@ -23,6 +23,8 @@ export interface ParseResult {
   txns: BankTxn[];
   format: string;
   skipped: number;
+  /** Totals printed on the statement itself (PDFs), used to double-check the import. */
+  statementTotals?: { in: number | null; out: number | null };
 }
 
 // ---------------------------------------------------------------- CSV
