@@ -16,7 +16,7 @@ export const DEFAULT_CATEGORIES: { name: string; emoji: string }[] = [
   { name: 'Other', emoji: '📦' },
 ];
 
-export const DEFAULT_SOURCES = ['BluePortal apprenticeship', 'Melonly Ltd', 'My limited company', 'Other'];
+export const DEFAULT_SOURCES = ['Salary', 'Freelance', 'Limited company', 'Other'];
 
 type Store = { [K in TableName]: Tables[K][] };
 
