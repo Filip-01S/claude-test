@@ -134,8 +134,13 @@ export function errorText(e: unknown): string {
 
 // ---------- Empty state ----------
 
-export function Empty({ children }: { children: ReactNode }) {
-  return <div className="empty">{children}</div>;
+export function Empty({ children, icon }: { children: ReactNode; icon?: string }) {
+  return (
+    <div className="empty">
+      {icon && <span className="empty-icon" aria-hidden="true">{icon}</span>}
+      {children}
+    </div>
+  );
 }
 
 // ---------- Icons (inline SVG, stroke = currentColor) ----------
@@ -174,6 +179,9 @@ const PATHS: Record<string, ReactNode> = {
     </>
   ),
   plus: <path d="M12 5v14M5 12h14" />,
+  in: <path d="M17 7 7 17M7 9v8h8" />,
+  out: <path d="M7 17 17 7M9 7h8v8" />,
+  alert: <path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />,
   close: <path d="M6 6l12 12M18 6 6 18" />,
   left: <path d="m15 18-6-6 6-6" />,
   right: <path d="m9 18 6-6-6-6" />,

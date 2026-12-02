@@ -67,7 +67,14 @@ interface DataCtx extends Store {
   remove: (table: TableName, id: string) => Promise<void>;
   categoryById: Map<string, Category>;
   sourceById: Map<string, IncomeSource>;
+  /** Stable colour for a category (matches the dashboard chart). */
+  categoryColor: (id: string | null | undefined) => string;
+  /** Permanently delete every row this user owns, then restore default lists. */
+  clearAll: () => Promise<void>;
 }
+
+export const CATEGORY_COLOURS = Array.from({ length: 12 }, (_, i) => `var(--c${i + 1})`);
+const ALL_TABLES: TableName[] = ['expenses', 'income', 'bills', 'savings_goals', 'categories', 'income_sources'];
 
 const Ctx = createContext<DataCtx | null>(null);
 
@@ -165,8 +172,21 @@ export function DataProvider({ children }: { children: ReactNode }) {
     setStore((s) => ({ ...s, [table]: (s[table] as { id: string }[]).filter((r) => r.id !== id) }));
   }, []);
 
+  const clearAll = useCallback(async () => {
+    // RLS limits every delete to the signed-in user's own rows.
+    for (const t of ALL_TABLES) {
+      const { error } = await supabase.from(t).delete().not('id', 'is', null);
+      if (error) throw error;
+    }
+    setStore(EMPTY);
+    setLoading(true);
+    await reload();
+  }, [reload]);
+
   const value = useMemo<DataCtx>(
-    () => ({
+    () => {
+      const index = new Map(store.categories.map((c, i) => [c.id, i]));
+      return {
       ...store,
       loading,
       error,
@@ -176,8 +196,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
       remove,
       categoryById: new Map(store.categories.map((c) => [c.id, c])),
       sourceById: new Map(store.income_sources.map((s) => [s.id, s])),
-    }),
-    [store, loading, error, reload, insert, update, remove],
+      categoryColor: (id) => {
+        const i = id ? index.get(id) : undefined;
+        return i === undefined ? 'var(--c10)' : CATEGORY_COLOURS[i % CATEGORY_COLOURS.length];
+      },
+      clearAll,
+    };
+    },
+    [store, loading, error, reload, insert, update, remove, clearAll],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

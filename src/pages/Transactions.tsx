@@ -6,7 +6,7 @@ import { currentMonth, friendlyDate, inMonth, money, ukDate } from '../lib/forma
 
 /** List of spending or income with month + category/source filters. Tap a row to edit. */
 export function Transactions({ kind, onEdit }: { kind: 'expense' | 'income'; onEdit: (t: EntryTarget) => void }) {
-  const { expenses, income, categories, income_sources, categoryById, sourceById } = useData();
+  const { expenses, income, categories, income_sources, categoryById, sourceById, categoryColor } = useData();
   const [month, setMonth] = useState(currentMonth());
   const [filter, setFilter] = useState<string>('all');
 
@@ -61,13 +61,19 @@ export function Transactions({ kind, onEdit }: { kind: 'expense' | 'income'; onE
       </div>
 
       {groups.length === 0 ? (
-        <Empty>Nothing here yet. Tap + to add {isSpend ? 'spending' : 'income'}.</Empty>
+        <section className="card">
+          <Empty icon={isSpend ? '🧾' : '💷'}>
+            Nothing here{month === 'all' ? '' : ' for this month'}. Tap + to add {isSpend ? 'spending' : 'income'}.
+          </Empty>
+        </section>
       ) : (
         groups.map((g) => (
           <section key={g.date} className="day-group">
             <div className="day-head">
-              <span>{friendlyDate(g.date)}</span>
-              <span className="muted">{ukDate(g.date)} · {money(g.total)}</span>
+              <span>
+                {friendlyDate(g.date)} <span className="muted">· {ukDate(g.date)}</span>
+              </span>
+              <span className="muted">{money(g.total)}</span>
             </div>
             <ul className="list card flush">
               {g.items.map((r) => {
@@ -83,12 +89,17 @@ export function Transactions({ kind, onEdit }: { kind: 'expense' | 'income'; onE
                         onEdit(isSpend ? { kind: 'expense', existing: r.raw as never } : { kind: 'income', existing: r.raw as never })
                       }
                     >
-                      <span className="row-icon">{isSpend ? (cat?.emoji ?? '•') : '💷'}</span>
-                      <span className="row-main">
-                        <span>{name}</span>
-                        {r.note && <span className="muted small">{r.note}</span>}
+                      <span
+                        className="row-icon"
+                        style={{ ['--cat' as string]: isSpend ? categoryColor(r.ref) : 'var(--income)' }}
+                      >
+                        {isSpend ? (cat?.emoji ?? '•') : '💷'}
                       </span>
-                      <span className={`row-amount ${isSpend ? 'spend-text' : 'income-text'}`}>
+                      <span className="row-main">
+                        <span className="row-title">{r.note || name}</span>
+                        {r.note && <span className="row-sub">{name}</span>}
+                      </span>
+                      <span className={`row-amount ${isSpend ? '' : 'income-text'}`}>
                         {isSpend ? '−' : '+'}
                         {money(r.amount)}
                       </span>

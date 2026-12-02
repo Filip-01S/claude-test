@@ -4,6 +4,7 @@ import { useData } from '../lib/data';
 import {
   FREQUENCY_LABEL,
   daysUntil,
+  fromISODate,
   money,
   monthlyEquivalent,
   nextDueDate,
@@ -16,14 +17,16 @@ import type { Bill, Frequency } from '../lib/types';
 export const DUE_SOON_DAYS = 7;
 
 function dueText(days: number) {
-  if (days < 0) return `Overdue by ${-days} day${days === -1 ? '' : 's'}`;
+  if (days < 0) return `${-days} day${days === -1 ? '' : 's'} overdue`;
   if (days === 0) return 'Due today';
-  if (days === 1) return 'Due tomorrow';
-  return `Due in ${days} days`;
+  if (days === 1) return 'Tomorrow';
+  return `In ${days} days`;
 }
 
+const badgeMonth = new Intl.DateTimeFormat('en-GB', { month: 'short' });
+
 export function BillRow({ bill, compact, onEdit }: { bill: Bill; compact?: boolean; onEdit?: (b: Bill) => void }) {
-  const { update, remove, insert, categories } = useData();
+  const { update, remove, insert, categories, categoryById } = useData();
   const toast = useToast();
   const days = daysUntil(bill.next_due);
   const status = days < 0 ? 'overdue' : days <= DUE_SOON_DAYS ? 'soon' : '';
@@ -46,19 +49,29 @@ export function BillRow({ bill, compact, onEdit }: { bill: Bill; compact?: boole
     }
   }
 
+  const due = fromISODate(bill.next_due);
+  const catName = bill.category_id ? categoryById.get(bill.category_id)?.name : undefined;
+
   return (
     <li className={`row bill ${status}`}>
-      <button type="button" className="row-main as-btn" onClick={() => onEdit?.(bill)} disabled={!onEdit}>
-        <span>{bill.name}</span>
-        <span className={`small due ${status}`}>
-          {dueText(days)} · {ukDate(bill.next_due)}
-          {!compact && ` · ${FREQUENCY_LABEL[bill.frequency]}`}
+      <div className="date-badge" aria-hidden="true">
+        <span className="d">{due.getDate()}</span>
+        <span className="m">{badgeMonth.format(due)}</span>
+      </div>
+      <button type="button" className="row-main as-btn" onClick={() => onEdit?.(bill)} disabled={!onEdit} style={{ cursor: onEdit ? 'pointer' : 'default' }}>
+        <span className="row-title">{bill.name}</span>
+        <span className="row-sub">
+          {ukDate(bill.next_due)} · {FREQUENCY_LABEL[bill.frequency]}
+          {!compact && catName ? ` · ${catName}` : ''}
         </span>
       </button>
-      <span className="row-amount">{money(bill.amount)}</span>
+      <div className="row-right">
+        <span className="row-amount">{money(bill.amount)}</span>
+        <span className={`pill ${status}`}>{dueText(days)}</span>
+      </div>
       {!compact && (
         <button type="button" className="icon-btn paid-btn" onClick={markPaid} aria-label={`Mark ${bill.name} paid`} title="Mark paid">
-          <Icon name="check" size={20} />
+          <Icon name="check" size={19} />
         </button>
       )}
     </li>
@@ -73,31 +86,35 @@ export function Bills() {
 
   return (
     <div className="page">
-      <section className="card summary-row">
-        <div>
+      <div className="summary-row">
+        <div className="stat">
           <span className="label">Per month (approx.)</span>
           <span className="mid">{money(monthly)}</span>
         </div>
-        <div>
+        <div className="stat">
           <span className="label">Due in {DUE_SOON_DAYS} days</span>
           <span className={`mid ${soon.length ? 'warn-text' : ''}`}>{soon.length}</span>
         </div>
-      </section>
+      </div>
 
-      <button type="button" className="btn primary wide" onClick={() => setEditing('new')}>
+      <button type="button" className="btn soft wide" onClick={() => setEditing('new')}>
         <Icon name="plus" size={18} /> Add bill
       </button>
 
       {bills.length ? (
-        <ul className="list card flush">
-          {bills.map((b) => (
-            <BillRow key={b.id} bill={b} onEdit={setEditing} />
-          ))}
-        </ul>
+        <section className="card">
+          <ul className="list">
+            {bills.map((b) => (
+              <BillRow key={b.id} bill={b} onEdit={setEditing} />
+            ))}
+          </ul>
+        </section>
       ) : (
-        <Empty>No bills yet. Add things like rent, phone, insurance instalments or subscriptions.</Empty>
+        <section className="card">
+          <Empty icon="🧾">No bills yet. Add rent, your phone contract, insurance instalments or subscriptions.</Empty>
+        </section>
       )}
-      <p className="muted small center">Tap ✓ when you've paid a bill – it logs the spending and moves the due date on.</p>
+      {bills.length > 0 && <p className="muted small center">Tap ✓ when you've paid a bill – it logs the spending and moves the due date on.</p>}
 
       {editing && <BillSheet bill={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
     </div>

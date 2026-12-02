@@ -15,18 +15,20 @@ export const PALETTE = [
 export interface Slice {
   label: string;
   value: number;
+  color?: string;
 }
 
 /** Donut chart with a legend. Small slices beyond 7 are grouped as "Everything else". */
 export function Donut({ data, centreLabel }: { data: Slice[]; centreLabel: string }) {
   const [active, setActive] = useState<number | null>(null);
   const sorted = [...data].filter((d) => d.value > 0).sort((a, b) => b.value - a.value);
-  const slices = sorted.length > 8 ? [...sorted.slice(0, 7), { label: 'Everything else', value: sorted.slice(7).reduce((s, d) => s + d.value, 0) }] : sorted;
+  const slices: Slice[] = sorted.length > 8 ? [...sorted.slice(0, 7), { label: 'Everything else', value: sorted.slice(7).reduce((s, d) => s + d.value, 0), color: 'var(--c10)' }] : sorted;
+  const colour = (s: Slice, i: number) => s.color ?? PALETTE[i % PALETTE.length];
   const total = slices.reduce((s, d) => s + d.value, 0);
 
   const r = 52;
   const C = 2 * Math.PI * r;
-  const gap = slices.length > 1 ? 2 : 0;
+  const gap = slices.length > 1 ? 2.5 : 0;
   let offset = 0;
 
   const shown = active !== null ? slices[active] : null;
@@ -34,7 +36,7 @@ export function Donut({ data, centreLabel }: { data: Slice[]; centreLabel: strin
   return (
     <div className="donut-wrap">
       <svg viewBox="0 0 140 140" className="donut" role="img" aria-label="Spending by category">
-        <circle cx="70" cy="70" r={r} fill="none" stroke="var(--track)" strokeWidth="16" />
+        <circle cx="70" cy="70" r={r} fill="none" stroke="var(--track)" strokeWidth="17" />
         {slices.map((s, i) => {
           const len = (s.value / total) * C;
           const el = (
@@ -44,8 +46,8 @@ export function Donut({ data, centreLabel }: { data: Slice[]; centreLabel: strin
               cy="70"
               r={r}
               fill="none"
-              stroke={PALETTE[i % PALETTE.length]}
-              strokeWidth={active === i ? 20 : 16}
+              stroke={colour(s, i)}
+              strokeWidth={active === i ? 21 : 17}
               strokeDasharray={`${Math.max(0, len - gap)} ${C}`}
               strokeDashoffset={-offset}
               transform="rotate(-90 70 70)"
@@ -66,7 +68,7 @@ export function Donut({ data, centreLabel }: { data: Slice[]; centreLabel: strin
       <ul className="legend">
         {slices.map((s, i) => (
           <li key={s.label} className={active === i ? 'active' : ''} onClick={() => setActive(active === i ? null : i)}>
-            <span className="dot" style={{ background: PALETTE[i % PALETTE.length] }} />
+            <span className="dot" style={{ background: colour(s, i) }} />
             <span className="legend-label">{s.label}</span>
             <span className="legend-value">{money(s.value)}</span>
             <span className="legend-pct">{Math.round((s.value / total) * 100)}%</span>
@@ -91,7 +93,7 @@ export function IncomeSpendBars({ data }: { data: BarGroup[] }) {
   const H = 150;
   const pad = { top: 10, bottom: 22 };
   const groupW = W / data.length;
-  const barW = Math.min(18, groupW / 3);
+  const barW = Math.min(16, groupW / 3.4);
   const y = (v: number) => H - pad.bottom - (v / max) * (H - pad.top - pad.bottom);
 
   const sel = active !== null ? data[active] : null;
@@ -108,8 +110,8 @@ export function IncomeSpendBars({ data }: { data: BarGroup[] }) {
           return (
             <g key={d.label} onClick={() => setActive(i)} style={{ cursor: 'pointer' }}>
               <rect x={groupW * i} y="0" width={groupW} height={H} fill={active === i ? 'var(--hover)' : 'transparent'} rx="8" />
-              <rect x={cx - barW - 1.5} y={y(d.income)} width={barW} height={H - pad.bottom - y(d.income)} rx="3" fill="var(--income)" />
-              <rect x={cx + 1.5} y={y(d.spending)} width={barW} height={H - pad.bottom - y(d.spending)} rx="3" fill="var(--spend)" />
+              <rect x={cx - barW - 1.5} y={y(d.income)} width={barW} height={H - pad.bottom - y(d.income)} rx="4" fill="var(--income)" />
+              <rect x={cx + 1.5} y={y(d.spending)} width={barW} height={H - pad.bottom - y(d.spending)} rx="4" fill="var(--spend)" />
               <text x={cx} y={H - 6} textAnchor="middle" className={`bar-label${active === i ? ' on' : ''}`}>
                 {d.label}
               </text>
