@@ -119,7 +119,7 @@ export function Bills() {
       {bills.length > 0 && (
         <>
           <button type="button" className="btn ghost wide" onClick={() => void saveFile('quid-bills.ics', billsToICS(bills), 'text/calendar')}>
-            📅 Add bills to Calendar
+            Add bills to Calendar
           </button>
           <p className="muted small center">
             Tap ✓ when you've paid a bill – it logs the spending and moves the due date on. Calendar events repeat and remind you the

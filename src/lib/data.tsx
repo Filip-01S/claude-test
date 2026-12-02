@@ -104,6 +104,7 @@ const writePending = (p: Pending[]) => {
 const isNetworkError = (e: { message?: string } | null | undefined) =>
   !navigator.onLine || /failed to fetch|load failed|network|fetch ?error|networkerror/i.test(e?.message ?? '');
 const pendingRow = (p: Pending) => ({ id: p.tempId, created_at: new Date().toISOString(), note: null, ...p.row });
+const isPendingId = (id: string) => readPending().some((p) => p.tempId === id);
 
 function sortRows<K extends TableName>(table: K, rows: Tables[K][]): Tables[K][] {
   const order = ORDER[table];
@@ -193,8 +194,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
     try {
       for (const p of queue) {
         const { data, error } = await supabase.from(p.table).insert(p.row as never).select().single();
-        if (error) break; // still offline or a real error – try again later
-        const created = normalise(p.table, data);
+        // 23505 = already saved (e.g. sent from another tab or just before a reload) – nothing more to do.
+        if (error && error.code !== '23505') break; // still offline or a real error – try again later
+        const created = error ? normalise(p.table, pendingRow(p)) : normalise(p.table, data);
         writePending(readPending().filter((x) => x.tempId !== p.tempId));
         setStore((s) => ({ ...s, [p.table]: sortRows(p.table, (s[p.table] as { id: string }[]).map((r) => (r.id === p.tempId ? created : r)) as never) }));
       }
@@ -219,7 +221,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
     const { data, error } = await supabase.from(table).insert(row as never).select().single();
     if (error && (table === 'expenses' || table === 'income') && isNetworkError(error)) {
       // Offline: keep it on this device and show it straight away.
-      const p: Pending = { tempId: `pending-${crypto.randomUUID()}`, table, row: row as Record<string, unknown> };
+      // The entry gets its permanent id now, so if it's ever sent twice the database rejects the copy.
+      const id = crypto.randomUUID();
+      const p: Pending = { tempId: id, table, row: { ...(row as Record<string, unknown>), id } };
       const queue = [...readPending(), p];
       writePending(queue);
       setPendingCount(queue.length);
@@ -245,7 +249,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const update = useCallback(async <K extends TableName>(table: K, id: string, patch: Partial<Tables[K]>) => {
-    if (id.startsWith('pending-')) {
+    if (isPendingId(id)) {
       const queue = readPending().map((p) => (p.tempId === id ? { ...p, row: { ...p.row, ...(patch as Record<string, unknown>) } } : p));
       writePending(queue);
       const p = queue.find((x) => x.tempId === id)!;
@@ -267,7 +271,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const remove = useCallback(async (table: TableName, id: string) => {
-    if (id.startsWith('pending-')) {
+    if (isPendingId(id)) {
       const queue = readPending().filter((p) => p.tempId !== id);
       writePending(queue);
       setPendingCount(queue.length);

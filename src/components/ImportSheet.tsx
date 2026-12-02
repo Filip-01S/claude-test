@@ -136,7 +136,6 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
       {!parsed ? (
         <div className="form">
           <div className="import-hero">
-            <span className="import-icon" aria-hidden="true">🏦</span>
             <p>
               Import transactions from a Lloyds <strong>PDF statement</strong> or a <strong>CSV</strong> export (other UK
               banks usually work too). The file is read on this device – nothing is sent anywhere except your own database.

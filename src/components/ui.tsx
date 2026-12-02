@@ -134,10 +134,9 @@ export function errorText(e: unknown): string {
 
 // ---------- Empty state ----------
 
-export function Empty({ children, icon }: { children: ReactNode; icon?: string }) {
+export function Empty({ children }: { children: ReactNode; icon?: string }) {
   return (
     <div className="empty">
-      {icon && <span className="empty-icon" aria-hidden="true">{icon}</span>}
       {children}
     </div>
   );
@@ -179,6 +178,10 @@ const PATHS: Record<string, ReactNode> = {
     </>
   ),
   plus: <path d="M12 5v14M5 12h14" />,
+  bank: <path d="M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18M12 3 3 8h18z" />,
+  box: <path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5zM3 7.5l9 4.5 9-4.5M12 12v9" />,
+  bulb: <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z" />,
+  cloud: <path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 9.5a4 4 0 0 1-.5 8.5z" />,
   chart: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
   in: <path d="M17 7 7 17M7 9v8h8" />,
   out: <path d="M7 17 17 7M9 7h8v8" />,

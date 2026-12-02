@@ -4,7 +4,7 @@ import { daysBetween, lastPayday, normalisePaydays, upcomingPaydays, type Payday
 import { currentMonth, fromISODate, money, today } from '../lib/format';
 import { useMeta } from '../lib/meta';
 import { useMonths } from '../lib/months';
-import { errorText, useToast } from './ui';
+import { Icon, errorText, useToast } from './ui';
 
 const dayFmt = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 
@@ -22,10 +22,10 @@ export function PaydayCard({ onSetup }: { onSetup: () => void }) {
   if (!settings.enabled || !settings.items.length) {
     return (
       <button type="button" className="card payday setup" onClick={onSetup}>
-        <span className="payday-icon" aria-hidden="true">📅</span>
+        <span className="payday-icon" aria-hidden="true"><Icon name="bills" size={19} /></span>
         <span className="row-main">
-          <span className="row-title">Set your paydays</span>
-          <span className="row-sub">See a countdown and how much you can spend per day</span>
+          <span className="row-title">When do you get paid?</span>
+          <span className="row-sub">Add your paydays for a countdown and a daily budget</span>
         </span>
       </button>
     );
@@ -67,7 +67,7 @@ export function PaydayCard({ onSetup }: { onSetup: () => void }) {
       <div className="payday-row">
         <div className="payday-count">
           <span className="payday-days">{days === 0 ? 'Today' : days}</span>
-          <span className="payday-unit">{days === 0 ? 'is payday 🎉' : days === 1 ? 'day to payday' : 'days to payday'}</span>
+          <span className="payday-unit">{days === 0 ? 'is payday' : days === 1 ? 'day to payday' : 'days to payday'}</span>
         </div>
         <div className="payday-budget">
           <span className="label">{days > 0 ? 'You can spend' : 'Left this month'}</span>

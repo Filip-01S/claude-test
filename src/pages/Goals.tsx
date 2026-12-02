@@ -38,7 +38,7 @@ export function Goals({ embedded = false }: { embedded?: boolean } = {}) {
 
       {savings_goals.length === 0 && (
         <section className="card">
-          <Empty icon="🎯">No goals yet – try a car fund or a holiday fund.</Empty>
+          <Empty icon="🎯">No goals yet. A car fund or a holiday is a good place to start.</Empty>
         </section>
       )}
 
@@ -65,7 +65,7 @@ export function Goals({ embedded = false }: { embedded?: boolean } = {}) {
                     {perMonth ? ` · ${money(perMonth)}/month` : months !== null && months <= 0 ? ' · date passed' : ''}
                   </span>
                 ) : (
-                  <span className="ok-text">Goal reached 🎉</span>
+                  <span className="ok-text">Goal reached</span>
                 )}
                 {g.target_date && <span>by {ukDate(g.target_date)}</span>}
               </div>

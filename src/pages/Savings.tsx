@@ -80,7 +80,7 @@ function Potential({ a, onTargets }: { a: SavingsAnalysis; onTargets: () => void
   if (expenses.length < 3)
     return (
       <section className="card">
-        <Empty icon="💡">Log or import a few weeks of spending and this will show where you could save.</Empty>
+        <Empty icon="💡">Once there are a few weeks of spending in here, this will show where money's going that you might not miss.</Empty>
       </section>
     );
 
@@ -89,9 +89,9 @@ function Potential({ a, onTargets }: { a: SavingsAnalysis; onTargets: () => void
   return (
     <>
       <section className="hero">
-        <span className="label">You could save up to</span>
+        <span className="label">Room to save</span>
         <span className="hero-amount">{money(a.potentialMonthly)}<span className="per">/month</span></span>
-        <span className="hero-sub">That's about {money(a.potentialMonthly * 12)} a year · based on {based}</span>
+        <span className="hero-sub">Roughly {money(a.potentialMonthly * 12)} a year, going by {based}</span>
       </section>
 
       <div className="stats">
@@ -110,12 +110,12 @@ function Potential({ a, onTargets }: { a: SavingsAnalysis; onTargets: () => void
       </div>
 
       <section className="card">
-        <h3>Where you could save</h3>
+        <h3>Ideas</h3>
         {a.suggestions.length ? (
           <ul className="ideas">
-            {a.suggestions.map((s) => (
+            {a.suggestions.map((s, i) => (
               <li key={s.id} className="idea">
-                <span className="idea-icon" aria-hidden="true">{s.icon}</span>
+                <span className="idea-n" aria-hidden="true">{i + 1}</span>
                 <div className="idea-main">
                   <div className="idea-top">
                     <strong>{s.title}</strong>
@@ -127,7 +127,7 @@ function Potential({ a, onTargets }: { a: SavingsAnalysis; onTargets: () => void
             ))}
           </ul>
         ) : (
-          <Empty icon="🌱">Nothing stands out – your spending looks steady. Set targets to keep it that way.</Empty>
+          <Empty icon="🌱">Nothing jumps out – your spending's been steady. Targets will help keep it that way.</Empty>
         )}
         <p className="muted small disclaimer">Estimates based only on what you've logged – general information, not financial advice.</p>
         <button type="button" className="btn soft wide" onClick={onTargets} style={{ marginTop: 12 }}>
@@ -255,7 +255,7 @@ function TargetsView({ a }: { a: SavingsAnalysis }) {
       {hasSuggestions && (
         <div className="row-2">
           <button type="button" className="btn soft" onClick={() => applySuggested(false)}>
-            ✨ Fill empty targets
+            Fill in suggestions
           </button>
           <button type="button" className="btn ghost" onClick={() => applySuggested(true)}>
             Reset all to suggested

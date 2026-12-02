@@ -25,8 +25,7 @@ export function StorageNotice({ onPrivacy, low = false }: { onPrivacy: () => voi
   return (
     <div className={`storage-notice${low ? ' low' : ''}`} role="region" aria-label="Storage notice">
       <p>
-        🍪 <strong>No tracking cookies.</strong> This app only stores what's needed to keep you signed in and remember your
-        settings on this device.{' '}
+        No cookies or tracking here – just your sign-in and settings, kept on this device.{' '}
         <button type="button" className="link-btn" onClick={onPrivacy}>
           Privacy &amp; cookies
         </button>

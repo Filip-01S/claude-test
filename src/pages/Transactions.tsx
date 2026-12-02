@@ -75,7 +75,7 @@ export function Transactions({ kind, onEdit }: { kind: 'expense' | 'income'; onE
           <option value="none">{isSpend ? 'Uncategorised' : 'No source'}</option>
         </select>
         <button type="button" className="btn small ghost" onClick={() => setImporting(true)} title="Import a bank statement (PDF or CSV)">
-          🏦 Import
+          Import
         </button>
         <div className="total-pill">
           <span className="muted small">{rows.length} {rows.length === 1 ? 'entry' : 'entries'}</span>
@@ -116,7 +116,7 @@ export function Transactions({ kind, onEdit }: { kind: 'expense' | 'income'; onE
                         className="row-icon"
                         style={{ ['--cat' as string]: isSpend ? categoryColor(r.ref) : 'var(--income)' }}
                       >
-                        {isSpend ? (cat?.emoji ?? '•') : '💷'}
+                        {isSpend ? (cat?.emoji ?? '•') : '£'}
                       </span>
                       <span className="row-main">
                         <span className="row-title">{r.note || name}</span>
