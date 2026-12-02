@@ -50,52 +50,44 @@ export function Settings({ email, theme, setTheme, onPrivacy, onTerms }: { email
 
   return (
     <div className="page">
-      <div className="settings-grid">
-        <div className="stack" style={{ gap: 14 }}>
-          <section className="card">
-            <h3>Appearance</h3>
-            <div className="segmented">
-              {(['system', 'light', 'dark'] as Theme[]).map((t) => (
-                <button key={t} type="button" className={theme === t ? 'on' : ''} onClick={() => setTheme(t)}>
-                  {t === 'system' ? 'Auto' : t === 'light' ? 'Light' : 'Dark'}
-                </button>
-              ))}
-            </div>
-          </section>
+      <div className="settings-list">
+        <section className="card appearance-row">
+          <h3>Appearance</h3>
+          <div className="segmented small">
+            {(['system', 'light', 'dark'] as Theme[]).map((t) => (
+              <button key={t} type="button" className={theme === t ? 'on' : ''} onClick={() => setTheme(t)}>
+                {t === 'system' ? 'Auto' : t === 'light' ? 'Light' : 'Dark'}
+              </button>
+            ))}
+          </div>
+        </section>
 
+        <SettingsGroup id="pay" icon="income" title="Pay & months" sub="Paydays, when your months start">
           <PaydaySettings />
-
-          <ReminderCard />
-
-          <ShortcutSettings />
-
           <MonthSettings />
+        </SettingsGroup>
 
+        <SettingsGroup id="lists" icon="spend" title="Categories & sources" sub="Spending categories, auto-sorting rules, income sources">
           <ListEditor kind="categories" />
-
           <RulesSettings />
-        </div>
-
-        <div className="stack" style={{ gap: 14 }}>
           <ListEditor kind="income_sources" />
+        </SettingsGroup>
 
+        <SettingsGroup id="data" icon="download" title="Import & export" sub="Bank statements in, CSV files out">
           <section className="card">
-            <h3>Import from your bank</h3>
+            <h3>Import a bank statement</h3>
             <p className="muted small" style={{ marginTop: -4 }}>
-              Bring in transactions from a Lloyds or Halifax PDF statement, or a CSV from Monzo, Starling, Revolut and most other UK banks. You review everything before it's added, and
-              anything already in the app is skipped.
+              Lloyds or Halifax PDF, or a CSV from Monzo, Starling, Revolut and most UK banks. You check everything first; duplicates are skipped.
             </p>
             <button type="button" className="btn soft wide" onClick={() => setImporting(true)}>
-              Import a bank statement
+              Choose a statement
             </button>
           </section>
-
           <section className="card">
             <h3>Export</h3>
-            <p className="muted small" style={{ marginTop: -4 }}>CSV files open in Numbers, Excel or Google Sheets. Dates are DD/MM/YYYY.</p>
             <div className="stack">
               <button type="button" className="btn primary wide" onClick={() => void exportAll().catch((e) => toast({ text: errorText(e), error: true }))}>
-                <Icon name="download" size={18} /> Export all data
+                <Icon name="download" size={18} /> Export all data (CSV)
               </button>
               <div className="row-2">
                 <button type="button" className="btn" onClick={() => void exportSpending()}>
@@ -107,43 +99,51 @@ export function Settings({ email, theme, setTheme, onPrivacy, onTerms }: { email
               </div>
             </div>
           </section>
+        </SettingsGroup>
 
+        <SettingsGroup id="reminders" icon="bills" title="Reminders & Siri" sub="Daily nudge in your calendar, log by voice">
+          <ReminderCard />
+          <ShortcutSettings />
+        </SettingsGroup>
+
+        <SettingsGroup id="security" icon="lock" title="Security" sub={mfa.enrolled ? 'Two-factor on · Face ID lock' : 'Face ID lock, two-factor sign-in'}>
           <LockSettings email={email} />
-
           <TwoFactorSettings mfa={mfa} />
+        </SettingsGroup>
 
+        <SettingsGroup id="help" icon="bulb" title="Help & privacy" sub="Contact us, complaints, privacy and terms">
           <ContactCard />
-
           <section className="card">
-            <h3>Account</h3>
-            <p className="muted small" style={{ marginTop: -4 }}>Signed in as {email}</p>
+            <div className="row-2">
+              <button type="button" className="btn ghost" onClick={onPrivacy}>Privacy notice</button>
+              <button type="button" className="btn ghost" onClick={onTerms}>Terms of use</button>
+            </div>
+          </section>
+        </SettingsGroup>
+
+        <SettingsGroup id="account" icon="settings" title="Account" sub={email}>
+          <section className="card">
             <button type="button" className="btn ghost wide" onClick={() => void supabase.auth.signOut()}>
               <Icon name="logout" size={18} /> Log out
             </button>
           </section>
-
           <section className="card danger-zone">
             <h3>Delete all data</h3>
-            <p className="muted small" style={{ marginTop: -4 }}>
-              Permanently removes all your income, spending, bills and savings goals, and resets your categories and income
-              sources to the defaults. Your login stays.
-            </p>
+            <p className="muted small" style={{ marginTop: -4 }}>Removes every entry, bill and goal and resets your lists. Your login stays.</p>
             <button type="button" className="btn danger wide" onClick={() => setConfirmClear(true)}>
               <Icon name="trash" size={18} /> Delete all my data
             </button>
             {canDeleteAccount && (
               <>
                 <h3 style={{ marginTop: 18 }}>Delete my account</h3>
-                <p className="muted small" style={{ marginTop: -4 }}>
-                  Closes your account for good: your sign-in, everything you've entered, your settings and your messages.
-                </p>
+                <p className="muted small" style={{ marginTop: -4 }}>Closes your account for good, with everything in it.</p>
                 <button type="button" className="btn danger wide" onClick={() => setDeleting(true)}>
                   <Icon name="trash" size={18} /> Delete my account
                 </button>
               </>
             )}
           </section>
-        </div>
+        </SettingsGroup>
       </div>
       <p className="muted small center">
         Quid · no cookies or tracking ·{' '}
@@ -172,6 +172,35 @@ export function Settings({ email, theme, setTheme, onPrivacy, onTerms }: { email
         />
       )}
     </div>
+  );
+}
+
+/** A collapsible group of settings. Opens itself if something asked for it (e.g. "Set up payday" on Home). */
+export const OPEN_SETTING_KEY = 'open-setting';
+function SettingsGroup({ id, icon, title, sub, children }: { id: string; icon: string; title: string; sub: string; children: React.ReactNode }) {
+  const [open, setOpen] = useState(() => {
+    try {
+      if (sessionStorage.getItem(OPEN_SETTING_KEY) === id) {
+        sessionStorage.removeItem(OPEN_SETTING_KEY);
+        return true;
+      }
+    } catch {
+      /* ignore */
+    }
+    return false;
+  });
+  return (
+    <section className={`card sgroup${open ? ' open' : ''}`} id={`settings-${id}`}>
+      <button type="button" className="sgroup-head" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <span className="sgroup-icon" aria-hidden="true"><Icon name={icon} size={19} /></span>
+        <span className="row-main">
+          <span className="row-title">{title}</span>
+          <span className="row-sub">{sub}</span>
+        </span>
+        <span className="sgroup-chev" aria-hidden="true"><Icon name="right" size={18} /></span>
+      </button>
+      {open && <div className="sgroup-body">{children}</div>}
+    </section>
   );
 }
 

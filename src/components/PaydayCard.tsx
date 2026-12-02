@@ -18,6 +18,7 @@ export function PaydayCard({ onSetup }: { onSetup: () => void }) {
   const safe = useSafeToSpend();
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
+  const [why, setWhy] = useState(false);
 
   if (!settings.enabled || !settings.items.length) {
     return (
@@ -68,14 +69,16 @@ export function PaydayCard({ onSetup }: { onSetup: () => void }) {
           <span className="payday-unit">{days === 0 ? 'is payday' : days === 1 ? 'day to payday' : 'days to payday'}</span>
         </div>
         <div className="payday-budget">
-          <span className="label">Safe to spend today</span>
+          <span className="label">
+            Safe to spend today <WhyToggle on={why} toggle={() => setWhy(!why)} />
+          </span>
           <span className={`payday-perday ${safe.today < 0 ? 'spend-text' : ''}`}>{money(Math.max(0, safe.today))}</span>
           <span className="muted small">
             {name(next.p)} {dayFmt.format(fromISODate(next.date))}
           </span>
         </div>
       </div>
-      <SafeBreakdown safe={safe} />
+      {why && <SafeBreakdown safe={safe} />}
       {upcoming.length > 1 && (
         <ul className="payday-list">
           {upcoming.map(({ p, date }) => (
@@ -119,16 +122,27 @@ export function SafeBreakdown({ safe }: { safe: SafeToSpend }) {
 /** Shown when no paydays are set: the same figure, to the end of the budget month. */
 export function SafeToSpendCard() {
   const safe = useSafeToSpend();
+  const [why, setWhy] = useState(false);
   if (safe.left === 0 && safe.billsDue === 0) return null;
   return (
     <section className="card payday">
       <div className="payday-row">
         <div className="payday-budget" style={{ textAlign: 'left', alignItems: 'flex-start' }}>
-          <span className="label">Safe to spend today</span>
+          <span className="label">
+            Safe to spend today <WhyToggle on={why} toggle={() => setWhy(!why)} />
+          </span>
           <span className={`payday-perday ${safe.today < 0 ? 'spend-text' : ''}`}>{money(Math.max(0, safe.today))}</span>
         </div>
       </div>
-      <SafeBreakdown safe={safe} />
+      {why && <SafeBreakdown safe={safe} />}
     </section>
+  );
+}
+
+function WhyToggle({ on, toggle }: { on: boolean; toggle: () => void }) {
+  return (
+    <button type="button" className="why-btn" aria-expanded={on} onClick={toggle}>
+      {on ? 'Hide' : 'How?'}
+    </button>
   );
 }

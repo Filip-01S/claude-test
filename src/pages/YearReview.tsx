@@ -1,3 +1,4 @@
+import { Streaks } from '../components/Streaks';
 import { useMemo, useState } from 'react';
 import { IncomeSpendBars } from '../components/Charts';
 import { Empty } from '../components/ui';
@@ -75,6 +76,7 @@ export function YearReview() {
 
   return (
     <>
+      <Streaks />
       <div className="year-pick">
         {years.map((y) => (
           <button key={y} type="button" className={`chip${y === year ? ' on' : ''}`} onClick={() => setYear(y)}>

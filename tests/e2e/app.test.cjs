@@ -175,8 +175,11 @@ async function test(name, fn) {
     const m = await mockSupabase(ctx, { mfa: { verified: true } });
     const page = await ctx.newPage();
     await page.goto(BASE + '#settings');
-    await page.waitForSelector('#contact');
+    await page.click('#settings-security .sgroup-head');
     ok((await page.textContent('#two-factor')).includes('On'), 'settings: two-factor shows on');
+    ok((await page.textContent('#settings-security .row-sub')).includes('Two-factor on'), 'settings: group summary shows two-factor on');
+    await page.click('#settings-help .sgroup-head');
+    await page.waitForSelector('#contact');
     await page.click('#contact button:has-text("Write a message")');
     await page.selectOption('.sheet select', 'privacy');
     await page.fill('.sheet textarea', 'Please send me a copy of my data');
@@ -185,6 +188,7 @@ async function test(name, fn) {
     ok(m.db.messages.length === 1 && m.db.messages[0].kind === 'privacy', 'contact: message saved');
     ok((await page.textContent('#contact')).includes('Sent'), 'contact: shows in your messages');
 
+    await page.click('#settings-account .sgroup-head');
     await page.click('button:has-text("Delete my account")');
     await page.fill('.sheet input[type=email]', 'wrong@example.com');
     ok(await page.isDisabled('.sheet button:has-text("Delete for good")'), 'delete: needs your exact email');
@@ -212,6 +216,8 @@ async function test(name, fn) {
     await page.waitForSelector('.payday');
     await page.waitForTimeout(1500);
     ok(/Safe to spend today/.test(await page.textContent('.a-payday')), 'dashboard: safe to spend shown');
+    await page.click('.why-btn');
+    ok(/bills due/.test(await page.textContent('.safe-line')), 'dashboard: "How?" explains the figure');
     ok(m.db.expenses.some((e) => e.note === 'Netflix' && e.date === d(-2) && /^[0-9a-f-]{36}$/.test(e.id)), 'auto bill: logged on its due date with a stable id');
     ok(m.db.bills.find((b) => b.id === 'b-auto').next_due > d(0), 'auto bill: due date moved on');
     ok(m.db.income.some((i) => i.amount === 1500 && i.note === 'Pay'), 'auto pay: payday logged as income');
@@ -235,6 +241,12 @@ async function test(name, fn) {
     await page.click('button:has-text("Targets")');
     await page.waitForSelector('text=Carry over what');
     ok(/from last month/.test(await page.textContent('.targets')), 'targets: carry-over shown');
+    await page.click('.tabbar button:has-text("Home")');
+    await page.click('.settings-btn');
+    await page.waitForSelector('.sgroup');
+    ok(!(await page.isVisible('#payday-settings')), 'settings: groups start folded');
+    await page.click('#settings-pay .sgroup-head');
+    ok(await page.isVisible('#payday-settings'), 'settings: a group opens on tap');
     ok(errs.length === 0, `money: no console errors ${errs.join(' | ')}`);
     await ctx.close();
   });

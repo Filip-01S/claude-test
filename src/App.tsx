@@ -292,7 +292,6 @@ function Shell({ email, theme, setTheme, onPrivacy, onTerms }: { email: string; 
               <Dashboard
                 onOpenBills={() => setTab('bills')}
                 onOpenSpending={() => setTab('spending')}
-                onOpenMonths={() => setTab('months')}
                 onOpenSavings={() => setTab('goals')}
                 onOpenSettings={() => setTab('settings')}
               />

@@ -135,28 +135,6 @@ function Potential({ a, onTargets }: { a: SavingsAnalysis; onTargets: () => void
         </button>
       </section>
 
-      <section className="card">
-        <div className="card-head">
-          <h3>Repeat payments</h3>
-          <span className="muted small">{money(a.recurringMonthly)}/mo</span>
-        </div>
-        {a.recurring.length ? (
-          <ul className="list">
-            {a.recurring.map((r) => (
-              <li key={r.key} className="row">
-                <span className="row-main">
-                  <span className="row-title">{r.name}</span>
-                  <span className="row-sub">Seen in {r.months} months · {money(r.yearly)}/year</span>
-                </span>
-                <span className="row-amount">{money(r.monthly)}</span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <Empty>No repeat payments spotted yet. They appear once the same payment shows up in two different months.</Empty>
-        )}
-        {a.billsMonthly > 0 && <p className="muted small" style={{ margin: '10px 0 0' }}>Plus {money(a.billsMonthly)}/month of bills you've added on the Bills tab.</p>}
-      </section>
     </>
   );
 }
