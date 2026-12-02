@@ -17,6 +17,8 @@ import {
 import { BillRow } from './Bills';
 import { useAnalysis } from './Savings';
 import { PaydayCard } from '../components/PaydayCard';
+import { Streaks } from '../components/Streaks';
+import { NetWorthCard } from '../components/NetWorth';
 
 export function Dashboard({
   onOpenBills,
@@ -153,6 +155,14 @@ export function Dashboard({
               setTimeout(() => document.getElementById('payday-settings')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150);
             }}
           />
+        </div>
+
+        <div className="a-streaks">
+          <Streaks />
+        </div>
+
+        <div className="a-worth">
+          <NetWorthCard />
         </div>
 
         {savings.potentialMonthly >= 5 && expenses.length >= 3 && (

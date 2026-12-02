@@ -12,6 +12,8 @@ export function Transactions({ kind, onEdit }: { kind: 'expense' | 'income'; onE
   const { incomeMonth, expenseMonth } = useMonths();
   const [month, setMonth] = useState(currentMonth());
   const [filter, setFilter] = useState<string>('all');
+  const [query, setQuery] = useState('');
+  const q = query.trim().toLowerCase();
   const [importing, setImporting] = useState(false);
 
   const isSpend = kind === 'expense';
@@ -21,12 +23,15 @@ export function Transactions({ kind, onEdit }: { kind: 'expense' | 'income'; onE
     const list = isSpend
       ? expenses.map((e) => ({ id: e.id, amount: e.amount, date: e.date, note: e.note, ref: e.category_id, raw: e, bm: expenseMonth(e) }))
       : income.map((i) => ({ id: i.id, amount: i.amount, date: i.date, note: i.note, ref: i.source_id, raw: i, bm: incomeMonth(i) }));
+    const nameOf = (ref: string | null) => (ref ? (isSpend ? categoryById.get(ref)?.name : sourceById.get(ref)?.name) ?? '' : '');
     return list.filter(
       (r) =>
-        (month === 'all' || r.bm === month) &&
-        (filter === 'all' || (filter === 'none' ? !r.ref : r.ref === filter)),
+        // Searching looks across every month.
+        (q ? true : month === 'all' || r.bm === month) &&
+        (filter === 'all' || (filter === 'none' ? !r.ref : r.ref === filter)) &&
+        (!q || `${r.note ?? ''} ${nameOf(r.ref)} ${r.amount.toFixed(2)}`.toLowerCase().includes(q)),
     );
-  }, [isSpend, expenses, income, month, filter, incomeMonth, expenseMonth]);
+  }, [isSpend, expenses, income, month, filter, q, incomeMonth, expenseMonth, categoryById, sourceById]);
 
   const total = rows.reduce((s, r) => s + r.amount, 0);
 
@@ -45,7 +50,17 @@ export function Transactions({ kind, onEdit }: { kind: 'expense' | 'income'; onE
 
   return (
     <div className="page">
-      <MonthPicker value={month} onChange={setMonth} allowAll />
+      <div className="search">
+        <input
+          type="search"
+          inputMode="search"
+          placeholder={isSpend ? 'Search spending – e.g. Amazon' : 'Search income'}
+          aria-label="Search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+      </div>
+      {q ? <p className="muted small search-note">Searching all months</p> : <MonthPicker value={month} onChange={setMonth} allowAll />}
       {importing && <ImportSheet onClose={() => setImporting(false)} />}
 
       <div className="filter-bar">
@@ -71,7 +86,7 @@ export function Transactions({ kind, onEdit }: { kind: 'expense' | 'income'; onE
       {groups.length === 0 ? (
         <section className="card">
           <Empty icon={isSpend ? '🧾' : '💷'}>
-            Nothing here{month === 'all' ? '' : ' for this month'}. Tap + to add {isSpend ? 'spending' : 'income'}.
+            {q ? `Nothing matches “${query.trim()}”.` : `Nothing here${month === 'all' ? '' : ' for this month'}. Tap + to add ${isSpend ? 'spending' : 'income'}.`}
           </Empty>
         </section>
       ) : (

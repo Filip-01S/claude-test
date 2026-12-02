@@ -3,6 +3,8 @@ import { findDuplicate, makeCategoriser, makeSourcer, merchantKey, parseBankCSV,
 import { useData } from '../lib/data';
 import { fromISODate, money, ukDate } from '../lib/format';
 import { Icon, Sheet, errorText, useToast } from './ui';
+import { useAccounts } from './NetWorth';
+import { today } from '../lib/format';
 
 interface RowState {
   include: boolean;
@@ -22,6 +24,9 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [reading, setReading] = useState(false);
+  const [accounts, setAccounts] = useAccounts();
+  const [balAcct, setBalAcct] = useState<string>(() => accounts.find((a) => a.type === 'current')?.id ?? accounts[0]?.id ?? '');
+  const [updateBal, setUpdateBal] = useState(true);
 
   async function onFile(f: File | undefined) {
     if (!f) return;
@@ -95,7 +100,15 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
           'income',
           inChosen.map((t) => ({ amount: t.amount, date: t.date, note: t.description, source_id: rows.get(t.key)!.ref })),
         );
-      toast({ text: `Imported ${total} ${total === 1 ? 'entry' : 'entries'}` });
+      let balMsg = '';
+      if (parsed?.closingBalance !== undefined && updateBal && balAcct) {
+        const acct = accounts.find((a) => a.id === balAcct);
+        if (acct) {
+          await setAccounts(accounts.map((a) => (a.id === balAcct ? { ...a, balance: parsed.closingBalance!, updated: today() } : a)));
+          balMsg = ` · ${acct.name} balance updated`;
+        }
+      }
+      toast({ text: `Imported ${total} ${total === 1 ? 'entry' : 'entries'}${balMsg}` });
       onClose();
     } catch (e) {
       toast({ text: errorText(e), error: true });
@@ -250,6 +263,20 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
           )}
 
           <div className="import-footer">
+            {parsed.closingBalance !== undefined && accounts.length > 0 && (
+              <label className="balance-update">
+                <input type="checkbox" checked={updateBal} onChange={(e) => setUpdateBal(e.target.checked)} className="imp-check-input" />
+                Set
+                <select value={balAcct} onChange={(e) => setBalAcct(e.target.value)} aria-label="Account to update">
+                  {accounts.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name}
+                    </option>
+                  ))}
+                </select>
+                balance to <strong>{money(parsed.closingBalance)}</strong>
+              </label>
+            )}
             <button type="button" className="btn primary wide" disabled={!total || busy} onClick={() => void runImport()}>
               {busy
                 ? 'Importing…'

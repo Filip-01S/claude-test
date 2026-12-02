@@ -25,6 +25,8 @@ export interface ParseResult {
   skipped: number;
   /** Totals printed on the statement itself (PDFs), used to double-check the import. */
   statementTotals?: { in: number | null; out: number | null };
+  /** Account balance after the newest transaction, if the statement shows balances. */
+  closingBalance?: number;
 }
 
 // ---------------------------------------------------------------- CSV
@@ -115,6 +117,8 @@ export function parseBankCSV(text: string): ParseResult {
   const iDebit = col('debitamount', 'debit', 'paidout', 'moneyout', 'out', 'withdrawals', 'spent');
   const iCredit = col('creditamount', 'credit', 'paidin', 'moneyin', 'in', 'deposits', 'received');
   const iAmount = col('amount', 'value', 'amountgbp', 'transactionamount');
+  const iBalance = col('balance', 'runningbalance', 'balancegbp');
+  const balances: { date: string; balance: number }[] = [];
 
   if (iDate < 0 || iDesc < 0 || (iAmount < 0 && iDebit < 0 && iCredit < 0)) {
     throw new Error('This CSV needs Date, Description and amount columns (Debit/Credit, Paid out/Paid in, or a signed Amount).');
@@ -146,6 +150,10 @@ export function parseBankCSV(text: string): ParseResult {
       skipped++;
       continue;
     }
+    if (iBalance >= 0) {
+      const b = parseAmount(r[iBalance] ?? '');
+      if (Number.isFinite(b)) balances.push({ date, balance: b });
+    }
     const base = `${date}|${direction}|${amount.toFixed(2)}|${raw}`;
     const n = (seen.get(base) ?? 0) + 1;
     seen.set(base, n);
@@ -161,7 +169,13 @@ export function parseBankCSV(text: string): ParseResult {
   }
   if (!txns.length) throw new Error('No transactions could be read from that file.');
   txns.sort((a, b) => b.date.localeCompare(a.date));
-  return { txns, format: isLloyds ? 'Lloyds' : 'Bank CSV', skipped };
+  // Closing balance: banks list newest-first or oldest-first – take the balance from the newest end.
+  let closingBalance: number | undefined;
+  if (balances.length) {
+    const newestFirst = balances[0].date >= balances[balances.length - 1].date;
+    closingBalance = (newestFirst ? balances[0] : balances[balances.length - 1]).balance;
+  }
+  return { txns, format: isLloyds ? 'Lloyds' : 'Bank CSV', skipped, closingBalance };
 }
 
 // ---------------------------------------------------------------- Categorising
