@@ -42,6 +42,8 @@
   --radius-sm: 10px;
   /* Display face for headings and money: a soft, slightly irregular serif. */
   --display: 'Fraunces Variable', 'Iowan Old Style', Georgia, serif;
+  /* Figures: a clean geometric sans with even-width digits so amounts line up. */
+  --figures: 'Manrope Variable', -apple-system, 'SF Pro Display', 'Segoe UI', sans-serif;
   --tabbar-h: 64px;
   --sidebar-w: 248px;
   color-scheme: light;
@@ -870,18 +872,28 @@ main { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 96px
    Handmade touches: serif display type for headings and figures,
    quieter surfaces, no decorative icon tiles
    ===================================================================== */
-.topbar h1, .login-card h1, .lock-card h1, .legal h1,
-.hero-amount, .big-num, .networth-total, .payday-days, .payday-perday, .goal-amount,
-.wrap-v, .mid, .stat-value, .kpi-value, .streak-n, .total-pill strong, .amount-field input, .amount-field .currency {
+.topbar h1, .login-card h1, .lock-card h1, .legal h1 {
   font-family: var(--display);
   font-variation-settings: 'SOFT' 100;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-weight: 650;
+  letter-spacing: -0.025em;
 }
-.topbar h1 { font-weight: 650; letter-spacing: -0.025em; }
-.hero-amount { font-weight: 560; font-size: 2.8rem; letter-spacing: -0.03em; }
-.amount-field input { font-weight: 560; }
-.donut-total { font-family: var(--display); font-weight: 600; }
+/* Money and counts */
+.hero-amount, .big-num, .networth-total, .payday-days, .payday-perday, .goal-amount,
+.wrap-v, .mid, .stat-value, .kpi-value, .streak-n, .total-pill strong, .amount-field input, .amount-field .currency,
+.row-amount, .legend-value, .cat-amount, .imp-amount, .date-badge .d, .months-table td {
+  font-family: var(--figures);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: 'tnum' 1, 'lnum' 1;
+}
+.hero-amount, .big-num, .networth-total, .payday-days, .payday-perday, .goal-amount, .wrap-v, .mid, .stat-value, .kpi-value, .streak-n, .amount-field input {
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+.hero-amount { font-size: 2.7rem; }
+.row-amount, .legend-value, .cat-amount, .imp-amount { font-weight: 650; letter-spacing: -0.01em; }
+.donut-total, .donut-sub, .bar-label { font-family: var(--figures); }
+.donut-total { font-weight: 700; }
 .stat { padding: 14px 14px 12px; }
 .stat .label { margin-bottom: 4px; }
 .card, .stat, .streak, .wrap-tile { box-shadow: none; }
