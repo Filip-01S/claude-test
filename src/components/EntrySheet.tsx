@@ -5,6 +5,7 @@ import { budgetMonth, useMonths } from '../lib/months';
 import type { Expense, Income } from '../lib/types';
 import { Icon, Sheet, errorText, useToast } from './ui';
 import { SplitForm } from './SplitSheet';
+import { t, tx } from '../lib/i18n';
 
 export type EntryKind = 'expense' | 'income';
 
@@ -60,10 +61,10 @@ export function EntrySheet({ target, onClose }: { target: EntryTarget; onClose: 
         if (target.existing) await update('expenses', target.existing.id, row);
         else {
           const created = await insert('expenses', row);
-          const label = chosen ? categoryById.get(chosen)?.name : 'Spending';
+          const label = chosen ? categoryById.get(chosen)?.name : t("Spending");
           toast({
             text: `${money(value)} · ${label}`,
-            action: { label: 'Undo', run: () => void remove('expenses', created.id) },
+            action: { label: t("Undo"), run: () => void remove('expenses', created.id) },
           });
         }
       } else {
@@ -71,14 +72,14 @@ export function EntrySheet({ target, onClose }: { target: EntryTarget; onClose: 
         if (target.existing) await update('income', target.existing.id, row);
         else {
           const created = await insert('income', row);
-          const label = chosen ? sourceById.get(chosen)?.name : 'Income';
+          const label = chosen ? sourceById.get(chosen)?.name : t("Income");
           toast({
             text: `+${money(value)} · ${label}`,
-            action: { label: 'Undo', run: () => void remove('income', created.id) },
+            action: { label: t("Undo"), run: () => void remove('income', created.id) },
           });
         }
       }
-      if (editing) toast({ text: 'Saved' });
+      if (editing) toast({ text: t("Saved") });
       onClose();
     } catch (e) {
       toast({ text: errorText(e), error: true });
@@ -87,11 +88,11 @@ export function EntrySheet({ target, onClose }: { target: EntryTarget; onClose: 
   }
 
   async function del() {
-    if (!target.existing || !confirm('Delete this entry?')) return;
+    if (!target.existing || !confirm(t("Delete this entry?"))) return;
     setBusy(true);
     try {
       await remove(target.kind === 'expense' ? 'expenses' : 'income', target.existing.id);
-      toast({ text: 'Deleted' });
+      toast({ text: t("Deleted") });
       onClose();
     } catch (e) {
       toast({ text: errorText(e), error: true });
@@ -100,7 +101,7 @@ export function EntrySheet({ target, onClose }: { target: EntryTarget; onClose: 
   }
 
   const [splitting, setSplitting] = useState(false);
-  const title = splitting ? 'Split spending' : editing ? (kind === 'expense' ? 'Edit spending' : 'Edit income') : 'Add';
+  const title = splitting ? t("Split spending") : editing ? (kind === 'expense' ? t("Edit spending") : t("Edit income")) : t("Add");
   if (splitting && target.kind === 'expense' && target.existing)
     return (
       <Sheet title={title} onClose={onClose}>
@@ -120,10 +121,10 @@ export function EntrySheet({ target, onClose }: { target: EntryTarget; onClose: 
         {!editing && (
           <div className="segmented" role="tablist">
             <button type="button" className={kind === 'expense' ? 'on spend' : ''} onClick={() => { setKind('expense'); setPick(null); }}>
-              Spending
+              {t("Spending")}
             </button>
             <button type="button" className={kind === 'income' ? 'on income' : ''} onClick={() => { setKind('income'); setPick(null); }}>
-              Income
+              {t("Income")}
             </button>
           </div>
         )}
@@ -136,18 +137,18 @@ export function EntrySheet({ target, onClose }: { target: EntryTarget; onClose: 
             enterKeyHint="done"
             autoComplete="off"
             placeholder="0.00"
-            aria-label="Amount in pounds"
+            aria-label={t("Amount in pounds")}
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
           />
         </label>
 
         <div className="row-2">
-          <input type="date" aria-label="Date" value={date} onChange={(e) => setDate(e.target.value || today())} />
+          <input type="date" aria-label={t("Date")} value={date} onChange={(e) => setDate(e.target.value || today())} />
           <input
             type="text"
-            placeholder="Note (optional)"
-            aria-label="Note"
+            placeholder={t("Note (optional)")}
+            aria-label={t("Note")}
             value={note}
             maxLength={500}
             onChange={(e) => setNote(e.target.value)}
@@ -155,17 +156,17 @@ export function EntrySheet({ target, onClose }: { target: EntryTarget; onClose: 
         </div>
         {(() => {
           const bm = budgetMonth(date, kind === 'income' || prefs.rollSpending, prefs.rollDay);
-          return bm !== date.slice(0, 7) ? <p className="muted small rolled-hint">Counts towards <span className="rolled">{monthLabel(bm)}</span></p> : null;
+          return bm !== date.slice(0, 7) ? <p className="muted small rolled-hint">{tx("Counts towards {0}", [<span className="rolled">{monthLabel(bm)}</span>])}</p> : null;
         })()}
 
         <p className="hint">
           {editing
             ? kind === 'expense'
-              ? 'Category'
-              : 'Source'
+              ? t("Category")
+              : t("Source")
             : kind === 'expense'
-              ? 'Tap a category to save'
-              : 'Tap a source to save'}
+              ? t("Tap a category to save")
+              : t("Tap a source to save")}
         </p>
         <div className={`tiles${kind === 'income' ? ' sources' : ''}`}>
           {options.map((o) => (
@@ -182,25 +183,25 @@ export function EntrySheet({ target, onClose }: { target: EntryTarget; onClose: 
             </button>
           ))}
         </div>
-        {options.length === 0 && <span className="muted small">Add some in Settings.</span>}
+        {options.length === 0 && <span className="muted small">{t("Add some in Settings.")}</span>}
 
         {editing ? (
           <div className="actions">
             <button type="button" className="btn danger" onClick={del} disabled={busy}>
-              <Icon name="trash" size={18} /> Delete
+              <Icon name="trash" size={18} />{' '}{t("Delete")}
             </button>
             {kind === 'expense' && (
               <button type="button" className="btn ghost" onClick={() => setSplitting(true)} disabled={busy}>
-                Split
+                {t("Split")}
               </button>
             )}
             <button type="submit" className="btn primary" disabled={busy}>
-              Save
+              {t("Save")}
             </button>
           </div>
         ) : (
           <button type="submit" className="btn ghost wide small" disabled={busy}>
-            Save without {kind === 'expense' ? 'category' : 'source'}
+            {t(kind === 'expense' ? 'Save without a category' : 'Save without a source')}
           </button>
         )}
       </form>

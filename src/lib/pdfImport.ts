@@ -81,10 +81,10 @@ const span = (items: Item[]) => ({ l: Math.min(...items.map((i) => i.x)), r: Mat
 
 /** Find the column headings in a line, if it is a heading line. */
 function findColumns(line: Line): Columns | null {
-  const t = text(line).toLowerCase();
-  const hasIn = /money in|paid in|credits?\b|receipts/.test(t);
-  const hasOut = /money out|paid out|debits?\b|payments|withdrawals/.test(t);
-  if (!(/\bdate\b/.test(t) && hasIn && hasOut)) return null;
+  const tt = text(line).toLowerCase();
+  const hasIn = /money in|paid in|credits?\b|receipts/.test(tt);
+  const hasOut = /money out|paid out|debits?\b|payments|withdrawals/.test(tt);
+  if (!(/\bdate\b/.test(tt) && hasIn && hasOut)) return null;
 
   // Headings can be split across several text items ("Money", "In", "(£)") – merge neighbours.
   const words = line.map((i) => ({ ...i, s: i.str.toLowerCase() }));
@@ -207,13 +207,13 @@ export async function parseBankPDF(data: ArrayBuffer): Promise<ParseResult> {
         continue;
       }
       if (!inTable) continue;
-      const t = text(line);
-      if (TABLE_END.test(t)) {
+      const tt = text(line);
+      if (TABLE_END.test(tt)) {
         finish();
         inTable = false;
         continue;
       }
-      if (SKIP.test(t)) {
+      if (SKIP.test(tt)) {
         finish();
         const bal = line.filter((i) => AMOUNT.test(i.str)).pop();
         if (bal) lastBalance = Number(bal.str.replace(/[£,]/g, ''));

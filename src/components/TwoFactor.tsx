@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { errorText, useToast } from './ui';
+import { t, tx } from '../lib/i18n';
 
 /**
  * Two-factor sign-in with an authenticator app (TOTP, e.g. Apple Passwords,
@@ -58,7 +59,7 @@ function CodeInput({ value, onChange, autoFocus }: { value: string; onChange: (v
       pattern="[0-9]{6}"
       maxLength={6}
       placeholder="6-digit code"
-      aria-label="Code from your authenticator app"
+      aria-label={t("Code from your authenticator app")}
       autoFocus={autoFocus}
       required
       value={value}
@@ -81,14 +82,14 @@ export function MfaChallenge({ factorId, onDone }: { factorId: string; onDone: (
     setBusy(false);
     if (error) {
       setCode('');
-      setMsg(/invalid|expired/i.test(error.message) ? "That code didn't work – codes change every 30 seconds, try the current one." : errorText(error));
+      setMsg(/invalid|expired/i.test(error.message) ? t("That code didn't work – codes change every 30 seconds, try the current one.") : errorText(error));
     } else onDone();
   }
   return (
     <form onSubmit={submit} className="stack">
       <CodeInput value={code} onChange={setCode} autoFocus />
       <button className="btn primary wide" disabled={busy || code.length !== 6}>
-        {busy ? 'Checking…' : 'Continue'}
+        {busy ? t("Checking…") : t("Continue")}
       </button>
       {msg && <p className="error-text small">{msg}</p>}
     </form>
@@ -129,12 +130,12 @@ export function TwoFactorSettings({ mfa, intro }: { mfa: MfaState; intro?: strin
     setBusy(false);
     if (error) {
       setCode('');
-      return setMsg("That code didn't match. Check the time on your phone is set automatically, then try the current code.");
+      return setMsg(t("That code didn't match. Check the time on your phone is set automatically, then try the current code."));
     }
     setSetup(null);
     setCode('');
     await mfa.refresh();
-    toast({ text: 'Two-factor sign-in is on' });
+    toast({ text: t("Two-factor sign-in is on") });
   }
 
   async function turnOff() {
@@ -143,52 +144,52 @@ export function TwoFactorSettings({ mfa, intro }: { mfa: MfaState; intro?: strin
     setBusy(true);
     const { error } = await supabase.auth.mfa.unenroll({ factorId: mfa.factorId });
     setBusy(false);
-    if (error) return setMsg(/aal2|assurance/i.test(error.message) ? 'Sign out and back in with your code first, then try again.' : errorText(error));
+    if (error) return setMsg(/aal2|assurance/i.test(error.message) ? t("Sign out and back in with your code first, then try again.") : errorText(error));
     await supabase.auth.refreshSession();
     await mfa.refresh();
-    toast({ text: 'Two-factor sign-in is off' });
+    toast({ text: t("Two-factor sign-in is off") });
   }
-  const confirm2 = () => window.confirm('Turn off two-factor sign-in? Your password alone will be enough to sign in.');
+  const confirm2 = () => window.confirm(t("Turn off two-factor sign-in? Your password alone will be enough to sign in."));
 
   return (
     <section className="card" id="two-factor">
-      <h3>Two-factor sign-in</h3>
+      <h3>{t("Two-factor sign-in")}</h3>
       {mfa.loading ? (
-        <p className="muted small">Checking…</p>
+        <p className="muted small">{t("Checking…")}</p>
       ) : mfa.enrolled ? (
         <>
           <p className="muted small" style={{ marginTop: -4 }}>
-            <span className="pill ok">On</span> After your password or email link, Quid asks for a code from your authenticator app.
+            {tx("{0} After your password or email link, Quid asks for a code from your authenticator app.", [<span className="pill ok">{t("On")}</span>])}
           </p>
           <button type="button" className="btn ghost wide" disabled={busy} onClick={() => void turnOff()}>
-            Turn off
+            {t("Turn off")}
           </button>
         </>
       ) : setup ? (
         <form onSubmit={confirm} className="stack">
           <p className="muted small" style={{ margin: 0 }}>
-            1. Scan this with your authenticator app – on iPhone, the camera or the Passwords app works. Or tap and hold the key below to copy it.
+            {t("1. Scan this with your authenticator app – on iPhone, the camera or the Passwords app works. Or tap and hold the key below to copy it.")}
           </p>
-          <img className="qr" src={setup.qr} alt="QR code for your authenticator app" width={180} height={180} />
+          <img className="qr" src={setup.qr} alt={t("QR code for your authenticator app")} width={180} height={180} />
           <code className="secret">{setup.secret}</code>
-          <p className="muted small" style={{ margin: 0 }}>2. Type the 6-digit code it shows.</p>
+          <p className="muted small" style={{ margin: 0 }}>{t("2. Type the 6-digit code it shows.")}</p>
           <CodeInput value={code} onChange={setCode} autoFocus />
           <div className="row-2">
             <button type="button" className="btn ghost" onClick={() => { setSetup(null); setCode(''); }}>
-              Cancel
+              {t("Cancel")}
             </button>
             <button className="btn primary" disabled={busy || code.length !== 6}>
-              {busy ? 'Checking…' : 'Turn on'}
+              {busy ? t("Checking…") : t("Turn on")}
             </button>
           </div>
         </form>
       ) : (
         <>
           <p className="muted small" style={{ marginTop: -4 }}>
-            {intro ?? 'Add a code from an authenticator app when you sign in, so a stolen password isn\'t enough to get into your account.'}
+            {intro ?? t("Add a code from an authenticator app when you sign in, so a stolen password isn't enough to get into your account.")}
           </p>
           <button type="button" className="btn soft wide" disabled={busy} onClick={() => void start()}>
-            Set up two-factor
+            {t("Set up two-factor")}
           </button>
         </>
       )}

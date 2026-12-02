@@ -1,4 +1,5 @@
 import { money } from '../lib/format';
+import { t, tx } from '../lib/i18n';
 
 /** Compact "where it went": one stacked bar, then the top categories with their share. */
 export function CategoryBars({ data, onMore, top = 5 }: { data: { label: string; value: number; color: string }[]; onMore?: () => void; top?: number }) {
@@ -10,7 +11,7 @@ export function CategoryBars({ data, onMore, top = 5 }: { data: { label: string;
   return (
     <div className="catbars">
       <div className="catbars-total">{money(total)}</div>
-      <div className="catbars-stack" role="img" aria-label="Share of spending by category">
+      <div className="catbars-stack" role="img" aria-label={t("Share of spending by category")}>
         {sorted.map((c) => (
           <span key={c.label} style={{ width: `${(c.value / total) * 100}%`, background: c.color }} />
         ))}
@@ -30,7 +31,7 @@ export function CategoryBars({ data, onMore, top = 5 }: { data: { label: string;
             <span className="name">
               {onMore ? (
                 <button type="button" className="link-btn" onClick={onMore}>
-                  {rest.length} more
+                  {tx("{0} more", [rest.length])}
                 </button>
               ) : (
                 `${rest.length} more`

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { isLocked, noteHidden, noteVisible, unlock } from '../lib/lock';
 import { supabase } from '../lib/supabase';
 import { errorText } from './ui';
+import { t } from '../lib/i18n';
 
 /** Covers the app until Face ID / Touch ID / device PIN succeeds. */
 export function AppLock({ children }: { children: React.ReactNode }) {
@@ -27,7 +28,7 @@ export function AppLock({ children }: { children: React.ReactNode }) {
       setLocked(false);
     } catch (e) {
       const msg = errorText(e);
-      setError(/abort|cancel|NotAllowed/i.test(msg) ? 'Not unlocked – try again.' : msg);
+      setError(/abort|cancel|NotAllowed/i.test(msg) ? t("Not unlocked – try again.") : msg);
     }
   }
 
@@ -36,13 +37,13 @@ export function AppLock({ children }: { children: React.ReactNode }) {
     <div className="lock-screen">
       <div className="lock-card">
         <img src={`${import.meta.env.BASE_URL}pwa-192.png`} alt="" width={64} height={64} className="login-logo" />
-        <h1>Quid is locked</h1>
+        <h1>{t("Quid is locked")}</h1>
         <button type="button" className="btn primary wide" onClick={() => void tryUnlock()} autoFocus>
-          Unlock with Face ID
+          {t("Unlock with Face ID")}
         </button>
         {error && <p className="error-text small">{error}</p>}
         <button type="button" className="link-btn" onClick={() => void supabase.auth.signOut()}>
-          Can't use Face ID? Log out and sign in with your password
+          {t("Can't use Face ID? Log out and sign in with your password")}
         </button>
       </div>
     </div>

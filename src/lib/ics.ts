@@ -1,4 +1,5 @@
 import type { Bill } from './types';
+import { t } from './i18n';
 
 const RRULE: Record<string, string | null> = {
   weekly: 'FREQ=WEEKLY',
@@ -25,7 +26,7 @@ const fold = (line: string) => {
 /** One all-day repeating event per bill, with an alert at 9am the day before. */
 export function billsToICS(bills: Bill[]): string {
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Quid//Bills//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Quid bills'];
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Quid//Bills//EN', 'CALSCALE:GREGORIAN', `X-WR-CALNAME:${t('Quid bills')}`];
   for (const b of bills) {
     const day = b.next_due.replace(/-/g, '');
     const amount = `£${b.amount.toFixed(2)}`;
@@ -34,12 +35,12 @@ export function billsToICS(bills: Bill[]): string {
       `UID:quid-bill-${b.id}@quid`,
       `DTSTAMP:${stamp}`,
       `DTSTART;VALUE=DATE:${day}`,
-      `SUMMARY:${esc(`${b.name} – ${amount} due`)}`,
-      `DESCRIPTION:${esc(`${amount} due. Tick it off in Quid when paid.`)}`,
+      `SUMMARY:${esc(t("{0} – {1} due", [b.name, amount]))}`,
+      `DESCRIPTION:${esc(t("{0} due. Tick it off in Quid when paid.", [amount]))}`,
       ...(RRULE[b.frequency] ? [`RRULE:${RRULE[b.frequency]}`] : []),
       'BEGIN:VALARM',
       'ACTION:DISPLAY',
-      `DESCRIPTION:${esc(`${b.name} (${amount}) is due tomorrow`)}`,
+      `DESCRIPTION:${esc(t("{0} ({1}) is due tomorrow", [b.name, amount]))}`,
       'TRIGGER:-PT15H',
       'END:VALARM',
       'END:VEVENT',

@@ -10,6 +10,8 @@ import { normalisePaydays, paydayIn, type PaydaySettings } from './features';
 import { addDays, fromISODate, nextDueDate, toISODate, today } from './format';
 import { useMeta } from './meta';
 import { useToast } from '../components/ui';
+import { t, tp } from './i18n';
+import { canonicalName } from './defaults';
 
 export const normaliseAutoBills = (raw: unknown): string[] => (Array.isArray(raw) ? raw.filter((x): x is string => typeof x === 'string').slice(0, 200) : []);
 
@@ -49,15 +51,15 @@ export function useAutoLog() {
     if (ran.current || data.loading || data.error) return;
     ran.current = true;
     void (async () => {
-      const t = today();
+      const tt = today();
       let logged = 0;
       try {
         // ---- bills
-        const billsCat = data.categories.find((c) => c.name.toLowerCase() === 'bills')?.id ?? null;
+        const billsCat = data.categories.find((c) => canonicalName(c.name) === 'bills')?.id ?? null;
         for (const b of data.bills) {
-          if (!autoBills.includes(b.id) || b.next_due > t) continue;
+          if (!autoBills.includes(b.id) || b.next_due > tt) continue;
           let due = b.next_due;
-          for (let n = 0; due <= t && n < 24; n++) {
+          for (let n = 0; due <= tt && n < 24; n++) {
             const id = await stableId(`bill:${b.id}:${due}`);
             try {
               await data.insert('expenses', { id, amount: b.amount, date: due, category_id: b.category_id ?? billsCat, note: b.name });
@@ -77,11 +79,11 @@ export function useAutoLog() {
           let changed = false;
           const items = [];
           for (const p of paydays.items) {
-            if (!p.auto || !(p.amount > 0) || !p.autoFrom || p.autoFrom > t) {
+            if (!p.auto || !(p.amount > 0) || !p.autoFrom || p.autoFrom > tt) {
               items.push(p);
               continue;
             }
-            for (const date of paydaysBetween(p.autoFrom, t, p)) {
+            for (const date of paydaysBetween(p.autoFrom, tt, p)) {
               const id = await stableId(`pay:${p.id}:${date}`);
               try {
                 await data.insert('income', { id, amount: p.amount, date, source_id: p.sourceId, note: 'Pay' });
@@ -90,14 +92,14 @@ export function useAutoLog() {
                 if (!isDuplicate(e)) throw e;
               }
             }
-            items.push({ ...p, autoFrom: toISODate(addDays(fromISODate(t), 1)) });
+            items.push({ ...p, autoFrom: toISODate(addDays(fromISODate(tt), 1)) });
             changed = true;
           }
           if (changed) await setPaydays({ ...paydays, items } as PaydaySettings);
         }
-        if (logged) toast({ text: `Logged ${logged} automatic ${logged === 1 ? 'entry' : 'entries'}` });
+        if (logged) toast({ text: tp(logged, 'Logged {n} automatic entry', 'Logged {n} automatic entries') });
       } catch (e) {
-        toast({ text: `Couldn't add automatic entries: ${(e as Error)?.message ?? e}`, error: true });
+        toast({ text: t("Couldn't add automatic entries: {0}", [(e as Error)?.message ?? e]), error: true });
       }
     })();
   }, [data, autoBills, paydays, setPaydays, toast]);

@@ -1,3 +1,4 @@
+import { t } from './i18n';
 /**
  * Face ID / Touch ID / device-PIN lock using a platform passkey (WebAuthn).
  * This is a local app lock: it stops someone holding your unlocked phone from opening the app.
@@ -39,7 +40,7 @@ export async function enableLock(email: string): Promise<void> {
     publicKey: {
       challenge: challenge(),
       rp: { name: 'Quid', id: location.hostname },
-      user: { id: crypto.getRandomValues(new Uint8Array(16)), name: email || 'Quid', displayName: 'Quid app lock' },
+      user: { id: crypto.getRandomValues(new Uint8Array(16)), name: email || 'Quid', displayName: t("Quid app lock") },
       pubKeyCredParams: [
         { type: 'public-key', alg: -7 },
         { type: 'public-key', alg: -257 },

@@ -4,6 +4,7 @@ import { useData } from '../lib/data';
 import { currentMonth, monthLabel, shiftMonth, today } from '../lib/format';
 import { useMonths } from '../lib/months';
 import { Icon, errorText, useToast } from './ui';
+import { t, tx } from '../lib/i18n';
 
 const KEY = 'backup-month';
 const read = () => {
@@ -36,7 +37,7 @@ export function BackupNudge() {
       await saveFile(`quid-backup-${prev}.csv`, exportAllCSV({ ...data, incomeMonth: months.incomeMonth, expenseMonth: months.expenseMonth }));
       write(prev);
       setDone(prev);
-      toast({ text: 'Backup saved' });
+      toast({ text: t("Backup saved") });
     } catch (e) {
       toast({ text: errorText(e), error: true });
     }
@@ -45,13 +46,13 @@ export function BackupNudge() {
     <section className="card slim-row">
       <span className="slim-icon" aria-hidden="true"><Icon name="box" size={17} /></span>
       <span className="row-main">
-        <span className="row-title">Back up {monthLabel(prev).split(' ')[0]}</span>
-        <span className="row-sub">Everything as a CSV file</span>
+        <span className="row-title">{tx("Back up {0}", [monthLabel(prev).split(' ')[0]])}</span>
+        <span className="row-sub">{t("Everything as a CSV file")}</span>
       </span>
       <button type="button" className="btn soft small" onClick={() => void backup()}>
-        Download
+        {t("Download")}
       </button>
-      <button type="button" className="icon-btn slim-close" aria-label="Not now" onClick={() => (write(prev), setDone(prev))}>
+      <button type="button" className="icon-btn slim-close" aria-label={t("Not now")} onClick={() => (write(prev), setDone(prev))}>
         <Icon name="close" size={16} />
       </button>
     </section>

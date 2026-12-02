@@ -4,6 +4,7 @@ import { useData } from '../lib/data';
 import { normaliseTax, taxYear, type TaxPot } from '../lib/features';
 import { money, parseAmount, today, ukDate } from '../lib/format';
 import { useMeta } from '../lib/meta';
+import { t, tx } from '../lib/i18n';
 
 /** Limited-company tax pot: how much of this tax year's company income to keep aside, and how much you have. */
 export function Tax() {
@@ -13,16 +14,16 @@ export function Tax() {
   const [amount, setAmount] = useState('');
   const [editing, setEditing] = useState(false);
 
-  const save = async (t: TaxPot, msg = 'Saved') => {
+  const save = async (tt: TaxPot, msg = t("Saved")) => {
     try {
-      await setTax(t);
+      await setTax(tt);
       toast({ text: msg });
     } catch (e) {
       toast({ text: errorText(e), error: true });
     }
   };
 
-  if (!tax.enabled || editing) return <TaxSetup tax={tax} onSave={(t) => void save({ ...t, enabled: true }, 'Tax pot set up').then(() => setEditing(false))} onCancel={tax.enabled ? () => setEditing(false) : undefined} />;
+  if (!tax.enabled || editing) return <TaxSetup tax={tax} onSave={(tt) => void save({ ...tt, enabled: true }, t("Tax pot set up")).then(() => setEditing(false))} onCancel={tax.enabled ? () => setEditing(false) : undefined} />;
 
   const ty = taxYear(today());
   const companyIncome = income.filter((i) => i.source_id && tax.sourceIds.includes(i.source_id) && i.date >= ty.start && i.date <= ty.end);
@@ -38,41 +39,41 @@ export function Tax() {
     e.preventDefault();
     const v = parseAmount(amount);
     if (!(v > 0)) return;
-    await save({ ...tax, setAside: [...tax.setAside, { id: crypto.randomUUID(), date: today(), amount: v }] }, `Added ${money(v)} to your tax pot`);
+    await save({ ...tax, setAside: [...tax.setAside, { id: crypto.randomUUID(), date: today(), amount: v }] }, t("Added {0} to your tax pot", [money(v)]));
     setAmount('');
   }
 
   return (
     <>
       <section className="hero">
-        <span className="label">Tax pot · {ty.label} tax year</span>
+        <span className="label">{tx("Tax pot · {0} tax year", [ty.label])}</span>
         <span className="hero-amount">{money(have)}</span>
         <span className="hero-sub">
-          set aside of {money(shouldHave)} ({tax.pct}% of {money(total)} company income)
+          {tx("set aside of {0} ({1}% of {2} company income)", [money(shouldHave), tax.pct, money(total)])}
         </span>
         <div className="hero-bar">
           <div className="track">
             <div className="fill" style={{ width: `${shouldHave > 0 ? Math.min(100, (have / shouldHave) * 100) : 100}%` }} />
           </div>
           <div className="caption">
-            <span>{owe > 0 ? `${money(owe)} still to set aside` : 'All caught up ✓'}</span>
-            <span>6 Apr – 5 Apr</span>
+            <span>{owe > 0 ? t("{0} still to set aside", [money(owe)]) : t("All caught up ✓")}</span>
+            <span>{t("6 Apr – 5 Apr")}</span>
           </div>
         </div>
       </section>
 
       <section className="card">
-        <h3>Move money to your tax pot</h3>
-        <p className="muted small" style={{ marginTop: -4 }}>Record money you've moved into a separate savings account for tax.</p>
+        <h3>{t("Move money to your tax pot")}</h3>
+        <p className="muted small" style={{ marginTop: -4 }}>{t("Record money you've moved into a separate savings account for tax.")}</p>
         <form className="add-row" onSubmit={addMove}>
-          <input inputMode="decimal" placeholder={owe > 0 ? owe.toFixed(2) : '0.00'} aria-label="Amount moved to tax pot" value={amount} onChange={(e) => setAmount(e.target.value)} />
+          <input inputMode="decimal" placeholder={owe > 0 ? owe.toFixed(2) : '0.00'} aria-label={t("Amount moved to tax pot")} value={amount} onChange={(e) => setAmount(e.target.value)} />
           <button className="btn primary" disabled={!amount.trim()}>
-            Add
+            {t("Add")}
           </button>
         </form>
         {owe > 0 && (
           <button type="button" className="link-btn" onClick={() => setAmount(owe.toFixed(2))}>
-            Use {money(owe)} (what's outstanding)
+            {tx("Use {0} (what's outstanding)", [money(owe)])}
           </button>
         )}
         {moves.length > 0 && (
@@ -83,7 +84,7 @@ export function Tax() {
                   <span className="row-title">{money(m.amount)}</span>
                   <span className="row-sub">{ukDate(m.date)}</span>
                 </span>
-                <button type="button" className="icon-btn danger-text" aria-label="Remove" onClick={() => void save({ ...tax, setAside: tax.setAside.filter((x) => x.id !== m.id) }, 'Removed')}>
+                <button type="button" className="icon-btn danger-text" aria-label={t("Remove")} onClick={() => void save({ ...tax, setAside: tax.setAside.filter((x) => x.id !== m.id) }, t("Removed"))}>
                   <Icon name="trash" size={18} />
                 </button>
               </li>
@@ -94,9 +95,9 @@ export function Tax() {
 
       <section className="card">
         <div className="card-head">
-          <h3>Company income this tax year</h3>
+          <h3>{t("Company income this tax year")}</h3>
           <button type="button" className="link-btn" onClick={() => setEditing(true)}>
-            Settings
+            {t("Settings")}
           </button>
         </div>
         {bySource.size ? (
@@ -104,39 +105,37 @@ export function Tax() {
             {[...bySource].map(([id, v]) => (
               <li key={id} className="row">
                 <span className="row-main">
-                  <span className="row-title">{sourceById.get(id)?.name ?? 'Source'}</span>
-                  <span className="row-sub">set aside {money((v * tax.pct) / 100)}</span>
+                  <span className="row-title">{sourceById.get(id)?.name ?? t("Source")}</span>
+                  <span className="row-sub">{tx("set aside {0}", [money((v * tax.pct) / 100)])}</span>
                 </span>
                 <span className="row-amount income-text">{money(v)}</span>
               </li>
             ))}
           </ul>
         ) : (
-          <Empty icon="🏢">No income from {tax.sourceIds.map((id) => sourceById.get(id)?.name).filter(Boolean).join(' or ') || 'your company sources'} since 6 April yet.</Empty>
+          <Empty icon="🏢">{tx("No income from {0} since 6 April yet.", [tax.sourceIds.map((id) => sourceById.get(id)?.name).filter(Boolean).join(' or ') || t("your company sources")])}</Empty>
         )}
       </section>
       <p className="muted small disclaimer">
-        A savings guide, not tax advice. What you actually owe depends on salary, dividends, allowances and your company's
-        accounts – check with your accountant or gov.uk.
+        {t("A savings guide, not tax advice. What you actually owe depends on salary, dividends, allowances and your company's accounts – check with your accountant or gov.uk.")}
       </p>
     </>
   );
 }
 
-function TaxSetup({ tax, onSave, onCancel }: { tax: TaxPot; onSave: (t: TaxPot) => void; onCancel?: () => void }) {
+function TaxSetup({ tax, onSave, onCancel }: { tax: TaxPot; onSave: (tt: TaxPot) => void; onCancel?: () => void }) {
   const { income_sources } = useData();
   const [pct, setPct] = useState(tax.pct);
   const [ids, setIds] = useState<string[]>(tax.sourceIds.length ? tax.sourceIds : income_sources.filter((s) => /ltd|limited|company|dividend|director/i.test(s.name)).map((s) => s.id));
   return (
     <section className="card">
-      <h3>Tax pot for your limited company</h3>
+      <h3>{t("Tax pot for your limited company")}</h3>
       <p className="muted small" style={{ marginTop: -4 }}>
-        Keep a share of company income aside so tax bills (Self Assessment on dividends, or anything else you owe) are never a
-        surprise. Pick which income counts and what percentage to keep.
+        {t("Keep a share of company income aside so tax bills (Self Assessment on dividends, or anything else you owe) are never a surprise. Pick which income counts and what percentage to keep.")}
       </p>
       <div className="form">
         <label>
-          Company income sources
+          {t("Company income sources")}
           <div className="check-list">
             {income_sources.map((s) => (
               <label key={s.id} className="check">
@@ -147,11 +146,11 @@ function TaxSetup({ tax, onSave, onCancel }: { tax: TaxPot; onSave: (t: TaxPot) 
           </div>
         </label>
         <label>
-          Set aside
-          <select value={pct} onChange={(e) => setPct(Number(e.target.value))} aria-label="Percentage to set aside">
+          {t("Set aside")}
+          <select value={pct} onChange={(e) => setPct(Number(e.target.value))} aria-label={t("Percentage to set aside")}>
             {[5, 7.5, 10, 15, 20, 25, 30, 35, 40].map((p) => (
               <option key={p} value={p}>
-                {p}% of company income
+                {tx("{0}% of company income", [p])}
               </option>
             ))}
           </select>
@@ -159,11 +158,11 @@ function TaxSetup({ tax, onSave, onCancel }: { tax: TaxPot; onSave: (t: TaxPot) 
         <div className="actions">
           {onCancel && (
             <button type="button" className="btn ghost" onClick={onCancel}>
-              Cancel
+              {t("Cancel")}
             </button>
           )}
           <button type="button" className="btn primary" disabled={!ids.length} onClick={() => onSave({ ...tax, pct, sourceIds: ids })}>
-            {onCancel ? 'Save' : 'Start tax pot'}
+            {onCancel ? t("Save") : t("Start tax pot")}
           </button>
         </div>
       </div>

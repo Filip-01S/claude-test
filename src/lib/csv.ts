@@ -1,5 +1,6 @@
 import { ukDate } from './format';
 import type { Bill, Category, Expense, Income, IncomeSource, SavingsGoal } from './types';
+import { t } from './i18n';
 
 function cell(v: unknown): string {
   if (v === null || v === undefined) return '';
@@ -30,28 +31,28 @@ const ym = (s: string | undefined) => (s ? `${s.slice(5, 7)}/${s.slice(0, 4)}` :
 /** One spreadsheet-friendly file containing every record. */
 export function exportAllCSV(d: All): string {
   const header = [
-    'Type',
-    'Date',
-    'Name',
-    'Amount (GBP)',
-    'Category / Source',
-    'Frequency',
-    'Next due',
-    'Target (GBP)',
-    'Saved (GBP)',
-    'Target date',
-    'Note',
-    'Counts towards (MM/YYYY)',
+    t("Type"),
+    t("Date"),
+    t("Name"),
+    t("Amount (GBP)"),
+    t("Category / Source"),
+    t("Frequency"),
+    t("Next due"),
+    t("Target (GBP)"),
+    t("Saved (GBP)"),
+    t("Target date"),
+    t("Note"),
+    t("Counts towards (MM/YYYY)"),
   ];
   const rows: unknown[][] = [];
   for (const i of [...d.income].sort((a, b) => a.date.localeCompare(b.date)))
-    rows.push(['Income', ukDate(i.date), '', i.amount.toFixed(2), d.sourceById.get(i.source_id ?? '')?.name ?? '', '', '', '', '', '', i.note, ym(d.incomeMonth?.(i))]);
+    rows.push([t("Income"), ukDate(i.date), '', i.amount.toFixed(2), d.sourceById.get(i.source_id ?? '')?.name ?? '', '', '', '', '', '', i.note, ym(d.incomeMonth?.(i))]);
   for (const e of [...d.expenses].sort((a, b) => a.date.localeCompare(b.date)))
-    rows.push(['Spending', ukDate(e.date), '', e.amount.toFixed(2), d.categoryById.get(e.category_id ?? '')?.name ?? '', '', '', '', '', '', e.note, ym(d.expenseMonth?.(e))]);
+    rows.push([t("Spending"), ukDate(e.date), '', e.amount.toFixed(2), d.categoryById.get(e.category_id ?? '')?.name ?? '', '', '', '', '', '', e.note, ym(d.expenseMonth?.(e))]);
   for (const b of d.bills)
-    rows.push(['Bill', '', b.name, b.amount.toFixed(2), d.categoryById.get(b.category_id ?? '')?.name ?? '', b.frequency, ukDate(b.next_due), '', '', '', b.note]);
+    rows.push([t("Bill"), '', b.name, b.amount.toFixed(2), d.categoryById.get(b.category_id ?? '')?.name ?? '', b.frequency, ukDate(b.next_due), '', '', '', b.note]);
   for (const g of d.savings_goals)
-    rows.push(['Savings goal', ukDate(g.created_at.slice(0, 10)), g.name, '', '', '', '', g.target_amount.toFixed(2), g.saved_amount.toFixed(2), ukDate(g.target_date), '']);
+    rows.push([t("Savings goal"), ukDate(g.created_at.slice(0, 10)), g.name, '', '', '', '', g.target_amount.toFixed(2), g.saved_amount.toFixed(2), ukDate(g.target_date), '']);
   return toCSV(header, rows);
 }
 

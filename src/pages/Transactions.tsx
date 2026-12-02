@@ -5,6 +5,7 @@ import { Empty, MonthPicker } from '../components/ui';
 import { useData } from '../lib/data';
 import { useMonths } from '../lib/months';
 import { currentMonth, friendlyDate, money, monthShort, ukDate } from '../lib/format';
+import { t, tx, tp } from '../lib/i18n';
 
 /** List of spending or income with month + category/source filters. Tap a row to edit. */
 export function Transactions({ kind, onEdit }: { kind: 'expense' | 'income'; onEdit: (t: EntryTarget) => void }) {
@@ -54,31 +55,31 @@ export function Transactions({ kind, onEdit }: { kind: 'expense' | 'income'; onE
         <input
           type="search"
           inputMode="search"
-          placeholder={isSpend ? 'Search spending – e.g. Amazon' : 'Search income'}
-          aria-label="Search"
+          placeholder={isSpend ? t("Search spending – e.g. Amazon") : t("Search income")}
+          aria-label={t("Search")}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
       </div>
-      {q ? <p className="muted small search-note">Searching all months</p> : <MonthPicker value={month} onChange={setMonth} allowAll />}
+      {q ? <p className="muted small search-note">{t("Searching all months")}</p> : <MonthPicker value={month} onChange={setMonth} allowAll />}
       {importing && <ImportSheet onClose={() => setImporting(false)} />}
 
       <div className="filter-bar">
-        <select value={filter} onChange={(e) => setFilter(e.target.value)} aria-label={isSpend ? 'Filter by category' : 'Filter by source'}>
-          <option value="all">{isSpend ? 'All categories' : 'All sources'}</option>
+        <select value={filter} onChange={(e) => setFilter(e.target.value)} aria-label={isSpend ? t("Filter by category") : t("Filter by source")}>
+          <option value="all">{isSpend ? t("All categories") : t("All sources")}</option>
           {options.map((o) => (
             <option key={o.id} value={o.id}>
               {'emoji' in o && o.emoji ? `${o.emoji} ` : ''}
               {o.name}
             </option>
           ))}
-          <option value="none">{isSpend ? 'Uncategorised' : 'No source'}</option>
+          <option value="none">{isSpend ? t("Uncategorised") : t("No source")}</option>
         </select>
-        <button type="button" className="btn small ghost" onClick={() => setImporting(true)} title="Import a bank statement (PDF or CSV)">
-          Import
+        <button type="button" className="btn small ghost" onClick={() => setImporting(true)} title={t("Import a bank statement (PDF or CSV)")}>
+          {t("Import")}
         </button>
         <div className="total-pill">
-          <span className="muted small">{rows.length} {rows.length === 1 ? 'entry' : 'entries'}</span>
+          <span className="muted small">{tp(rows.length, '{n} entry', '{n} entries')}</span>
           <strong className={isSpend ? 'spend-text' : 'income-text'}>{money(total)}</strong>
         </div>
       </div>
@@ -86,7 +87,11 @@ export function Transactions({ kind, onEdit }: { kind: 'expense' | 'income'; onE
       {groups.length === 0 ? (
         <section className="card">
           <Empty icon={isSpend ? '🧾' : '💷'}>
-            {q ? `Nothing matches “${query.trim()}”.` : `Nothing here${month === 'all' ? '' : ' for this month'}. Tap + to add ${isSpend ? 'spending' : 'income'}.`}
+            {q ? t("Nothing matches “{0}”.", [query.trim()]) : t(
+                    month === 'all'
+                      ? isSpend ? 'Nothing here. Tap + to add spending.' : 'Nothing here. Tap + to add income.'
+                      : isSpend ? 'Nothing here for this month. Tap + to add spending.' : 'Nothing here for this month. Tap + to add income.',
+                  )}
           </Empty>
         </section>
       ) : (
@@ -102,7 +107,7 @@ export function Transactions({ kind, onEdit }: { kind: 'expense' | 'income'; onE
               {g.items.map((r) => {
                 const cat = isSpend && r.ref ? categoryById.get(r.ref) : undefined;
                 const src = !isSpend && r.ref ? sourceById.get(r.ref) : undefined;
-                const name = isSpend ? (cat?.name ?? 'Uncategorised') : (src?.name ?? 'Income');
+                const name = isSpend ? (cat?.name ?? t("Uncategorised")) : (src?.name ?? t("Income"));
                 return (
                   <li key={r.id}>
                     <button
@@ -124,7 +129,7 @@ export function Transactions({ kind, onEdit }: { kind: 'expense' | 'income'; onE
                           <span className="row-sub">
                             {r.note ? name : ''}
                             {r.note && r.bm !== r.date.slice(0, 7) ? ' · ' : ''}
-                            {r.bm !== r.date.slice(0, 7) && <span className="rolled">counts for {monthShort(r.bm)}</span>}
+                            {r.bm !== r.date.slice(0, 7) && <span className="rolled">{tx("counts for {0}", [monthShort(r.bm)])}</span>}
                           </span>
                         )}
                       </span>

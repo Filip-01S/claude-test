@@ -7,6 +7,7 @@ import { analyseSavings, type SavingsAnalysis } from '../lib/savings';
 import { useTargets } from '../lib/targets';
 import { Goals } from './Goals';
 import { Tax } from './Tax';
+import { t, tx, tp } from '../lib/i18n';
 
 type View = 'potential' | 'targets' | 'goals' | 'tax';
 
@@ -33,16 +34,16 @@ export function Savings() {
     <div className="page">
       <div className="segmented savings-tabs" role="tablist">
         <button type="button" role="tab" className={view === 'potential' ? 'on' : ''} onClick={() => pick('potential')}>
-          Potential
+          {t("Potential")}
         </button>
         <button type="button" role="tab" className={view === 'targets' ? 'on' : ''} onClick={() => pick('targets')}>
-          Targets
+          {t("Targets")}
         </button>
         <button type="button" role="tab" className={view === 'goals' ? 'on' : ''} onClick={() => pick('goals')}>
-          Goals
+          {t("Goals")}
         </button>
         <button type="button" role="tab" className={view === 'tax' ? 'on' : ''} onClick={() => pick('tax')}>
-          Tax
+          {t("Tax")}
         </button>
       </div>
       {view === 'potential' && <Potential a={analysis} onTargets={() => pick('targets')} />}
@@ -80,37 +81,37 @@ function Potential({ a, onTargets }: { a: SavingsAnalysis; onTargets: () => void
   if (expenses.length < 3)
     return (
       <section className="card">
-        <Empty icon="💡">Once there are a few weeks of spending in here, this will show where money's going that you might not miss.</Empty>
+        <Empty icon="💡">{t("Once there are a few weeks of spending in here, this will show where money's going that you might not miss.")}</Empty>
       </section>
     );
 
-  const based = a.refMonths.length === 1 && a.refMonths[0] === currentMonth() ? 'this month so far' : `your last ${a.refMonths.length === 1 ? 'month' : `${a.refMonths.length} months`} (${a.refMonths.map(monthShort).reverse().join(', ')})`;
+  const based = a.refMonths.length === 1 && a.refMonths[0] === currentMonth() ? t("this month so far") : tp(a.refMonths.length, 'your last month ({list})', 'your last {n} months ({list})', { list: a.refMonths.map(monthShort).reverse().join(', ') });
 
   return (
     <>
       <section className="hero">
-        <span className="label">Room to save</span>
-        <span className="hero-amount">{money(a.potentialMonthly)}<span className="per">/month</span></span>
-        <span className="hero-sub">Roughly {money(a.potentialMonthly * 12)} a year, going by {based}</span>
+        <span className="label">{t("Room to save")}</span>
+        <span className="hero-amount">{money(a.potentialMonthly)}<span className="per">{t("/month")}</span></span>
+        <span className="hero-sub">{tx("Roughly {0} a year, going by {1}", [money(a.potentialMonthly * 12), based])}</span>
       </section>
 
       <div className="stats">
         <div className="stat">
-          <span className="label">Usual income</span>
+          <span className="label">{t("Usual income")}</span>
           <span className="stat-value income-text">{money(a.avgIncome)}</span>
         </div>
         <div className="stat">
-          <span className="label">Usual spending</span>
+          <span className="label">{t("Usual spending")}</span>
           <span className="stat-value spend-text">{money(a.avgSpending)}</span>
         </div>
         <div className="stat">
-          <span className="label">You keep</span>
+          <span className="label">{t("You keep")}</span>
           <span className="stat-value">{a.keptPct === null ? '–' : `${Math.max(0, Math.round(a.keptPct))}%`}</span>
         </div>
       </div>
 
       <section className="card">
-        <h3>Ideas</h3>
+        <h3>{t("Ideas")}</h3>
         {a.suggestions.length ? (
           <ul className="ideas">
             {a.suggestions.map((s, i) => (
@@ -119,7 +120,7 @@ function Potential({ a, onTargets }: { a: SavingsAnalysis; onTargets: () => void
                 <div className="idea-main">
                   <div className="idea-top">
                     <strong>{s.title}</strong>
-                    {s.monthly > 0 && <span className="pill save">~{money(s.monthly)}/mo</span>}
+                    {s.monthly > 0 && <span className="pill save">{tx("~{0}/mo", [money(s.monthly)])}</span>}
                   </div>
                   <p>{s.detail}</p>
                 </div>
@@ -127,11 +128,11 @@ function Potential({ a, onTargets }: { a: SavingsAnalysis; onTargets: () => void
             ))}
           </ul>
         ) : (
-          <Empty icon="🌱">Nothing jumps out – your spending's been steady. Targets will help keep it that way.</Empty>
+          <Empty icon="🌱">{t("Nothing jumps out – your spending's been steady. Targets will help keep it that way.")}</Empty>
         )}
-        <p className="muted small disclaimer">Estimates based only on what you've logged – general information, not financial advice.</p>
+        <p className="muted small disclaimer">{t("Estimates based only on what you've logged – general information, not financial advice.")}</p>
         <button type="button" className="btn soft wide" onClick={onTargets} style={{ marginTop: 12 }}>
-          <Icon name="goals" size={18} /> Set spending targets
+          <Icon name="goals" size={18} />{' '}{t("Set spending targets")}
         </button>
       </section>
 
@@ -156,7 +157,7 @@ function TargetsView({ a }: { a: SavingsAnalysis }) {
   for (const e of expenses) if (e.category_id && expenseMonth(e) === lastMonth) lastSpent.set(e.category_id, (lastSpent.get(e.category_id) ?? 0) + e.amount);
   const carriedFor = (id: string) => (targets.rollover && targets.budgets[id] ? Math.round((targets.budgets[id] - (lastSpent.get(id) ?? 0)) * 100) / 100 : 0);
 
-  async function save(next: typeof targets, msg = 'Saved') {
+  async function save(next: typeof targets, msg = t("Saved")) {
     try {
       await setTargets(next);
       toast({ text: msg });
@@ -173,7 +174,7 @@ function TargetsView({ a }: { a: SavingsAnalysis }) {
       delete n[id];
       return n;
     });
-    if (!Number.isFinite(v) || v < 0) return toast({ text: 'Enter an amount in £', error: true });
+    if (!Number.isFinite(v) || v < 0) return toast({ text: t("Enter an amount in £"), error: true });
     const budgets = { ...targets.budgets };
     if (v > 0) budgets[id] = v;
     else delete budgets[id];
@@ -184,7 +185,7 @@ function TargetsView({ a }: { a: SavingsAnalysis }) {
   function applySuggested(overwrite: boolean) {
     const budgets = { ...targets.budgets };
     for (const c of a.categories) if (c.id && c.suggestedTarget > 0 && (overwrite || !budgets[c.id])) budgets[c.id] = c.suggestedTarget;
-    void save({ ...targets, budgets }, 'Targets set from your spending');
+    void save({ ...targets, budgets }, t("Targets set from your spending"));
   }
 
   const totalTargets = Object.entries(targets.budgets)
@@ -198,11 +199,11 @@ function TargetsView({ a }: { a: SavingsAnalysis }) {
     <>
       <section className="card">
         <div className="card-head">
-          <h3>Keep from each month's income</h3>
+          <h3>{t("Keep from each month's income")}</h3>
           <select
             className="keep-select"
             value={targets.keepPct}
-            aria-label="Target share of income to keep"
+            aria-label={t("Target share of income to keep")}
             onChange={(e) => void save({ ...targets, keepPct: Number(e.target.value) })}
           >
             {[0, 5, 10, 15, 20, 25, 30, 40, 50].map((p) => (
@@ -216,21 +217,25 @@ function TargetsView({ a }: { a: SavingsAnalysis }) {
           <>
             <div className="target-line">
               <span>
-                Kept so far: <strong className={keptSoFar >= keepGoal ? 'income-text' : ''}>{money(keptSoFar)}</strong>
+                {tx("Kept so far: {0}", [<strong className={keptSoFar >= keepGoal ? 'income-text' : ''}>{money(keptSoFar)}</strong>])}
               </span>
-              <span className="muted">goal {money(keepGoal)}</span>
+              <span className="muted">{tx("goal {0}", [money(keepGoal)])}</span>
             </div>
             <div className="progress">
               <div className={`progress-fill${keptSoFar >= keepGoal ? ' done' : ''}`} style={{ width: `${keepGoal > 0 ? Math.min(100, Math.max(0, (keptSoFar / keepGoal) * 100)) : 100}%` }} />
             </div>
           </>
         ) : (
-          <p className="muted small" style={{ margin: 0 }}>Log this month's income to track this.</p>
+          <p className="muted small" style={{ margin: 0 }}>{t("Log this month's income to track this.")}</p>
         )}
         {a.avgIncome > 0 && totalTargets > 0 && (
           <p className="muted small" style={{ margin: '8px 0 0' }}>
-            Your category targets add up to {money(totalTargets)} – {totalTargets <= a.avgIncome * (1 - targets.keepPct / 100) ? 'within' : 'more than'} what
-            leaves {targets.keepPct}% of your usual income ({money(a.avgIncome * (1 - targets.keepPct / 100))}).
+            {t(
+              totalTargets <= a.avgIncome * (1 - targets.keepPct / 100)
+                ? 'Your category targets add up to {0} – within what leaves {1}% of your usual income ({2}).'
+                : 'Your category targets add up to {0} – more than what leaves {1}% of your usual income ({2}).',
+              [money(totalTargets), targets.keepPct, money(a.avgIncome * (1 - targets.keepPct / 100))],
+            )}
           </p>
         )}
       </section>
@@ -238,31 +243,31 @@ function TargetsView({ a }: { a: SavingsAnalysis }) {
       {hasSuggestions && (
         <div className="row-2">
           <button type="button" className="btn soft" onClick={() => applySuggested(false)}>
-            Fill in suggestions
+            {t("Fill in suggestions")}
           </button>
           <button type="button" className="btn ghost" onClick={() => applySuggested(true)}>
-            Reset all to suggested
+            {t("Reset all to suggested")}
           </button>
         </div>
       )}
 
       <section className="card">
         <div className="card-head">
-          <h3>Monthly spending targets</h3>
+          <h3>{t("Monthly spending targets")}</h3>
         </div>
-        <p className="muted small" style={{ marginTop: -6 }}>Set a limit per category. Suggestions are based on your usual spending (20% lower for nice-to-haves).</p>
+        <p className="muted small" style={{ marginTop: -6 }}>{t("Set a limit per category. Suggestions are based on your usual spending (20% lower for nice-to-haves).")}</p>
         <div className="setting-row" style={{ margin: '4px 0 10px' }}>
           <div className="text">
-            <strong>Carry over what's left</strong>
-            <span className="muted small">Unspent target money from last month adds to this month's – and overspending takes from it.</span>
+            <strong>{t("Carry over what's left")}</strong>
+            <span className="muted small">{t("Unspent target money from last month adds to this month's – and overspending takes from it.")}</span>
           </div>
           <button
             type="button"
             role="switch"
             aria-checked={targets.rollover}
-            aria-label="Carry over unspent targets"
+            aria-label={t("Carry over unspent targets")}
             className={`switch${targets.rollover ? ' on' : ''}`}
-            onClick={() => void save({ ...targets, rollover: !targets.rollover }, targets.rollover ? 'Carry-over off' : 'Carry-over on')}
+            onClick={() => void save({ ...targets, rollover: !targets.rollover }, targets.rollover ? t("Carry-over off") : t("Carry-over on"))}
           />
         </div>
         <ul className="targets">
@@ -286,7 +291,7 @@ function TargetsView({ a }: { a: SavingsAnalysis }) {
                     <input
                       inputMode="decimal"
                       placeholder={st?.suggestedTarget ? String(st.suggestedTarget) : '–'}
-                      aria-label={`Monthly target for ${c.name}`}
+                      aria-label={t("Monthly target for {0}", [c.name])}
                       value={draft[c.id] ?? (base > 0 ? String(base) : '')}
                       onChange={(e) => setDraft((d) => ({ ...d, [c.id]: e.target.value }))}
                       onBlur={() => commit(c.id)}
@@ -301,18 +306,17 @@ function TargetsView({ a }: { a: SavingsAnalysis }) {
                     </div>
                     <div className="cat-bar-meta">
                       <span>
-                        {money(spent)} of {money(target)}
-                        {carried !== 0 && <span className="muted"> ({carried > 0 ? '+' : '−'}{money(Math.abs(carried))} from last month)</span>}
+                        {tx("{0} of {1}{2}", [money(spent), money(target), carried !== 0 && <span className="muted">{' '}{tx("({0}{1} from last month)", [carried > 0 ? '+' : '−', money(Math.abs(carried))])}</span>])}
                       </span>
                       <span className={level === 'over' ? 'spend-text' : projectedOver ? 'warn-text' : ''}>
-                        {level === 'over' ? `${money(spent - target)} over` : projectedOver ? `on track for ${money(st!.projected)}` : `${money(target - spent)} left`}
+                        {level === 'over' ? `${money(spent - target)} over` : projectedOver ? t("on track for {0}", [money(st!.projected)]) : `${money(target - spent)} left`}
                       </span>
                     </div>
                   </>
                 ) : (
                   <div className="cat-bar-meta">
-                    <span>{money(spent)} this month</span>
-                    <span>{st && st.avg > 0 ? `usually ${money(st.avg)}` : 'no target'}</span>
+                    <span>{tx("{0} this month", [money(spent)])}</span>
+                    <span>{st && st.avg > 0 ? `usually ${money(st.avg)}` : t("no target")}</span>
                   </div>
                 )}
               </li>

@@ -1079,3 +1079,8 @@ button.hero-tile:hover, .hero-tile[aria-expanded='true'] { background: rgba(255,
 .install-skip { margin-top: 6px; }
 .install .btn.wide { width: 100%; }
 .install-link { margin-top: 12px; font-size: 0.85rem; padding: 0; }
+.lang-compact { margin-top: 12px; font-size: 0.85rem; color: var(--muted); }
+.lang-compact .link-btn { padding: 0; font-size: inherit; color: var(--muted); font-weight: 500; }
+.lang-compact .link-btn.on { color: var(--text); font-weight: 700; }
+/* Polish labels run longer: keep the bottom tab bar on one line */
+html[lang='pl'] .tabbar span { font-size: 0.6rem; letter-spacing: -0.01em; white-space: nowrap; }

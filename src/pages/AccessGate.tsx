@@ -5,6 +5,7 @@ import { MfaChallenge, useMfa } from '../components/TwoFactor';
 import { useProfile } from '../lib/profile';
 import { TERMS_VERSION } from '../lib/legal';
 import { supabase } from '../lib/supabase';
+import { t, tx } from '../lib/i18n';
 
 /**
  * Decides what a signed-in person sees, in order: the two-factor code (if they've
@@ -14,13 +15,13 @@ export function AccessGate({ email, children, onTerms, onPrivacy }: { email: str
   const { profile, loading, error, legacy, refresh } = useProfile();
   const mfa = useMfa();
   const [contact, setContact] = useState(false);
-  if (loading || mfa.loading) return <div className="splash" aria-label="Loading" />;
+  if (loading || mfa.loading) return <div className="splash" aria-label={t("Loading")} />;
 
   const links = (
     <div className="gate-links">
-      <button type="button" className="link-btn" onClick={() => setContact(true)}>Contact</button>
-      <button type="button" className="link-btn" onClick={onTerms}>Terms</button>
-      <button type="button" className="link-btn" onClick={onPrivacy}>Privacy</button>
+      <button type="button" className="link-btn" onClick={() => setContact(true)}>{t("Contact")}</button>
+      <button type="button" className="link-btn" onClick={onTerms}>{t("Terms")}</button>
+      <button type="button" className="link-btn" onClick={onPrivacy}>{t("Privacy")}</button>
     </div>
   );
   const shell = (title: string, body: ReactNode) => (
@@ -32,41 +33,41 @@ export function AccessGate({ email, children, onTerms, onPrivacy }: { email: str
 
   if (mfa.enrolled && !mfa.verified && mfa.factorId)
     return shell(
-      'Enter your code',
+      t("Enter your code"),
       <>
-        <p className="muted">Open your authenticator app and type the 6-digit code for Quid.</p>
+        <p className="muted">{t("Open your authenticator app and type the 6-digit code for Quid.")}</p>
         <MfaChallenge factorId={mfa.factorId} onDone={() => void mfa.refresh()} />
       </>,
     );
   if (legacy) return <>{children}</>;
   if (error)
     return shell(
-      "Couldn't check your account",
+      t("Couldn't check your account"),
       <>
         <p className="error-text small">{error}</p>
         <button type="button" className="btn primary wide" onClick={() => void refresh()}>
-          Try again
+          {t("Try again")}
         </button>
       </>,
     );
   if (!profile)
-    return shell('Account not set up', <p className="muted">Your sign-in worked, but there's no profile for it yet. Use Contact below to let us know.</p>);
+    return shell(t("Account not set up"), <p className="muted">{t("Your sign-in worked, but there's no profile for it yet. Use Contact below to let us know.")}</p>);
   if (profile.must_set_password) return <SetPassword email={email} onDone={refresh} />;
   // Only once migration 004 has added the column (undefined before that).
   if (profile.terms_version !== undefined && profile.terms_version !== TERMS_VERSION)
-    return shell(profile.terms_version ? 'Updated terms' : 'Before you start', <AcceptTerms updated={!!profile.terms_version} onTerms={onTerms} onPrivacy={onPrivacy} onDone={refresh} />);
+    return shell(profile.terms_version ? t("Updated terms") : t("Before you start"), <AcceptTerms updated={!!profile.terms_version} onTerms={onTerms} onPrivacy={onPrivacy} onDone={refresh} />);
   if (!profile.approved || profile.rejected)
     return shell(
-      profile.rejected ? 'Access not granted' : 'Waiting for approval',
+      profile.rejected ? t("Access not granted") : t("Waiting for approval"),
       <>
         <p className="muted">
           {profile.rejected
-            ? "This account hasn't been given access. If you think that's a mistake, use Contact below."
-            : `Thanks${profile.display_name ? `, ${profile.display_name.split(' ')[0]}` : ''} – your account (${email}) is set up. It needs approving before you can start; this page will let you in once it has.`}
+            ? t("This account hasn't been given access. If you think that's a mistake, use Contact below.")
+            : t("Thanks{0} – your account ({1}) is set up. It needs approving before you can start; this page will let you in once it has.", [profile.display_name ? `, ${profile.display_name.split(' ')[0]}` : '', email])}
         </p>
         {!profile.rejected && (
           <button type="button" className="btn primary wide" onClick={() => void refresh()}>
-            Check again
+            {t("Check again")}
           </button>
         )}
       </>,
@@ -82,7 +83,7 @@ function Shell({ title, children, links }: { title: string; children: ReactNode;
         <h1>{title}</h1>
         {children}
         <button type="button" className="link-btn" onClick={() => void supabase.auth.signOut()}>
-          Log out
+          {t("Log out")}
         </button>
         {links}
       </div>
@@ -109,23 +110,21 @@ function AcceptTerms({ updated, onTerms, onPrivacy, onDone }: { updated: boolean
   return (
     <div className="stack terms-box">
       <p className="muted" style={{ margin: 0 }}>
-        {updated ? "We've updated the terms of use. Please have a look and agree to carry on." : 'Quid has terms of use. The main points:'}
+        {updated ? t("We've updated the terms of use. Please have a look and agree to carry on.") : t("Quid has terms of use. The main points:")}
       </p>
       <ul className="muted small">
-        <li>It's for adults (18+) managing their own money.</li>
-        <li>Figures and suggestions are estimates, not financial advice.</li>
-        <li>Your data is yours: export it or delete your account any time.</li>
+        <li>{t("It's for adults (18+) managing their own money.")}</li>
+        <li>{t("Figures and suggestions are estimates, not financial advice.")}</li>
+        <li>{t("Your data is yours: export it or delete your account any time.")}</li>
       </ul>
       <label className="check-row">
         <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
         <span>
-          I'm 18 or over and agree to the{' '}
-          <button type="button" className="link-btn" onClick={onTerms}>terms</button>. I've seen the{' '}
-          <button type="button" className="link-btn" onClick={onPrivacy}>privacy notice</button>.
+          {tx("I'm 18 or over and agree to the {0}. I've seen the {1}.", [<button type="button" className="link-btn" onClick={onTerms}>{t("terms")}</button>, <button type="button" className="link-btn" onClick={onPrivacy}>{t("privacy notice")}</button>])}
         </span>
       </label>
       <button type="button" className="btn primary wide" disabled={!agreed || busy} onClick={() => void accept()}>
-        {busy ? 'Saving…' : 'Agree and continue'}
+        {busy ? t("Saving…") : t("Agree and continue")}
       </button>
       {msg && <p className="error-text small">{msg}</p>}
     </div>
@@ -147,7 +146,7 @@ function SetPassword({ email, onDone }: { email: string; onDone: () => Promise<v
     setMsg(null);
     const { error } = await supabase.auth.updateUser({ password: pw });
     if (error) {
-      setMsg(/same|different/i.test(error.message) ? 'Choose a different password from the temporary one.' : errorText(error));
+      setMsg(/same|different/i.test(error.message) ? t("Choose a different password from the temporary one.") : errorText(error));
       setBusy(false);
       return;
     }
@@ -158,15 +157,15 @@ function SetPassword({ email, onDone }: { email: string; onDone: () => Promise<v
   }
 
   return (
-    <Shell title="Choose your password">
-      <p className="muted">You signed in with a temporary password. Pick your own to finish setting up {email}.</p>
+    <Shell title={t("Choose your password")}>
+      <p className="muted">{tx("You signed in with a temporary password. Pick your own to finish setting up {0}.", [email])}</p>
       <form onSubmit={submit}>
         <input type="email" autoComplete="username" value={email} readOnly hidden />
-        <input type="password" autoComplete="new-password" placeholder="New password (10+ characters)" aria-label="New password" value={pw} onChange={(e) => setPw(e.target.value)} required minLength={10} />
-        <input type="password" autoComplete="new-password" placeholder="Type it again" aria-label="Confirm new password" value={pw2} onChange={(e) => setPw2(e.target.value)} required />
-        {(tooShort || mismatch) && <p className="error-text small">{tooShort ? 'At least 10 characters, please.' : "Those don't match."}</p>}
+        <input type="password" autoComplete="new-password" placeholder={t("New password (10+ characters)")} aria-label={t("New password")} value={pw} onChange={(e) => setPw(e.target.value)} required minLength={10} />
+        <input type="password" autoComplete="new-password" placeholder={t("Type it again")} aria-label={t("Confirm new password")} value={pw2} onChange={(e) => setPw2(e.target.value)} required />
+        {(tooShort || mismatch) && <p className="error-text small">{tooShort ? t("At least 10 characters, please.") : t("Those don't match.")}</p>}
         <button className="btn primary wide" disabled={busy || pw.length < 10 || pw !== pw2}>
-          {busy ? 'Saving…' : 'Save password'}
+          {busy ? t("Saving…") : t("Save password")}
         </button>
       </form>
       {msg && <p className="error-text small">{msg}</p>}

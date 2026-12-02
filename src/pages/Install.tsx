@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Icon } from '../components/ui';
+import { t, tx } from '../lib/i18n';
 
 /**
  * "Add Quid to your home screen" – the page behind the share link (…/#install).
@@ -75,58 +76,57 @@ export function Install({ onDone }: { onDone: () => void }) {
     <div className="legal install">
       <div className="legal-inner install-inner">
         <img src={`${import.meta.env.BASE_URL}pwa-192.png`} alt="" width={72} height={72} className="login-logo" />
-        <h1>Add Quid to your home screen</h1>
-        <p className="muted">It opens full-screen like any other app – no App Store needed, and nothing to update.</p>
+        <h1>{t("Add Quid to your home screen")}</h1>
+        <p className="muted">{t("It opens full-screen like any other app – no App Store needed, and nothing to update.")}</p>
 
         {installed ? (
-          <p className="ok-text">Quid is already on your home screen. 🎉</p>
+          <p className="ok-text">{t("Quid is already on your home screen. 🎉")}</p>
         ) : deferred ? (
           <button type="button" className="btn primary wide" onClick={() => void install()}>
-            <Icon name="download" size={18} /> Install Quid
+            <Icon name="download" size={18} />{' '}{t("Install Quid")}
           </button>
         ) : platform === 'ios-safari' ? (
           <ol className="install-steps">
             <li>
               <span className="step-n">1</span>
               <span>
-                Tap the <strong>Share</strong> button <ShareGlyph /> – at the bottom of the screen (top right on iPad). If you
-                can't see it, tap <strong>⋯</strong> first.
+                {tx("Tap the {0} button {1} – at the bottom of the screen (top right on iPad). If you can't see it, tap {2} first.", [<strong>{t("Share")}</strong>, <ShareGlyph />, <strong>⋯</strong>])}
               </span>
             </li>
             <li>
               <span className="step-n">2</span>
               <span>
-                Scroll down and tap <strong>Add to Home Screen</strong> <span className="glyph">⊞</span>.
+                {tx("Scroll down and tap {0} {1}.", [<strong>{t("Add to Home Screen")}</strong>, <span className="glyph">⊞</span>])}
               </span>
             </li>
             <li>
               <span className="step-n">3</span>
               <span>
-                Tap <strong>Add</strong>. Quid appears on your home screen – open it from there.
+                {tx("Tap {0}. Quid appears on your home screen – open it from there.", [<strong>{t("Add")}</strong>])}
               </span>
             </li>
           </ol>
         ) : platform === 'ios-other' ? (
           <>
             <p>
-              This app's browser can't add things to your home screen. Open this link in <strong>Safari</strong> instead:
+              {tx("This app's browser can't add things to your home screen. Open this link in {0} instead:", [<strong>{t("Safari")}</strong>])}
             </p>
             <ol className="install-steps">
               <li>
                 <span className="step-n">1</span>
                 <span>
-                  Tap <strong>⋯</strong> or the compass icon and choose <strong>Open in Safari</strong> – or copy the link below and paste it into Safari.
+                  {tx("Tap {0} or the compass icon and choose {1} – or copy the link below and paste it into Safari.", [<strong>⋯</strong>, <strong>{t("Open in Safari")}</strong>])}
                 </span>
               </li>
               <li>
                 <span className="step-n">2</span>
                 <span>
-                  In Safari, tap <strong>Share</strong> <ShareGlyph /> → <strong>Add to Home Screen</strong> → <strong>Add</strong>.
+                  {tx("In Safari, tap {0} {1} → {2} → {3}.", [<strong>{t("Share")}</strong>, <ShareGlyph />, <strong>{t("Add to Home Screen")}</strong>, <strong>{t("Add")}</strong>])}
                 </span>
               </li>
             </ol>
             <button type="button" className="btn soft wide" onClick={() => void copy()}>
-              {copied ? 'Link copied – paste it into Safari' : 'Copy link'}
+              {copied ? t("Link copied – paste it into Safari") : t("Copy link")}
             </button>
           </>
         ) : platform === 'android' ? (
@@ -134,30 +134,29 @@ export function Install({ onDone }: { onDone: () => void }) {
             <li>
               <span className="step-n">1</span>
               <span>
-                Open the browser menu <strong>⋮</strong> (top right in Chrome).
+                {tx("Open the browser menu {0} (top right in Chrome).", [<strong>⋮</strong>])}
               </span>
             </li>
             <li>
               <span className="step-n">2</span>
               <span>
-                Tap <strong>Install app</strong> or <strong>Add to Home screen</strong>, then confirm.
+                {tx("Tap {0} or {1}, then confirm.", [<strong>{t("Install app")}</strong>, <strong>{t("Add to Home screen")}</strong>])}
               </span>
             </li>
           </ol>
         ) : (
           <>
             <p>
-              On a computer, look for the <strong>install</strong> icon at the right of the address bar in Chrome or Edge. Quid is
-              made for your phone, though – open this link there:
+              {tx("On a computer, look for the {0} icon at the right of the address bar in Chrome or Edge. Quid is made for your phone, though – open this link there:", [<strong>{t("install")}</strong>])}
             </p>
             <button type="button" className="btn soft wide" onClick={() => void copy()}>
-              {copied ? 'Link copied' : 'Copy link'}
+              {copied ? t("Link copied") : t("Copy link")}
             </button>
           </>
         )}
 
         <button type="button" className="link-btn install-skip" onClick={onDone}>
-          {installed ? 'Open Quid' : 'Continue in the browser'}
+          {installed ? t("Open Quid") : t("Continue in the browser")}
         </button>
       </div>
     </div>
@@ -166,7 +165,7 @@ export function Install({ onDone }: { onDone: () => void }) {
 
 function ShareGlyph() {
   return (
-    <svg className="glyph" width="16" height="18" viewBox="0 0 16 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-label="share icon">
+    <svg className="glyph" width="16" height="18" viewBox="0 0 16 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-label={t("share icon")}>
       <path d="M8 13V2M4 5.5 8 1.5l4 4" />
       <path d="M5 8.5H3a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-2" />
     </svg>
@@ -180,23 +179,23 @@ export function ShareQuid() {
     const url = installLink();
     try {
       if (navigator.share) {
-        await navigator.share({ title: 'Quid', text: 'Quid – budgeting that never sees your bank login. Add it to your home screen:', url });
+        await navigator.share({ title: t("Quid"), text: t("Quid – budgeting that never sees your bank login. Add it to your home screen:"), url });
         return;
       }
       await navigator.clipboard.writeText(url);
-      setMsg('Link copied');
+      setMsg(t("Link copied"));
     } catch (e) {
       if ((e as Error)?.name !== 'AbortError') setMsg(url);
     }
   }
   return (
     <section className="card">
-      <h3>Share Quid</h3>
+      <h3>{t("Share Quid")}</h3>
       <p className="muted small" style={{ marginTop: -4 }}>
-        Send someone a link that shows them how to add Quid to their home screen. They'll still need to request an account.
+        {t("Send someone a link that shows them how to add Quid to their home screen. They'll still need to request an account.")}
       </p>
       <button type="button" className="btn soft wide" onClick={() => void share()}>
-        <Icon name="download" size={18} /> Share install link
+        <Icon name="download" size={18} />{' '}{t("Share install link")}
       </button>
       {msg && <p className="muted small" style={{ wordBreak: 'break-all' }}>{msg}</p>}
     </section>

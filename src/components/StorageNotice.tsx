@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { t, tx } from '../lib/i18n';
 
 const KEY = 'storage-notice-ok';
 
@@ -23,15 +24,14 @@ export function StorageNotice({ onPrivacy, low = false }: { onPrivacy: () => voi
     setHidden(true);
   };
   return (
-    <div className={`storage-notice${low ? ' low' : ''}`} role="region" aria-label="Storage notice">
+    <div className={`storage-notice${low ? ' low' : ''}`} role="region" aria-label={t("Storage notice")}>
       <p>
-        No cookies or tracking here – just your sign-in and settings, kept on this device.{' '}
-        <button type="button" className="link-btn" onClick={onPrivacy}>
-          Privacy &amp; cookies
-        </button>
+        {tx("No cookies or tracking here – just your sign-in and settings, kept on this device. {0}", [<button type="button" className="link-btn" onClick={onPrivacy}>
+          {t("Privacy & cookies")}
+        </button>])}
       </p>
       <button type="button" className="btn primary small" onClick={ok}>
-        OK
+        {t("OK")}
       </button>
     </div>
   );

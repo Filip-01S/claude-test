@@ -11,11 +11,13 @@ import { supabase } from '../lib/supabase';
 import { TwoFactorSettings, useMfa } from '../components/TwoFactor';
 import { ContactCard } from '../components/Contact';
 import { ShareQuid } from './Install';
+import { LanguagePicker } from '../components/LanguagePicker';
 import { useProfile } from '../lib/profile';
+import { t, tx, tp } from '../lib/i18n';
 
 export type Theme = 'system' | 'light' | 'dark';
 
-export function Settings({ email, theme, setTheme, onPrivacy, onTerms }: { email: string; theme: Theme; setTheme: (t: Theme) => void; onPrivacy: () => void; onTerms: () => void }) {
+export function Settings({ email, theme, setTheme, onPrivacy, onTerms }: { email: string; theme: Theme; setTheme: (tt: Theme) => void; onPrivacy: () => void; onTerms: () => void }) {
   const data = useData();
   const months = useMonths();
   const toast = useToast();
@@ -34,13 +36,13 @@ export function Settings({ email, theme, setTheme, onPrivacy, onTerms }: { email
     const rows = [...data.expenses]
       .sort((a, b) => a.date.localeCompare(b.date))
       .map((e) => [ukDate(e.date), e.amount.toFixed(2), data.categoryById.get(e.category_id ?? '')?.name ?? '', e.note]);
-    await saveFile(`spending-${today()}.csv`, toCSV(['Date', 'Amount (GBP)', 'Category', 'Note'], rows));
+    await saveFile(`spending-${today()}.csv`, toCSV([t("Date"), t("Amount (GBP)"), t("Category"), t("Note")], rows));
   }
   async function exportIncome() {
     const rows = [...data.income]
       .sort((a, b) => a.date.localeCompare(b.date))
       .map((i) => [ukDate(i.date), i.amount.toFixed(2), data.sourceById.get(i.source_id ?? '')?.name ?? '', i.note]);
-    await saveFile(`income-${today()}.csv`, toCSV(['Date', 'Amount (GBP)', 'Source', 'Note'], rows));
+    await saveFile(`income-${today()}.csv`, toCSV([t("Date"), t("Amount (GBP)"), t("Source"), t("Note")], rows));
   }
 
   const counts = {
@@ -53,94 +55,98 @@ export function Settings({ email, theme, setTheme, onPrivacy, onTerms }: { email
     <div className="page">
       <div className="settings-list">
         <section className="card appearance-row">
-          <h3>Appearance</h3>
+          <h3>{t("Appearance")}</h3>
           <div className="segmented small">
-            {(['system', 'light', 'dark'] as Theme[]).map((t) => (
-              <button key={t} type="button" className={theme === t ? 'on' : ''} onClick={() => setTheme(t)}>
-                {t === 'system' ? 'Auto' : t === 'light' ? 'Light' : 'Dark'}
+            {(['system', 'light', 'dark'] as Theme[]).map((tt) => (
+              <button key={tt} type="button" className={theme === tt ? 'on' : ''} onClick={() => setTheme(tt)}>
+                {tt === 'system' ? t("Auto") : tt === 'light' ? t("Light") : t("Dark")}
               </button>
             ))}
           </div>
         </section>
+        <section className="card appearance-row">
+          <h3>{t("Language")}</h3>
+          <LanguagePicker />
+        </section>
 
-        <SettingsGroup id="pay" icon="income" title="Pay & months" sub="Paydays, when your months start">
+        <SettingsGroup id="pay" icon="income" title={t("Pay & months")} sub={t("Paydays, when your months start")}>
           <PaydaySettings />
           <MonthSettings />
         </SettingsGroup>
 
-        <SettingsGroup id="lists" icon="spend" title="Categories & sources" sub="Spending categories, auto-sorting rules, income sources">
+        <SettingsGroup id="lists" icon="spend" title={t("Categories & sources")} sub={t("Spending categories, auto-sorting rules, income sources")}>
           <ListEditor kind="categories" />
           <RulesSettings />
           <ListEditor kind="income_sources" />
         </SettingsGroup>
 
-        <SettingsGroup id="data" icon="download" title="Import & export" sub="Bank statements in, CSV files out">
+        <SettingsGroup id="data" icon="download" title={t("Import & export")} sub={t("Bank statements in, CSV files out")}>
           <section className="card">
-            <h3>Import a bank statement</h3>
+            <h3>{t("Import a bank statement")}</h3>
             <p className="muted small" style={{ marginTop: -4 }}>
-              Lloyds or Halifax PDF, or a CSV from Monzo, Starling, Revolut and most UK banks. You check everything first; duplicates are skipped.
+              {t("Lloyds or Halifax PDF, or a CSV from Monzo, Starling, Revolut and most UK banks. You check everything first; duplicates are skipped.")}
             </p>
             <button type="button" className="btn soft wide" onClick={() => setImporting(true)}>
-              Choose a statement
+              {t("Choose a statement")}
             </button>
           </section>
           <section className="card">
-            <h3>Export</h3>
+            <h3>{t("Export")}</h3>
             <div className="stack">
               <button type="button" className="btn primary wide" onClick={() => void exportAll().catch((e) => toast({ text: errorText(e), error: true }))}>
-                <Icon name="download" size={18} /> Export all data (CSV)
+                <Icon name="download" size={18} />{' '}{t("Export all data (CSV)")}
               </button>
               <div className="row-2">
                 <button type="button" className="btn" onClick={() => void exportSpending()}>
-                  Spending only
+                  {t("Spending only")}
                 </button>
                 <button type="button" className="btn" onClick={() => void exportIncome()}>
-                  Income only
+                  {t("Income only")}
                 </button>
               </div>
             </div>
           </section>
         </SettingsGroup>
 
-        <SettingsGroup id="reminders" icon="bills" title="Reminders & Siri" sub="Daily nudge in your calendar, log by voice">
+        <SettingsGroup id="reminders" icon="bills" title={t("Reminders & Siri")} sub={t("Daily nudge in your calendar, log by voice")}>
           <ReminderCard />
           <ShortcutSettings />
         </SettingsGroup>
 
-        <SettingsGroup id="security" icon="lock" title="Security" sub={mfa.enrolled ? 'Two-factor on · Face ID lock' : 'Face ID lock, two-factor sign-in'}>
+        <SettingsGroup id="security" icon="lock" title={t("Security")} sub={mfa.enrolled ? t("Two-factor on · Face ID lock") : t("Face ID lock, two-factor sign-in")}>
           <LockSettings email={email} />
           <TwoFactorSettings mfa={mfa} />
         </SettingsGroup>
 
-        <SettingsGroup id="help" icon="bulb" title="Help & privacy" sub="Contact us, share Quid, privacy and terms">
+        <SettingsGroup id="help" icon="bulb" title={t("Help & privacy")} sub={t("Contact us, share Quid, privacy and terms")}>
           <ContactCard />
           <ShareQuid />
           <section className="card">
             <div className="row-2">
-              <button type="button" className="btn ghost" onClick={onPrivacy}>Privacy notice</button>
-              <button type="button" className="btn ghost" onClick={onTerms}>Terms of use</button>
+              <button type="button" className="btn ghost" onClick={onPrivacy}>{t("Privacy notice")}</button>
+              <button type="button" className="btn ghost" onClick={onTerms}>{t("Terms of use")}</button>
             </div>
           </section>
         </SettingsGroup>
 
-        <SettingsGroup id="account" icon="settings" title="Account" sub={email}>
+        <SettingsGroup id="account" icon="settings" title={t("Account")} sub={email}>
           <section className="card">
             <button type="button" className="btn ghost wide" onClick={() => void supabase.auth.signOut()}>
-              <Icon name="logout" size={18} /> Log out
+              <Icon name="logout" size={18} />{' '}{t("Log out")}
             </button>
           </section>
           <section className="card danger-zone">
-            <h3>Delete all data</h3>
-            <p className="muted small" style={{ marginTop: -4 }}>Removes every entry, bill and goal and resets your lists. Your login stays.</p>
+            <h3>{t("Delete all data")}</h3>
+            <p className="muted small" style={{ marginTop: -4 }}>{t("Removes every entry, bill and goal and resets your lists. Your login stays.")}</p>
             <button type="button" className="btn danger wide" onClick={() => setConfirmClear(true)}>
-              <Icon name="trash" size={18} /> Delete all my data
+              <Icon name="trash" size={18} />{' '}{t("Delete all my data")}
             </button>
             {canDeleteAccount && (
               <>
-                <h3 style={{ marginTop: 18 }}>Delete my account</h3>
-                <p className="muted small" style={{ marginTop: -4 }}>Closes your account for good, with everything in it.</p>
+                <h3 style={{ marginTop: 18 }}>{t("Delete my account")}</h3>
+                <p className="muted small" style={{ marginTop: -4 }}>{t("Closes your account for good, with everything in it.")}</p>
                 <button type="button" className="btn danger wide" onClick={() => setDeleting(true)}>
-                  <Icon name="trash" size={18} /> Delete my account
+                  <Icon name="trash" size={18} />{' '}{t("Delete my account")}
                 </button>
               </>
             )}
@@ -148,14 +154,11 @@ export function Settings({ email, theme, setTheme, onPrivacy, onTerms }: { email
         </SettingsGroup>
       </div>
       <p className="muted small center">
-        Quid · no cookies or tracking ·{' '}
-        <button type="button" className="link-btn small" onClick={onPrivacy}>
-          Privacy
-        </button>{' '}
-        ·{' '}
-        <button type="button" className="link-btn small" onClick={onTerms}>
-          Terms
-        </button>
+        {tx("Quid · no cookies or tracking · {0} · {1}", [<button type="button" className="link-btn small" onClick={onPrivacy}>
+          {t("Privacy")}
+        </button>, <button type="button" className="link-btn small" onClick={onTerms}>
+          {t("Terms")}
+        </button>])}
       </p>
 
       {importing && <ImportSheet onClose={() => setImporting(false)} />}
@@ -235,20 +238,19 @@ function DeleteAccountSheet({ email, onExport, onClose }: { email: string; onExp
   }
 
   return (
-    <Sheet title="Delete your account?" onClose={busy ? () => {} : onClose}>
+    <Sheet title={t("Delete your account?")} onClose={busy ? () => {} : onClose}>
       <form className="form" onSubmit={run}>
         <div className="warn-box">
           <Icon name="alert" size={20} />
           <div>
-            This permanently deletes your sign-in and <strong>everything</strong> in Quid – entries, bills, goals, settings and
-            messages. It can't be undone, and you'd need to request a new account to come back.
+            {tx("This permanently deletes your sign-in and {0} in Quid – entries, bills, goals, settings and messages. It can't be undone, and you'd need to request a new account to come back.", [<strong>{t("everything")}</strong>])}
           </div>
         </div>
         <button type="button" className="btn ghost wide" onClick={onExport} disabled={busy}>
-          <Icon name="download" size={18} /> Export a copy first
+          <Icon name="download" size={18} />{' '}{t("Export a copy first")}
         </button>
         <label>
-          Type your email address to confirm
+          {t("Type your email address to confirm")}
           <input
             type="email"
             value={typed}
@@ -258,16 +260,16 @@ function DeleteAccountSheet({ email, onExport, onClose }: { email: string; onExp
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
-            aria-label="Type your email address to confirm"
+            aria-label={t("Type your email address to confirm")}
           />
         </label>
         {err && <p className="error-text small">{err}</p>}
         <div className="actions">
           <button type="button" className="btn ghost" onClick={onClose} disabled={busy}>
-            Cancel
+            {t("Cancel")}
           </button>
           <button type="submit" className="btn danger solid" disabled={!armed || busy}>
-            {busy ? 'Deleting…' : 'Delete for good'}
+            {busy ? t("Deleting…") : t("Delete for good")}
           </button>
         </div>
       </form>
@@ -296,7 +298,7 @@ function ClearAllSheet({
     setBusy(true);
     try {
       await clearAll();
-      toast({ text: 'All data deleted' });
+      toast({ text: t("All data deleted") });
       onClose();
     } catch (err) {
       toast({ text: errorText(err), error: true });
@@ -305,21 +307,19 @@ function ClearAllSheet({
   }
 
   return (
-    <Sheet title="Delete all data?" onClose={busy ? () => {} : onClose}>
+    <Sheet title={t("Delete all data?")} onClose={busy ? () => {} : onClose}>
       <form className="form" onSubmit={run}>
         <div className="warn-box">
           <Icon name="alert" size={20} />
           <div>
-            This permanently deletes <strong>{counts.entries}</strong> {counts.entries === 1 ? 'entry' : 'entries'},{' '}
-            <strong>{counts.bills}</strong> {counts.bills === 1 ? 'bill' : 'bills'} and <strong>{counts.goals}</strong>{' '}
-            {counts.goals === 1 ? 'goal' : 'goals'}. It can't be undone.
+            {tx("This permanently deletes {0}, {1} and {2}. It can't be undone.", [<strong>{tp(counts.entries, '{n} entry', '{n} entries')}</strong>, <strong>{tp(counts.bills, '{n} bill', '{n} bills')}</strong>, <strong>{tp(counts.goals, '{n} goal', '{n} goals')}</strong>])}
           </div>
         </div>
         <button type="button" className="btn ghost wide" onClick={onExport} disabled={busy}>
-          <Icon name="download" size={18} /> Export a backup first
+          <Icon name="download" size={18} />{' '}{t("Export a backup first")}
         </button>
         <label>
-          Type DELETE to confirm
+          {t("Type DELETE to confirm")}
           <input
             value={typed}
             onChange={(e) => setTyped(e.target.value)}
@@ -328,15 +328,15 @@ function ClearAllSheet({
             autoComplete="off"
             autoCorrect="off"
             spellCheck={false}
-            aria-label="Type DELETE to confirm"
+            aria-label={t("Type DELETE to confirm")}
           />
         </label>
         <div className="actions">
           <button type="button" className="btn ghost" onClick={onClose} disabled={busy}>
-            Cancel
+            {t("Cancel")}
           </button>
           <button type="submit" className="btn danger solid" disabled={!armed || busy}>
-            {busy ? 'Deleting…' : 'Delete everything'}
+            {busy ? t("Deleting…") : t("Delete everything")}
           </button>
         </div>
       </form>
@@ -356,19 +356,18 @@ function ReminderCard() {
     const h = 6 + Math.floor(i / 2);
     return `${String(h).padStart(2, '0')}${i % 2 ? '30' : '00'}`;
   });
-  const label = (t: string) => `${t.slice(0, 2)}:${t.slice(2)}`;
+  const label = (tt: string) => `${tt.slice(0, 2)}:${tt.slice(2)}`;
   const href = `${import.meta.env.BASE_URL}reminders/daily-${time}.ics`;
 
   return (
     <section className="card">
-      <h3>Daily reminder</h3>
+      <h3>{t("Daily reminder")}</h3>
       <p className="muted small" style={{ marginTop: -4 }}>
-        Adds a repeating event to your iPhone Calendar that alerts you every day to log your spending. No account or app
-        permissions needed – you can delete it from Calendar any time.
+        {t("Adds a repeating event to your iPhone Calendar that alerts you every day to log your spending. No account or app permissions needed – you can delete it from Calendar any time.")}
       </p>
       <div className="row-2">
         <select
-          aria-label="Reminder time"
+          aria-label={t("Reminder time")}
           value={time}
           onChange={(e) => {
             setTime(e.target.value);
@@ -379,22 +378,22 @@ function ReminderCard() {
             }
           }}
         >
-          {times.map((t) => (
-            <option key={t} value={t}>
-              Every day at {label(t)}
+          {times.map((tt) => (
+            <option key={tt} value={tt}>
+              {tx("Every day at {0}", [label(tt)])}
             </option>
           ))}
         </select>
         <a className="btn primary" href={href} target="_blank" rel="noopener">
-          Add to Calendar
+          {t("Add to Calendar")}
         </a>
       </div>
       <details className="howto" style={{ marginTop: 12 }}>
-        <summary>How it works on iPhone</summary>
+        <summary>{t("How it works on iPhone")}</summary>
         <ol>
-          <li>Tap <strong>Add to Calendar</strong>; Safari shows the event – tap <strong>Add All</strong> (or Add to Calendar).</li>
-          <li>Make sure Calendar notifications are on: Settings → Notifications → Calendar.</li>
-          <li>To change the time, delete the event in Calendar and add a new one.</li>
+          <li>{tx("Tap {0}; Safari shows the event – tap {1} (or Add to Calendar).", [<strong>{t("Add to Calendar")}</strong>, <strong>{t("Add All")}</strong>])}</li>
+          <li>{t("Make sure Calendar notifications are on: Settings → Notifications → Calendar.")}</li>
+          <li>{t("To change the time, delete the event in Calendar and add a new one.")}</li>
         </ol>
       </details>
     </section>
@@ -406,32 +405,32 @@ function MonthSettings() {
   const toast = useToast();
   const save = (p: typeof prefs) =>
     void setPrefs(p).then(
-      () => toast({ text: 'Saved' }),
+      () => toast({ text: t("Saved") }),
       (e) => toast({ text: errorText(e), error: true }),
     );
   const ord = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`;
 
   return (
     <section className="card">
-      <h3>Months &amp; pay day</h3>
+      <h3>{t("Months & pay day")}</h3>
       <div className="setting-row">
         <div className="text">
-          <strong>Pay counts towards next month</strong>
+          <strong>{t("Pay counts towards next month")}</strong>
           <span className="muted small">
             {prefs.rollDay > 1
-              ? `Income on or after the ${ord(prefs.rollDay)} counts for the following month – e.g. paid 30 Nov → December.`
-              : 'Off – income counts in the month it arrives.'}
+              ? t("Income on or after the {0} counts for the following month – e.g. paid 30 Nov → December.", [ord(prefs.rollDay)])
+              : t("Off – income counts in the month it arrives.")}
           </span>
         </div>
         <select
-          aria-label="Day income rolls into next month"
+          aria-label={t("Day income rolls into next month")}
           value={prefs.rollDay}
           onChange={(e) => save({ ...prefs, rollDay: Number(e.target.value) })}
         >
-          <option value={0}>Off</option>
+          <option value={0}>{t("Off")}</option>
           {Array.from({ length: 18 }, (_, i) => i + 14).map((d) => (
             <option key={d} value={d}>
-              From the {ord(d)}
+              {tx("From the {0}", [ord(d)])}
             </option>
           ))}
         </select>
@@ -439,14 +438,14 @@ function MonthSettings() {
       {prefs.rollDay > 1 && (
         <div className="setting-row">
           <div className="text">
-            <strong>Same for spending</strong>
-            <span className="muted small">Run each month from pay day to pay day, so spending after pay day counts for the next month too.</span>
+            <strong>{t("Same for spending")}</strong>
+            <span className="muted small">{t("Run each month from pay day to pay day, so spending after pay day counts for the next month too.")}</span>
           </div>
           <button
             type="button"
             role="switch"
             aria-checked={prefs.rollSpending}
-            aria-label="Same for spending"
+            aria-label={t("Same for spending")}
             className={`switch${prefs.rollSpending ? ' on' : ''}`}
             onClick={() => save({ ...prefs, rollSpending: !prefs.rollSpending })}
           />
@@ -454,14 +453,14 @@ function MonthSettings() {
       )}
       <div className="setting-row">
         <div className="text">
-          <strong>Carry leftover into next month</strong>
-          <span className="muted small">Money left (or overspent) at the end of a month rolls into the next month's total.</span>
+          <strong>{t("Carry leftover into next month")}</strong>
+          <span className="muted small">{t("Money left (or overspent) at the end of a month rolls into the next month's total.")}</span>
         </div>
         <button
           type="button"
           role="switch"
           aria-checked={prefs.carryOver}
-          aria-label="Carry leftover into next month"
+          aria-label={t("Carry leftover into next month")}
           className={`switch${prefs.carryOver ? ' on' : ''}`}
           onClick={() => save({ ...prefs, carryOver: !prefs.carryOver })}
         />
@@ -483,7 +482,7 @@ function ListEditor({ kind }: { kind: 'categories' | 'income_sources' }) {
       await fn();
     } catch (e) {
       const msg = errorText(e);
-      toast({ text: msg.includes('duplicate') ? 'That name already exists' : msg, error: true });
+      toast({ text: msg.includes('duplicate') ? t("That name already exists") : msg, error: true });
     }
   }
 
@@ -502,13 +501,13 @@ function ListEditor({ kind }: { kind: 'categories' | 'income_sources' }) {
   }
 
   async function rename(id: string, current: string) {
-    const name = prompt('Rename to:', current)?.trim();
+    const name = prompt(t("Rename to:"), current)?.trim();
     if (!name || name === current) return;
     await run(() => data.update(kind, id, { name }));
   }
 
   async function setEmoji(id: string, current: string | null) {
-    const emoji = prompt('Emoji (leave blank for none):', current ?? '');
+    const emoji = prompt(t("Emoji (leave blank for none):"), current ?? '');
     if (emoji === null) return;
     await run(() => data.update('categories', id, { emoji: emoji.trim() || null }));
   }
@@ -530,8 +529,8 @@ function ListEditor({ kind }: { kind: 'categories' | 'income_sources' }) {
       ? data.expenses.filter((e) => e.category_id === id).length
       : data.income.filter((i) => i.source_id === id).length;
     const msg = used
-      ? `Delete "${name}"? ${used} existing ${used === 1 ? 'entry' : 'entries'} will become ${isCat ? 'uncategorised' : 'unassigned'} (they won't be deleted).`
-      : `Delete "${name}"?`;
+      ? (isCat ? tp(used, 'Delete "{name}"? {n} existing entry will become uncategorised (it won\'t be deleted).', 'Delete "{name}"? {n} existing entries will become uncategorised (they won\'t be deleted).', { name }) : tp(used, 'Delete "{name}"? {n} existing entry will become unassigned (it won\'t be deleted).', 'Delete "{name}"? {n} existing entries will become unassigned (they won\'t be deleted).', { name }))
+      : t("Delete \"{0}\"?", [name]);
     if (!confirm(msg)) return;
     await run(async () => {
       await data.remove(kind, id);
@@ -541,27 +540,27 @@ function ListEditor({ kind }: { kind: 'categories' | 'income_sources' }) {
 
   return (
     <section className="card">
-      <h3>{isCat ? 'Spending categories' : 'Income sources'}</h3>
+      <h3>{isCat ? t("Spending categories") : t("Income sources")}</h3>
       <ul className="list edit-list">
         {items.map((it, i) => {
           const emoji = 'emoji' in it ? (it.emoji as string | null) : null;
           return (
           <li key={it.id} className="row">
             {isCat && (
-              <button type="button" className="emoji-btn" onClick={() => void setEmoji(it.id, emoji)} aria-label="Change emoji">
+              <button type="button" className="emoji-btn" onClick={() => void setEmoji(it.id, emoji)} aria-label={t("Change emoji")}>
                 {emoji || '＋'}
               </button>
             )}
             <button type="button" className="row-main as-btn" onClick={() => void rename(it.id, it.name)}>
               {it.name}
             </button>
-            <button type="button" className="icon-btn" onClick={() => void move(i, -1)} disabled={i === 0} aria-label="Move up">
+            <button type="button" className="icon-btn" onClick={() => void move(i, -1)} disabled={i === 0} aria-label={t("Move up")}>
               <Icon name="up" size={18} />
             </button>
-            <button type="button" className="icon-btn" onClick={() => void move(i, 1)} disabled={i === items.length - 1} aria-label="Move down">
+            <button type="button" className="icon-btn" onClick={() => void move(i, 1)} disabled={i === items.length - 1} aria-label={t("Move down")}>
               <Icon name="down" size={18} />
             </button>
-            <button type="button" className="icon-btn danger-text" onClick={() => void del(it.id, it.name)} aria-label={`Delete ${it.name}`}>
+            <button type="button" className="icon-btn danger-text" onClick={() => void del(it.id, it.name)} aria-label={t("Delete {0}", [it.name])}>
               <Icon name="trash" size={18} />
             </button>
           </li>
@@ -570,14 +569,14 @@ function ListEditor({ kind }: { kind: 'categories' | 'income_sources' }) {
       </ul>
       <form className="add-row" onSubmit={add}>
         {isCat && (
-          <input className="emoji-input" value={newEmoji} onChange={(e) => setNewEmoji(e.target.value)} placeholder="🙂" aria-label="Emoji" maxLength={8} />
+          <input className="emoji-input" value={newEmoji} onChange={(e) => setNewEmoji(e.target.value)} placeholder="🙂" aria-label={t("Emoji")} maxLength={8} />
         )}
-        <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder={isCat ? 'New category' : 'New source'} maxLength={60} />
+        <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder={isCat ? t("New category") : t("New source")} maxLength={60} />
         <button className="btn primary" disabled={!newName.trim()}>
-          Add
+          {t("Add")}
         </button>
       </form>
-      <p className="muted small">Tap a name to rename it.</p>
+      <p className="muted small">{t("Tap a name to rename it.")}</p>
     </section>
   );
 }

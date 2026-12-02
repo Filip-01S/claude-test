@@ -3,10 +3,14 @@
  * Pure functions – no React – so it's easy to reason about.
  */
 import { merchantKey } from './bankImport';
+import { canonicalName } from './defaults';
 import { fromISODate, monthlyEquivalent, shiftMonth, today } from './format';
 import type { Bill, Category, Expense } from './types';
+import { t, tp } from './i18n';
 
 /** Categories treated as "nice to have" (where cutting back is realistic). */
+/** Polish words for the same kinds of spending, for categories people create themselves. */
+const DISCRETIONARY_PL = /jedzenie na mieście|restaurac|wyjścia|rozrywk|zakupy(?! spożywcze)|subskrypc|abonament|prezent|hobby|ubrani|kaw|inne|przyjemno|gry/i;
 const DISCRETIONARY = /eating|going out|takeaway|shopping|subscription|gift|entertain|hobby|clothes|coffee|other|leisure|treat|gaming/i;
 
 export interface Recurring {
@@ -104,7 +108,7 @@ export function analyseSavings(args: {
   const cats: CategoryStat[] = categories.map((c) => {
     const avg = (refTotals.get(c.id) ?? 0) / n;
     const current = curTotals.get(c.id) ?? 0;
-    const discretionary = DISCRETIONARY.test(c.name);
+    const discretionary = DISCRETIONARY.test(canonicalName(c.name)) || DISCRETIONARY_PL.test(c.name);
     const base = useCurrentOnly ? current / Math.max(monthFraction, 0.25) : avg;
     return {
       id: c.id,
@@ -163,16 +167,16 @@ export function analyseSavings(args: {
       suggestions.push({
         id: `hot-${c.id}`,
         icon: '📈',
-        title: `${c.name} is running high this month`,
-        detail: `On track for about £${Math.round(c.projected)} vs your usual £${Math.round(typical)}. Getting back to normal saves ~£${Math.round(c.projected - typical)}.`,
+        title: t("{0} is running high this month", [c.name]),
+        detail: t("On track for about £{0} vs your usual £{1}. Getting back to normal saves ~£{2}.", [Math.round(c.projected), Math.round(typical), Math.round(c.projected - typical)]),
         monthly: c.projected - typical,
       });
-    } else if (c.discretionary && typical >= 20 && !/subscription/i.test(c.name)) {
+    } else if (c.discretionary && typical >= 20 && !/subscription/i.test(canonicalName(c.name)) && !/subskrypc|abonament/i.test(c.name)) {
       suggestions.push({
         id: `cut-${c.id}`,
         icon: '✂️',
-        title: `Trim ${c.name.toLowerCase()} by a quarter`,
-        detail: `You average £${Math.round(typical)}/month. Spending 25% less saves ~£${Math.round(typical * 0.25)}/month (£${Math.round(typical * 3)}/year).`,
+        title: t("Trim {0} by a quarter", [c.name.toLowerCase()]),
+        detail: t("You average £{0}/month. Spending 25% less saves ~£{1}/month (£{2}/year).", [Math.round(typical), Math.round(typical * 0.25), Math.round(typical * 3)]),
         monthly: typical * 0.25,
       });
     }
@@ -184,8 +188,8 @@ export function analyseSavings(args: {
     suggestions.push({
       id: 'subs',
       icon: '🔁',
-      title: `Review ${recurring.length} repeat payment${recurring.length === 1 ? '' : 's'} (£${Math.round(recurringMonthly)}/month)`,
-      detail: `That's £${Math.round(recurringMonthly * 12)} a year. Biggest: ${top}. Cancelling just one you don't use – even ${cheapestUseful.name} – saves £${Math.round(cheapestUseful.yearly)}/year.`,
+      title: tp(recurring.length, 'Review {n} repeat payment (£{m}/month)', 'Review {n} repeat payments (£{m}/month)', { m: Math.round(recurringMonthly) }),
+      detail: t("That's £{0} a year. Biggest: {1}. Cancelling just one you don't use – even {2} – saves £{3}/year.", [Math.round(recurringMonthly * 12), top, cheapestUseful.name, Math.round(cheapestUseful.yearly)]),
       monthly: cheapestUseful.monthly,
     });
   }
@@ -194,8 +198,8 @@ export function analyseSavings(args: {
     suggestions.push({
       id: 'small',
       icon: '☕',
-      title: `Small buys add up: ${Math.round(smallCount)} a month`,
-      detail: `Purchases under £5 total about £${Math.round(smallTotal)}/month (£${Math.round(smallTotal * 12)}/year). Halving them saves ~£${Math.round(smallTotal / 2)}/month.`,
+      title: t("Small buys add up: {0} a month", [Math.round(smallCount)]),
+      detail: t("Purchases under £5 total about £{0}/month (£{1}/year). Halving them saves ~£{2}/month.", [Math.round(smallTotal), Math.round(smallTotal * 12), Math.round(smallTotal / 2)]),
       monthly: smallTotal / 2,
     });
   }
@@ -209,8 +213,8 @@ export function analyseSavings(args: {
     ranked.push({
       id: 'rate',
       icon: '🎯',
-      title: `To keep ${keepPct}% of your income`,
-      detail: `You currently keep about ${Math.max(0, Math.round(keptPct))}%. That needs ~£${Math.round(gap)}/month less spending – the ideas above cover about £${Math.round(potentialMonthly)} of it.`,
+      title: t("To keep {0}% of your income", [keepPct]),
+      detail: t("You currently keep about {0}%. That needs ~£{1}/month less spending – the ideas above cover about £{2} of it.", [Math.max(0, Math.round(keptPct)), Math.round(gap), Math.round(potentialMonthly)]),
       monthly: 0,
     });
   }

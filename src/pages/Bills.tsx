@@ -19,17 +19,19 @@ import {
   ukDate,
 } from '../lib/format';
 import type { Bill, Frequency } from '../lib/types';
+import { t, tx, locale, tp } from '../lib/i18n';
+import { canonicalName } from '../lib/defaults';
 
 export const DUE_SOON_DAYS = 7;
 
 function dueText(days: number) {
-  if (days < 0) return `${-days} day${days === -1 ? '' : 's'} overdue`;
-  if (days === 0) return 'Due today';
-  if (days === 1) return 'Tomorrow';
-  return `In ${days} days`;
+  if (days < 0) return tp(-days, '{n} day overdue', '{n} days overdue');
+  if (days === 0) return t("Due today");
+  if (days === 1) return t("Tomorrow");
+  return t("In {0} days", [days]);
 }
 
-const badgeMonth = new Intl.DateTimeFormat('en-GB', { month: 'short' });
+const badgeMonth = new Intl.DateTimeFormat(locale(), { month: 'short' });
 
 export function BillRow({ bill, compact, onEdit }: { bill: Bill; compact?: boolean; onEdit?: (b: Bill) => void }) {
   const { update, remove, insert, categories, categoryById } = useData();
@@ -43,15 +45,15 @@ export function BillRow({ bill, compact, onEdit }: { bill: Bill; compact?: boole
     const next = nextDueDate(bill.next_due, bill.frequency);
     const msg =
       bill.frequency === 'once'
-        ? `Log ${money(bill.amount)} as spending and remove "${bill.name}"?`
-        : `Log ${money(bill.amount)} as spending and move "${bill.name}" to ${ukDate(next)}?`;
+        ? t("Log {0} as spending and remove \"{1}\"?", [money(bill.amount), bill.name])
+        : t("Log {0} as spending and move \"{1}\" to {2}?", [money(bill.amount), bill.name, ukDate(next)]);
     if (!confirm(msg)) return;
     try {
-      const billsCat = bill.category_id ?? categories.find((c) => c.name.toLowerCase() === 'bills')?.id ?? null;
+      const billsCat = bill.category_id ?? categories.find((c) => canonicalName(c.name) === 'bills')?.id ?? null;
       await insert('expenses', { amount: bill.amount, date: today(), category_id: billsCat, note: bill.name });
       if (bill.frequency === 'once') await remove('bills', bill.id);
       else await update('bills', bill.id, { next_due: next });
-      toast({ text: `Paid ${bill.name}` });
+      toast({ text: t("Paid {0}", [bill.name]) });
     } catch (e) {
       toast({ text: errorText(e), error: true });
     }
@@ -70,7 +72,7 @@ export function BillRow({ bill, compact, onEdit }: { bill: Bill; compact?: boole
         <span className="row-title">{bill.name}</span>
         <span className="row-sub">
           {ukDate(bill.next_due)} · {FREQUENCY_LABEL[bill.frequency]}
-          {isAuto ? ' · logs itself' : ''}
+          {isAuto ? t(" · logs itself") : ''}
           {!compact && catName ? ` · ${catName}` : ''}
         </span>
       </button>
@@ -79,7 +81,7 @@ export function BillRow({ bill, compact, onEdit }: { bill: Bill; compact?: boole
         <span className={`pill ${status}`}>{dueText(days)}</span>
       </div>
       {!compact && (
-        <button type="button" className="icon-btn paid-btn" onClick={markPaid} aria-label={`Mark ${bill.name} paid`} title="Mark paid">
+        <button type="button" className="icon-btn paid-btn" onClick={markPaid} aria-label={t("Mark {0} paid", [bill.name])} title={t("Mark paid")}>
           <Icon name="check" size={19} />
         </button>
       )}
@@ -97,17 +99,17 @@ export function Bills() {
     <div className="page">
       <div className="summary-row">
         <div className="stat">
-          <span className="label">Per month (approx.)</span>
+          <span className="label">{t("Per month (approx.)")}</span>
           <span className="mid">{money(monthly)}</span>
         </div>
         <div className="stat">
-          <span className="label">Due in {DUE_SOON_DAYS} days</span>
+          <span className="label">{tx("Due in {0} days", [DUE_SOON_DAYS])}</span>
           <span className={`mid ${soon.length ? 'warn-text' : ''}`}>{soon.length}</span>
         </div>
       </div>
 
       <button type="button" className="btn soft wide" onClick={() => setEditing('new')}>
-        <Icon name="plus" size={18} /> Add bill
+        <Icon name="plus" size={18} />{' '}{t("Add bill")}
       </button>
 
       {bills.length ? (
@@ -120,7 +122,7 @@ export function Bills() {
         </section>
       ) : (
         <section className="card">
-          <Empty icon="🧾">No bills yet. Add rent, your phone contract, insurance instalments or subscriptions.</Empty>
+          <Empty icon="🧾">{t("No bills yet. Add rent, your phone contract, insurance instalments or subscriptions.")}</Empty>
         </section>
       )}
       <SpottedRepeats />
@@ -128,11 +130,10 @@ export function Bills() {
       {bills.length > 0 && (
         <>
           <button type="button" className="btn ghost wide" onClick={() => void saveFile('quid-bills.ics', billsToICS(bills), 'text/calendar')}>
-            Add bills to Calendar
+            {t("Add bills to Calendar")}
           </button>
           <p className="muted small center">
-            Tap ✓ when you've paid a bill – it logs the spending and moves the due date on. Or tick “Log it automatically” on a bill
-            for direct debits. Calendar events repeat and remind you the day before; re-add them if you change a bill.
+            {t("Tap ✓ when you've paid a bill – it logs the spending and moves the due date on. Or tick “Log it automatically” on a bill for direct debits. Calendar events repeat and remind you the day before; re-add them if you change a bill.")}
           </p>
         </>
       )}
@@ -159,7 +160,7 @@ function SpottedRepeats() {
     const next = last ? nextDueDate(last, 'monthly') : today();
     try {
       await insert('bills', { name: r.name.slice(0, 80), amount: Math.round(r.monthly * 100) / 100, frequency: 'monthly', next_due: next < today() ? nextDueDate(next, 'monthly') : next, category_id: r.categoryId, note: null });
-      toast({ text: `${r.name} added to bills` });
+      toast({ text: t("{0} added to bills", [r.name]) });
     } catch (e) {
       toast({ text: errorText(e), error: true });
     }
@@ -169,10 +170,9 @@ function SpottedRepeats() {
   const total = spotted.reduce((s, r) => s + r.monthly, 0);
   return (
     <section className="card">
-      <h3>Spotted regular payments</h3>
+      <h3>{t("Spotted regular payments")}</h3>
       <p className="muted small" style={{ marginTop: -4 }}>
-        These look like subscriptions or memberships – about {money(total)} a month ({money(total * 12)} a year). Add them as bills to track
-        them, or cancel any you don't use.
+        {tx("These look like subscriptions or memberships – about {0} a month ({1} a year). Add them as bills to track them, or cancel any you don't use.", [money(total), money(total * 12)])}
       </p>
       <ul className="list">
         {spotted.map((r) => (
@@ -180,11 +180,11 @@ function SpottedRepeats() {
             <span className="row-main">
               <span className="row-title">{r.name}</span>
               <span className="row-sub">
-                {money(r.monthly)}/month · seen in {r.months} months
+                {tx("{0}/month · seen in {1} months", [money(r.monthly), r.months])}
               </span>
             </span>
             <button type="button" className="btn soft small" disabled={busy === r.key} onClick={() => void add(r)}>
-              Add as bill
+              {t("Add as bill")}
             </button>
           </li>
         ))}
@@ -202,21 +202,21 @@ function BillSheet({ bill, onClose }: { bill: Bill | null; onClose: () => void }
   const [amount, setAmount] = useState(bill ? bill.amount.toFixed(2) : '');
   const [frequency, setFrequency] = useState<Frequency>(bill?.frequency ?? 'monthly');
   const [nextDue, setNextDue] = useState(bill?.next_due ?? today());
-  const [categoryId, setCategoryId] = useState(bill?.category_id ?? categories.find((c) => c.name === 'Bills')?.id ?? '');
+  const [categoryId, setCategoryId] = useState(bill?.category_id ?? categories.find((c) => canonicalName(c.name) === 'bills')?.id ?? '');
   const [note, setNote] = useState(bill?.note ?? '');
   const [busy, setBusy] = useState(false);
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
     const value = parseAmount(amount);
-    if (!name.trim() || !(value >= 0)) return toast({ text: 'Enter a name and amount', error: true });
+    if (!name.trim() || !(value >= 0)) return toast({ text: t("Enter a name and amount"), error: true });
     setBusy(true);
     const row = { name: name.trim(), amount: value, frequency, next_due: nextDue, category_id: categoryId || null, note: note.trim() || null };
     try {
       const saved = bill ? await update('bills', bill.id, row) : await insert('bills', row);
       const has = autoBills.includes(saved.id);
       if (auto !== has) await setAutoBills(auto ? [...autoBills, saved.id] : autoBills.filter((x) => x !== saved.id));
-      if (auto && saved.next_due <= today()) toast({ text: 'Saved – it will be logged next time Quid opens' });
+      if (auto && saved.next_due <= today()) toast({ text: t("Saved – it will be logged next time Quid opens") });
       onClose();
     } catch (err) {
       toast({ text: errorText(err), error: true });
@@ -225,7 +225,7 @@ function BillSheet({ bill, onClose }: { bill: Bill | null; onClose: () => void }
   }
 
   async function del() {
-    if (!bill || !confirm(`Delete "${bill.name}"?`)) return;
+    if (!bill || !confirm(t("Delete \"{0}\"?", [bill.name]))) return;
     try {
       await remove('bills', bill.id);
       onClose();
@@ -235,19 +235,19 @@ function BillSheet({ bill, onClose }: { bill: Bill | null; onClose: () => void }
   }
 
   return (
-    <Sheet title={bill ? 'Edit bill' : 'New bill'} onClose={onClose}>
+    <Sheet title={bill ? t("Edit bill") : t("New bill")} onClose={onClose}>
       <form className="form" onSubmit={save}>
         <label>
-          Name
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Car insurance" required maxLength={80} />
+          {t("Name")}
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t("e.g. Car insurance")} required maxLength={80} />
         </label>
         <div className="row-2">
           <label>
-            Amount (£)
+            {t("Amount (£)")}
             <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" required />
           </label>
           <label>
-            How often
+            {t("How often")}
             <select value={frequency} onChange={(e) => setFrequency(e.target.value as Frequency)}>
               {Object.entries(FREQUENCY_LABEL).map(([k, v]) => (
                 <option key={k} value={k}>
@@ -259,13 +259,13 @@ function BillSheet({ bill, onClose }: { bill: Bill | null; onClose: () => void }
         </div>
         <div className="row-2">
           <label>
-            Next due
+            {t("Next due")}
             <input type="date" value={nextDue} onChange={(e) => setNextDue(e.target.value || today())} required />
           </label>
           <label>
-            Category
+            {t("Category")}
             <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-              <option value="">None</option>
+              <option value="">{t("None")}</option>
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.emoji ? `${c.emoji} ` : ''}
@@ -276,21 +276,21 @@ function BillSheet({ bill, onClose }: { bill: Bill | null; onClose: () => void }
           </label>
         </div>
         <label>
-          Note
-          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Optional" maxLength={500} />
+          {t("Note")}
+          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("Optional")} maxLength={500} />
         </label>
         <label className="check-row">
           <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
-          <span>Log it as spending automatically on the due date (for direct debits and standing orders)</span>
+          <span>{t("Log it as spending automatically on the due date (for direct debits and standing orders)")}</span>
         </label>
         <div className="actions">
           {bill && (
             <button type="button" className="btn danger" onClick={del} disabled={busy}>
-              <Icon name="trash" size={18} /> Delete
+              <Icon name="trash" size={18} />{' '}{t("Delete")}
             </button>
           )}
           <button className="btn primary" disabled={busy}>
-            Save
+            {t("Save")}
           </button>
         </div>
       </form>

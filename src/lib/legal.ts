@@ -1,3 +1,4 @@
+import { t } from './i18n';
 /**
  * Who runs Quid and how to reach them. Set at build time (GitHub → Settings →
  * Secrets and variables → Actions → Variables): VITE_OPERATOR_NAME and
@@ -8,7 +9,7 @@ export const CONTACT_EMAIL = (import.meta.env.VITE_CONTACT_EMAIL as string | und
 
 /** Bump when the terms change in a way people should agree to again. */
 export const TERMS_VERSION = '2026-12';
-export const TERMS_UPDATED = '2 December 2026';
-export const POLICY_UPDATED = '2 December 2026';
+export const TERMS_UPDATED = t('2 December 2026');
+export const POLICY_UPDATED = t('2 December 2026');
 
-export const operatorLabel = () => OPERATOR_NAME || 'the person who runs Quid';
+export const operatorLabel = () => OPERATOR_NAME || t("the person who runs Quid");

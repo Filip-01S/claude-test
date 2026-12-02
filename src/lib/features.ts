@@ -1,6 +1,7 @@
 /** Settings shapes (stored via useMeta) and the date maths behind them. */
 import { addDays, fromISODate, toISODate } from './format';
 import { bool, num, str } from './meta';
+import { t } from './i18n';
 
 // ------------------------------------------------------------------ Payday
 
@@ -124,12 +125,12 @@ export interface Account {
   updated: string; // YYYY-MM-DD
 }
 export const ACCOUNT_TYPES: Record<AccountType, { label: string; owed: boolean; icon: string }> = {
-  current: { label: 'Current account', owed: false, icon: '🏦' },
-  savings: { label: 'Savings', owed: false, icon: '🐷' },
-  isa: { label: 'ISA', owed: false, icon: '📈' },
-  credit: { label: 'Credit card', owed: true, icon: '💳' },
-  loan: { label: 'Loan', owed: true, icon: '🧾' },
-  other: { label: 'Other', owed: false, icon: '💼' },
+  current: { label: t('Current account'), owed: false, icon: '🏦' },
+  savings: { label: t('Savings'), owed: false, icon: '🐷' },
+  isa: { label: t('ISA'), owed: false, icon: '📈' },
+  credit: { label: t('Credit card'), owed: true, icon: '💳' },
+  loan: { label: t('Loan'), owed: true, icon: '🧾' },
+  other: { label: t('Other'), owed: false, icon: '💼' },
 };
 
 export const normaliseAccounts = (raw: unknown): Account[] =>

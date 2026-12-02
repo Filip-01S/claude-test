@@ -1,0 +1,161 @@
+/** Polish – privacy notice and terms of use. Keys are the English text. */
+export const plLegal: Record<string, string | string[]> = {
+  "This Polish translation is provided for convenience. If it differs from the English version, the English version applies.":
+    "Tłumaczenie na język polski ma charakter pomocniczy. W razie rozbieżności wiążąca jest wersja angielska.",
+
+  // Storage list
+  "Keeps you signed in on this device (removed when you log out).": "Utrzymuje zalogowanie na tym urządzeniu (usuwane po wylogowaniu).",
+  "Remembers Light / Dark / Auto if you change it.": "Zapamiętuje wybór motywu Jasny / Ciemny / Auto, jeśli go zmienisz.",
+  "Remembers the time you picked for the daily reminder.": "Zapamiętuje godzinę wybraną dla codziennego przypomnienia.",
+  "Remembers which Savings section you last opened.": "Zapamiętuje ostatnio otwartą sekcję Oszczędności.",
+  "Remembers that you have seen the storage notice.": "Zapamiętuje, że informacja o przechowywaniu danych została wyświetlona.",
+  "Only if you add something while offline: those entries are kept here until they can be sent, then removed.": "Tylko gdy dodasz coś bez internetu: wpisy są tu przechowywane do czasu wysłania, a potem usuwane.",
+  "Remembers the last month you backed up (or skipped), so the backup prompt only appears once a month.": "Zapamiętuje ostatni miesiąc kopii zapasowej (lub pominięcia), żeby przypomnienie pojawiało się raz w miesiącu.",
+  "If you turn on the Face ID lock: the ID of the passkey on this device (no biometric data – Face ID never leaves your phone).": "Jeśli włączysz blokadę Face ID: identyfikator klucza dostępu na tym urządzeniu (bez danych biometrycznych – Face ID nigdy nie opuszcza telefonu).",
+  "Session-only timestamps so the lock knows when to ask again. Cleared when the app closes.": "Znaczniki czasu tylko na czas sesji, żeby blokada wiedziała, kiedy znów zapytać. Czyszczone po zamknięciu aplikacji.",
+
+  // Contact lines
+  "{0} Settings → Contact & complaints (works even while your account is waiting for approval).": "{0} Ustawienia → Kontakt i skargi (działa także, gdy konto czeka na zatwierdzenie).",
+  "In the app:": "W aplikacji:",
+  "Email:": "E-mail:",
+
+  // Privacy notice
+  "Back": "Wstecz",
+  "Privacy notice": "Informacja o prywatności",
+  "Last updated {0}": "Ostatnia aktualizacja: {0}",
+  "The short version": "W skrócie",
+  "{0} and no third-party scripts.": "{0} i żadnych skryptów podmiotów trzecich.",
+  "No cookies, no analytics, no advertising, no tracking": "Bez plików cookie, analityki, reklam i śledzenia",
+  "Quid never asks for your bank login. You type entries in, or import a statement that is read on your device.": "Quid nigdy nie prosi o login do banku. Wpisy dodajesz ręcznie albo importujesz wyciąg odczytywany na Twoim urządzeniu.",
+  "Your data is used only to run the app for you. It is never sold or shared for marketing.": "Twoje dane służą wyłącznie do działania aplikacji dla Ciebie. Nigdy nie są sprzedawane ani udostępniane w celach marketingowych.",
+  "You can export everything, or delete your account and all its data, at any time from Settings.": "W każdej chwili możesz wyeksportować wszystko albo usunąć konto i wszystkie jego dane w Ustawieniach.",
+  "Who is responsible for your data": "Kto odpowiada za Twoje dane",
+  "Quid is run by {0}, who is the data controller for the personal data described here (“we” below). To ask anything about your data or to make a complaint:":
+    "Quid prowadzi {0} – administrator opisanych tu danych osobowych (dalej „my”). Pytania o dane i skargi kieruj:",
+  "What we collect": "Jakie dane zbieramy",
+  "{0} your email address, the name you give, a securely hashed password (we can't see it), whether your account is approved, the version of the terms you agreed to and when, and your confirmation that you're 18 or over.":
+    "{0} adres e-mail, podane imię, bezpiecznie zahaszowane hasło (nie możemy go zobaczyć), status zatwierdzenia konta, wersja i data akceptacji regulaminu oraz potwierdzenie, że masz ukończone 18 lat.",
+  "Account details:": "Dane konta:",
+  "{0} income, spending, bills, savings goals, categories, notes, and app settings such as payday, targets, account balances and tax-pot entries.":
+    "{0} przychody, wydatki, rachunki, cele oszczędnościowe, kategorie, notatki oraz ustawienia aplikacji, takie jak dzień wypłaty, limity, salda kont i wpisy rezerwy podatkowej.",
+  "What you enter:": "To, co wpisujesz:",
+  "{0} if you turn it on, a secret shared with your authenticator app (stored by our sign-in provider).": "{0} jeśli je włączysz – sekret współdzielony z aplikacją uwierzytelniającą (przechowywany przez dostawcę logowania).",
+  "Two-factor sign-in:": "Logowanie dwuetapowe:",
+  "{0} through Contact & complaints, and our replies.": "{0} przez Kontakt i skargi oraz nasze odpowiedzi.",
+  "Messages you send us": "Wiadomości, które nam wysyłasz",
+  "{0} kept by our hosting providers, such as IP addresses and sign-in times, for security and reliability.": "{0} prowadzone przez dostawców hostingu, np. adresy IP i godziny logowania, w celu zapewnienia bezpieczeństwa i niezawodności.",
+  "Technical logs": "Logi techniczne",
+  "When you import a bank statement (PDF or CSV), the file is read entirely within your browser. Only the transactions you choose to import are saved; the file itself is never uploaded or kept.":
+    "Gdy importujesz wyciąg bankowy (PDF lub CSV), plik jest odczytywany w całości w przeglądarce. Zapisywane są tylko wybrane transakcje; sam plik nigdy nie jest wysyłany ani przechowywany.",
+  "Why we use it, and our lawful basis": "Cele i podstawy prawne przetwarzania",
+  "Purpose": "Cel",
+  "Lawful basis (UK GDPR)": "Podstawa prawna (UK GDPR)",
+  "Creating your account, storing what you enter and showing it back to you, including the analytics and suggestions": "Założenie konta, przechowywanie Twoich wpisów i ich prezentowanie, w tym analizy i sugestie",
+  "Contract – it's the service you asked for": "Umowa – to usługa, o którą prosisz",
+  "Deciding whether to approve an account, keeping accounts secure, logging admin actions, preventing abuse": "Decyzja o zatwierdzeniu konta, bezpieczeństwo kont, rejestrowanie działań administratora, zapobieganie nadużyciom",
+  "Legitimate interests – keeping the service and everyone's data safe": "Prawnie uzasadniony interes – bezpieczeństwo usługi i danych wszystkich użytkowników",
+  "Answering your messages and complaints": "Odpowiadanie na wiadomości i skargi",
+  "Legitimate interests, and our legal duty to handle data protection complaints": "Prawnie uzasadniony interes oraz ustawowy obowiązek rozpatrywania skarg dotyczących ochrony danych",
+  "Keeping records needed by law, or responding to lawful requests": "Prowadzenie wymaganej prawem dokumentacji lub odpowiadanie na zgodne z prawem żądania",
+  "Legal obligation": "Obowiązek prawny",
+  "We don't make decisions about you based solely on automated processing that have legal or similarly significant effects. Savings ideas and targets are suggestions you can ignore.":
+    "Nie podejmujemy wobec Ciebie decyzji opartych wyłącznie na zautomatyzowanym przetwarzaniu, które wywołują skutki prawne lub podobnie istotne. Pomysły na oszczędności i limity to sugestie, które możesz zignorować.",
+  "Who can see your data": "Kto widzi Twoje dane",
+  "Every record is tied to your account and protected by database-level access rules, so only you – signed in – can read or change it through the app. Requests made without signing in are refused.":
+    "Każdy rekord jest powiązany z Twoim kontem i chroniony regułami dostępu na poziomie bazy danych, więc tylko Ty – po zalogowaniu – możesz go odczytać lub zmienić w aplikacji. Żądania bez logowania są odrzucane.",
+  "The admin screen shows us your email, name, account status, when you last signed in, how many entries you have and the date of the latest one – {0}. Admin actions need two-factor sign-in and are logged.":
+    "Ekran administratora pokazuje nam Twój e-mail, imię, status konta, datę ostatniego logowania, liczbę wpisów i datę najnowszego – {0}. Działania administratora wymagają logowania dwuetapowego i są rejestrowane.",
+  "not what your entries are": "nie treść Twoich wpisów",
+  "To be completely open: as the people who run the database, we have technical access to it through our hosting provider's dashboard. We only use that access when needed to keep the service working, to fix a problem you've asked us to look at, or where the law requires it – never to browse your finances.":
+    "Mówiąc wprost: jako osoby prowadzące bazę danych mamy do niej techniczny dostęp przez panel dostawcy hostingu. Korzystamy z niego tylko wtedy, gdy jest to potrzebne do działania usługi, do naprawy problemu, o który prosisz, lub gdy wymaga tego prawo – nigdy po to, by przeglądać Twoje finanse.",
+  "Service providers and where data is stored": "Dostawcy usług i miejsce przechowywania danych",
+  "{0} (Supabase, Inc.) provides sign-in and the database. It stores your account and everything you enter, and keeps technical logs.":
+    "{0} (Supabase, Inc.) zapewnia logowanie i bazę danych. Przechowuje Twoje konto i wszystko, co wpisujesz, oraz prowadzi logi techniczne.",
+  "Supabase": "Supabase",
+  "{0} (GitHub, Inc.) serves the app's files. Like any web host, it logs technical information such as IP addresses.": "{0} (GitHub, Inc.) udostępnia pliki aplikacji. Jak każdy hosting rejestruje informacje techniczne, np. adresy IP.",
+  "GitHub Pages": "GitHub Pages",
+  "They act on our instructions under data processing terms and may not use your data for their own purposes. These providers are based in the United States and may process data outside the UK. Where they do, the transfer is protected by the UK's data adequacy arrangements for the US (the UK–US data bridge) or by the UK International Data Transfer Addendum to the providers' standard contractual clauses.":
+    "Działają na nasze polecenie na podstawie umów powierzenia przetwarzania i nie mogą wykorzystywać Twoich danych do własnych celów. Ci dostawcy mają siedzibę w Stanach Zjednoczonych i mogą przetwarzać dane poza Wielką Brytanią. W takim przypadku transfer jest chroniony brytyjską decyzją o adekwatności dla USA (UK–US data bridge) lub brytyjskim aneksem International Data Transfer Addendum do standardowych klauzul umownych dostawców.",
+  "How long we keep it": "Jak długo przechowujemy dane",
+  "{0} until you delete them or your account. Deleting is immediate in the live database; copies can remain in the provider's backups for a short period until they expire.":
+    "{0} do czasu, gdy je usuniesz lub usuniesz konto. Usunięcie z bazy działa natychmiast; kopie mogą pozostać przez krótki czas w kopiach zapasowych dostawcy, aż wygasną.",
+  "Your account and entries:": "Konto i wpisy:",
+  "{0} until your account is deleted.": "{0} do czasu usunięcia konta.",
+  "Messages:": "Wiadomości:",
+  "{0} (e.g. “approved account x”): up to 2 years, to show the service is run properly.": "{0} (np. „zatwierdzono konto x”): do 2 lat, aby wykazać prawidłowe prowadzenie usługi.",
+  "Admin activity log": "Dziennik działań administratora",
+  "{0} and never used: deleted within 6 months.": "{0} i nigdy nieużywane: usuwane w ciągu 6 miesięcy.",
+  "Accounts that are declined": "Konta odrzucone",
+  "Your rights": "Twoje prawa",
+  "Under UK data protection law you can:": "Zgodnie z brytyjskim prawem ochrony danych możesz:",
+  "get a copy of your data – Settings → Export all data, or ask us;": "otrzymać kopię swoich danych – Ustawienia → Eksportuj wszystkie dane albo poproś nas;",
+  "have it corrected – edit any entry, or ask us;": "żądać ich sprostowania – edytuj dowolny wpis albo poproś nas;",
+  "have it deleted – Settings → Delete my account removes your sign-in and everything you've entered;": "żądać ich usunięcia – Ustawienia → Usuń moje konto usuwa logowanie i wszystko, co wpisałeś(-aś);",
+  "take it elsewhere – exports are standard CSV files;": "przenieść je gdzie indziej – eksporty to standardowe pliki CSV;",
+  "object to, or ask us to restrict, how we use it;": "wnieść sprzeciw wobec przetwarzania lub żądać jego ograniczenia;",
+  "complain about how we handle your data.": "złożyć skargę na to, jak przetwarzamy Twoje dane.",
+  "{0} please tell us first (see contact details above). We'll acknowledge your complaint within 30 days, look into it, keep you updated and tell you the outcome. You can also complain to the Information Commissioner's Office at any time: {1} or 0303 123 1113.":
+    "{0} najpierw daj znać nam (dane kontaktowe powyżej). Potwierdzimy otrzymanie skargi w ciągu 30 dni, rozpatrzymy ją, będziemy Cię informować i przekażemy wynik. W każdej chwili możesz też złożyć skargę do brytyjskiego urzędu ochrony danych (Information Commissioner's Office): {1} lub +44 303 123 1113.",
+  "Complaints:": "Skargi:",
+  "ico.org.uk/make-a-complaint": "ico.org.uk/make-a-complaint",
+  "Cookies and storage on your device": "Pliki cookie i dane na Twoim urządzeniu",
+  "Quid sets no cookies. It uses your browser's local storage only for the things below, each needed for a feature you use. Because this storage is strictly necessary to provide the service you ask for, consent is not required under the Privacy and Electronic Communications Regulations (PECR) – but you're told about it here.":
+    "Quid nie ustawia plików cookie. Korzysta z pamięci lokalnej przeglądarki wyłącznie w poniższych celach, z których każdy jest potrzebny do używanej przez Ciebie funkcji. Ponieważ jest to niezbędne do świadczenia usługi, o którą prosisz, brytyjskie przepisy PECR (Privacy and Electronic Communications Regulations) nie wymagają zgody – ale informujemy Cię o tym tutaj.",
+  "Item": "Element",
+  "Offline cache": "Pamięć offline",
+  "A service worker stores the app's own files (code, styles, icons) so it opens quickly and works as a home-screen app. It never stores your financial data.":
+    "Service worker przechowuje pliki samej aplikacji (kod, style, ikony), aby otwierała się szybko i działała z ekranu początkowego. Nigdy nie przechowuje Twoich danych finansowych.",
+  "You can remove all of this by logging out and clearing this site's data in your browser (on iPhone: Settings → Safari → Advanced → Website Data).":
+    "Możesz to wszystko usunąć, wylogowując się i czyszcząc dane tej strony w przeglądarce (na iPhonie: Ustawienia → Safari → Zaawansowane → Dane witryn).",
+  "Age": "Wiek",
+  "Quid is for adults. You must be 18 or over to use it, and we don't knowingly hold data about children.": "Quid jest dla dorosłych. Aby z niego korzystać, musisz mieć ukończone 18 lat; świadomie nie przechowujemy danych dzieci.",
+  "Security": "Bezpieczeństwo",
+  "Connections are encrypted (HTTPS), passwords are hashed by our sign-in provider, access rules are enforced by the database itself, and you can add two-factor sign-in and a Face ID lock. If a breach ever put your data at risk, we would tell you and, where required, the ICO.":
+    "Połączenia są szyfrowane (HTTPS), hasła haszuje dostawca logowania, reguły dostępu egzekwuje sama baza danych, a Ty możesz dodać logowanie dwuetapowe i blokadę Face ID. Gdyby naruszenie kiedykolwiek zagroziło Twoim danym, poinformujemy Cię oraz – gdy będzie to wymagane – ICO.",
+  "Changes": "Zmiany",
+  "If we change how we use data, we'll update this notice and the date above, and tell you in the app if the change matters to you. {0}":
+    "Jeśli zmienimy sposób wykorzystania danych, zaktualizujemy tę informację i datę powyżej oraz powiadomimy Cię w aplikacji, jeśli zmiana Cię dotyczy. {0}",
+  "See also the {0}.": "Zobacz też {0}.",
+  "terms of use": "regulamin",
+
+  // Terms
+  "Version {0} · last updated {1}": "Wersja {0} · ostatnia aktualizacja: {1}",
+  "1. About these terms": "1. O regulaminie",
+  "These terms are an agreement between you and {0} (“we”), who runs Quid. By creating an account you agree to them. They're written to be read – if anything's unclear, ask us.":
+    "Ten regulamin jest umową między Tobą a {0} („my”), kto prowadzi Quid. Zakładając konto, akceptujesz go. Napisaliśmy go tak, żeby dało się go przeczytać – jeśli coś jest niejasne, zapytaj.",
+  "2. Who can use Quid": "2. Kto może korzystać z Quid",
+  "You must be 18 or over and use Quid for your own personal finances, not for a business you run for others.": "Musisz mieć ukończone 18 lat i korzystać z Quid do własnych finansów osobistych, a nie do działalności prowadzonej dla innych.",
+  "Accounts are approved by hand. We can decline a request without giving a reason.": "Konta są zatwierdzane ręcznie. Możemy odrzucić prośbę bez podania przyczyny.",
+  "Keep your sign-in details safe and don't share your account. Tell us straight away if you think someone else has used it.": "Chroń dane logowania i nie udostępniaj konta. Daj nam natychmiast znać, jeśli podejrzewasz, że ktoś inny z niego korzystał.",
+  "3. What Quid is – and isn't": "3. Czym Quid jest – a czym nie",
+  "Quid is a tool for recording and understanding your own money. It works only with what you type in or import.": "Quid to narzędzie do zapisywania i rozumienia własnych finansów. Działa wyłącznie na tym, co wpiszesz lub zaimportujesz.",
+  "{0} Totals, projections, savings ideas, targets and the tax pot are automatic estimates and may be wrong or incomplete. Check anything important against your bank and, for decisions about your circumstances, speak to a regulated adviser or see free guidance from MoneyHelper.":
+    "{0} Sumy, prognozy, pomysły na oszczędności, limity i rezerwa podatkowa to automatyczne szacunki, które mogą być błędne lub niepełne. Ważne rzeczy sprawdzaj w banku, a przy decyzjach dotyczących Twojej sytuacji skonsultuj się z licencjonowanym doradcą lub skorzystaj z bezpłatnych porad MoneyHelper.",
+  "It is not financial, tax, legal or investment advice.": "To nie jest doradztwo finansowe, podatkowe, prawne ani inwestycyjne.",
+  "Quid is not a bank. It never holds money, makes payments or connects to your bank accounts.": "Quid nie jest bankiem. Nigdy nie przechowuje pieniędzy, nie realizuje płatności ani nie łączy się z Twoimi rachunkami bankowymi.",
+  "4. Your data": "4. Twoje dane",
+  "What you enter is yours. You let us store and process it only so we can provide Quid to you, as described in the privacy notice.": "To, co wpisujesz, należy do Ciebie. Pozwalasz nam to przechowywać i przetwarzać wyłącznie po to, by świadczyć Ci usługę Quid, zgodnie z informacją o prywatności.",
+  "You can export it at any time, and delete it – or your whole account – whenever you like.": "Możesz je w każdej chwili wyeksportować i usunąć – albo usunąć całe konto – kiedy zechcesz.",
+  "Keep your own copy of anything important: use Settings → Export, or the monthly backup.": "Zachowuj własną kopię ważnych danych: użyj Ustawienia → Eksport albo comiesięcznej kopii zapasowej.",
+  "5. Acceptable use": "5. Dozwolone korzystanie",
+  "Don't:": "Nie wolno:",
+  "try to access anyone else's account or data, or get round the app's security;": "próbować uzyskać dostępu do cudzego konta lub danych ani obchodzić zabezpieczeń aplikacji;",
+  "overload, probe or disrupt the service, or use automated tools to sign up or send messages;": "przeciążać, testować ani zakłócać działania usługi ani używać zautomatyzowanych narzędzi do rejestracji lub wysyłania wiadomości;",
+  "use Quid for anything unlawful, or upload content that isn't yours to share.": "używać Quid w celach niezgodnych z prawem ani przesyłać treści, do których udostępniania nie masz prawa.",
+  "6. The service": "6. Usługa",
+  "Quid is currently free. If paid features are added, you'll see the price and terms clearly before you pay, and nothing that is free today will start charging without your agreement.": "Quid jest obecnie bezpłatny. Jeśli pojawią się płatne funkcje, przed zapłatą wyraźnie zobaczysz cenę i warunki, a nic, co dziś jest bezpłatne, nie stanie się płatne bez Twojej zgody.",
+  "We work to keep Quid running and your data safe, but it may sometimes be unavailable, and features may change. We'll give reasonable notice of changes that affect you significantly.": "Dbamy o działanie Quid i bezpieczeństwo Twoich danych, ale usługa może być czasem niedostępna, a funkcje mogą się zmieniać. O istotnych dla Ciebie zmianach uprzedzimy z rozsądnym wyprzedzeniem.",
+  "7. Ending your account": "7. Zamknięcie konta",
+  "You can stop using Quid and delete your account at any time in Settings.": "W każdej chwili możesz przestać korzystać z Quid i usunąć konto w Ustawieniach.",
+  "We may suspend or close an account that breaks these terms or puts the service or other people at risk. Unless it's urgent, we'll tell you first.": "Możemy zawiesić lub zamknąć konto, które narusza regulamin albo zagraża usłudze lub innym osobom. Poza pilnymi przypadkami najpierw Cię o tym poinformujemy.",
+  "If we ever close Quid entirely, we'll give you at least 30 days' notice so you can export your data.": "Jeśli kiedykolwiek całkowicie zamkniemy Quid, uprzedzimy Cię co najmniej 30 dni wcześniej, abyś mógł(-a) wyeksportować dane.",
+  "8. Our responsibility to you": "8. Nasza odpowiedzialność",
+  "We'll provide Quid with reasonable care and skill. If something we're responsible for goes wrong, tell us and we'll try to put it right.": "Świadczymy Quid z należytą starannością. Jeśli coś, za co odpowiadamy, pójdzie nie tak, daj nam znać – postaramy się to naprawić.",
+  "We're not responsible for losses caused by decisions you make based on Quid's figures or suggestions, for losses we couldn't reasonably have foreseen, or for business losses (Quid is for personal use).": "Nie odpowiadamy za straty wynikające z decyzji podjętych na podstawie liczb lub sugestii Quid, za straty, których nie mogliśmy rozsądnie przewidzieć, ani za straty biznesowe (Quid służy do użytku osobistego).",
+  "Nothing in these terms limits liability for death or personal injury caused by negligence, for fraud, or anything else the law doesn't allow us to limit – and nothing affects your legal rights as a consumer.": "Nic w tym regulaminie nie ogranicza odpowiedzialności za śmierć lub uszczerbek na zdrowiu spowodowane zaniedbaniem, za oszustwo ani za nic innego, czego prawo nie pozwala ograniczyć – i nic nie narusza Twoich praw konsumenta.",
+  "9. Changes to these terms": "9. Zmiany regulaminu",
+  "If we change these terms in a way that matters, we'll update the version above and ask you to agree to the new version next time you open the app. If you don't agree, you can export your data and delete your account.": "Jeśli istotnie zmienimy regulamin, zaktualizujemy wersję powyżej i przy następnym otwarciu aplikacji poprosimy o akceptację nowej wersji. Jeśli się nie zgadzasz, możesz wyeksportować dane i usunąć konto.",
+  "10. Law and disputes": "10. Prawo właściwe i spory",
+  "These terms are governed by the law of England and Wales. If you live in Scotland or Northern Ireland, you can also bring proceedings in your local courts. Please contact us first – most things can be sorted out quickly.": "Regulamin podlega prawu Anglii i Walii. Jeśli mieszkasz w Szkocji lub Irlandii Północnej, możesz też dochodzić roszczeń przed tamtejszymi sądami. Najpierw skontaktuj się z nami – większość spraw da się szybko wyjaśnić.",
+  "How your data is handled is explained in the {0}.": "Sposób przetwarzania Twoich danych opisuje {0}.",
+};

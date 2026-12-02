@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { money, moneyShort } from '../lib/format';
+import { t, tx, locale } from '../lib/i18n';
 
 export const PALETTE = [
   'var(--c1)',
@@ -35,7 +36,7 @@ export function Donut({ data, centreLabel }: { data: Slice[]; centreLabel: strin
 
   return (
     <div className="donut-wrap">
-      <svg viewBox="0 0 140 140" className="donut" role="img" aria-label="Spending by category">
+      <svg viewBox="0 0 140 140" className="donut" role="img" aria-label={t("Spending by category")}>
         <circle cx="70" cy="70" r={r} fill="none" stroke="var(--track)" strokeWidth="17" />
         {slices.map((s, i) => {
           const len = (s.value / total) * C;
@@ -108,7 +109,7 @@ export function IncomeSpendBars({ data }: { data: BarGroup[] }) {
 
   return (
     <div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="bars" role="img" aria-label="Income versus spending, last 6 months">
+      <svg viewBox={`0 0 ${W} ${H}`} className="bars" role="img" aria-label={t("Income versus spending, last 6 months")}>
         {[0.5, 1].map((f) => (
           <line key={f} x1="0" x2={W} y1={y(max * f)} y2={y(max * f)} className="gridline" />
         ))}
@@ -129,10 +130,10 @@ export function IncomeSpendBars({ data }: { data: BarGroup[] }) {
       </svg>
       <div className="bars-key">
         <span>
-          <span className="dot" style={{ background: 'var(--income)' }} /> In {sel ? money(sel.income) : ''}
+          {tx("{0} In {1}", [<span className="dot" style={{ background: 'var(--income)' }} />, sel ? money(sel.income) : ''])}
         </span>
         <span>
-          <span className="dot" style={{ background: 'var(--spend)' }} /> Out {sel ? money(sel.spending) : ''}
+          {tx("{0} Out {1}", [<span className="dot" style={{ background: 'var(--spend)' }} />, sel ? money(sel.spending) : ''])}
         </span>
         {sel && <span className="muted">{sel.label}</span>}
       </div>
@@ -154,7 +155,7 @@ export function DailyBars({ days, avg }: { days: { date: string; value: number }
   const label = (iso: string) => String(Number(iso.slice(8, 10)));
   return (
     <div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="bars" role="img" aria-label="Spending per day">
+      <svg viewBox={`0 0 ${W} ${H}`} className="bars" role="img" aria-label={t("Spending per day")}>
         <line x1="0" x2={W} y1={H - padB} y2={H - padB} className="axis" />
         {days.map((d, i) => {
           const x = slot * i + (slot - barW) / 2;
@@ -187,17 +188,17 @@ export function DailyBars({ days, avg }: { days: { date: string; value: number }
             <strong>{ukDay(sel.date)}</strong>&nbsp;{money(sel.value)}
           </span>
         ) : (
-          <span className="muted">Tap a day to see its total</span>
+          <span className="muted">{t("Tap a day to see its total")}</span>
         )}
         <span>
-          <span className="avg-swatch" /> Average {money(avg)}/day
+          {tx("{0} Average {1}/day", [<span className="avg-swatch" />, money(avg)])}
         </span>
       </div>
     </div>
   );
 }
 
-const ukDayFmt = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+const ukDayFmt = new Intl.DateTimeFormat(locale(), { weekday: 'short', day: 'numeric', month: 'short' });
 function ukDay(iso: string) {
   const [y, m, d] = iso.split('-').map(Number);
   return ukDayFmt.format(new Date(y, m - 1, d));

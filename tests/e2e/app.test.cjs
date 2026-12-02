@@ -306,6 +306,39 @@ async function test(name, fn) {
     await insta.close();
   });
 
+  await test('Polish', async () => {
+    const ctx = await newCtx();
+    await mockSupabase(ctx, { meta: { onboarded: true } });
+    const page = await ctx.newPage();
+    const errs = errorsOf(page);
+    await page.goto(BASE + '#settings');
+    await page.waitForSelector('.settings-list');
+    await Promise.all([page.waitForNavigation(), page.click('button[lang="pl"]')]);
+    await page.waitForSelector('.tabbar');
+    const tabs = await page.textContent('.tabbar');
+    ok(/Start/.test(tabs) && /Wydatki/.test(tabs) && /Rachunki/.test(tabs) && /Oszczędności/.test(tabs), 'Polish: tab bar translated');
+    ok((await page.getAttribute('html', 'lang')) === 'pl', 'Polish: page language set');
+    await page.click('.tabbar button:has-text("Start")');
+    await page.waitForSelector('.hero-tiles');
+    ok(/Zostało w tym miesiącu/.test(await page.textContent('.hero')), 'Polish: dashboard translated');
+    ok(/Grudzień|Styczeń|Luty|Marzec|Kwiecień|Maj|Czerwiec|Lipiec|Sierpień|Wrzesień|Październik|Listopad/.test(await page.textContent('body')) || /Gru|Sty|Lut|Mar|Kwi|Maj|Cze|Lip|Sie|Wrz|Paź|Lis/.test(await page.textContent('.hero')), 'Polish: month names in Polish');
+    ok(/Paliwo|Zakupy spożywcze/.test(await page.textContent('.catbars')), 'Polish: default category names shown in Polish');
+    await page.click('.tabbar button:has-text("Wydatki")');
+    await page.waitForSelector('.page');
+    ok(/\d+ wpis(y|ów)?\b/.test(await page.textContent('.page')), 'Polish: plural "wpisów/wpisy" used');
+    ok(errs.length === 0, `Polish: no console errors ${errs.join(' | ')}`);
+    await ctx.close();
+    const c2 = await newCtx();
+    await c2.addInitScript(() => localStorage.setItem('storage-notice-ok', '1'));
+    const p2 = await c2.newPage();
+    await p2.goto(BASE);
+    await p2.waitForSelector('.lang-compact');
+    await Promise.all([p2.waitForNavigation(), p2.click('.lang-compact button[lang="pl"]')]);
+    await p2.waitForSelector('input[type=email]');
+    ok(/Zaloguj się/.test(await p2.textContent('.login-card')), 'Polish: sign-in page switches language');
+    await c2.close();
+  });
+
   await test('desktop layout', async () => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, locale: 'en-GB' });
     await mockSupabase(ctx, { meta: { onboarded: true } });

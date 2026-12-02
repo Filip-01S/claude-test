@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase';
 import { CONTACT_EMAIL } from '../lib/legal';
 import { friendlyDate } from '../lib/format';
 import { Sheet, errorText, useToast } from './ui';
+import { t, tx } from '../lib/i18n';
 
 export type MessageKind = 'feedback' | 'bug' | 'privacy' | 'complaint' | 'other';
 export interface Message {
@@ -18,14 +19,14 @@ export interface Message {
 }
 
 export const KIND_LABEL: Record<MessageKind, string> = {
-  feedback: 'Idea or feedback',
-  bug: 'Something isn’t working',
-  privacy: 'My data / privacy request',
-  complaint: 'Complaint',
-  other: 'Something else',
+  feedback: t('Idea or feedback'),
+  bug: t('Something isn’t working'),
+  privacy: t('My data / privacy request'),
+  complaint: t('Complaint'),
+  other: t('Something else'),
 };
 
-export const STATUS_LABEL: Record<Message['status'], string> = { open: 'Sent', acknowledged: 'Seen', resolved: 'Resolved' };
+export const STATUS_LABEL: Record<Message['status'], string> = { open: t('Sent'), acknowledged: t('Seen'), resolved: t('Resolved') };
 
 /** True when the messages table exists (migration 004 has been run). */
 export function useMyMessages() {
@@ -64,19 +65,19 @@ export function ContactSheet({ onClose, initialKind = 'feedback', onSent }: { on
     setBusy(false);
     if (error) {
       if (/messages/.test(error.message) && /schema cache|does not exist/.test(error.message))
-        return setErr(CONTACT_EMAIL ? `Messages aren't set up yet – please email ${CONTACT_EMAIL}.` : "Messages aren't set up yet.");
+        return setErr(CONTACT_EMAIL ? t("Messages aren't set up yet – please email {0}.", [CONTACT_EMAIL]) : t("Messages aren't set up yet."));
       return setErr(errorText(error));
     }
-    toast({ text: kind === 'complaint' || kind === 'privacy' ? "Sent – you'll get a reply within 30 days" : 'Sent – thank you' });
+    toast({ text: kind === 'complaint' || kind === 'privacy' ? t("Sent – you'll get a reply within 30 days") : t("Sent – thank you") });
     onSent?.();
     onClose();
   }
 
   return (
-    <Sheet title="Contact & complaints" onClose={onClose}>
+    <Sheet title={t("Contact & complaints")} onClose={onClose}>
       <form onSubmit={send} className="stack">
         <label className="field">
-          <span>What's it about?</span>
+          <span>{t("What's it about?")}</span>
           <select value={kind} onChange={(e) => setKind(e.target.value as MessageKind)}>
             {(Object.keys(KIND_LABEL) as MessageKind[]).map((k) => (
               <option key={k} value={k}>
@@ -86,7 +87,7 @@ export function ContactSheet({ onClose, initialKind = 'feedback', onSent }: { on
           </select>
         </label>
         <label className="field">
-          <span>Message</span>
+          <span>{t("Message")}</span>
           <textarea
             rows={6}
             maxLength={4000}
@@ -95,25 +96,24 @@ export function ContactSheet({ onClose, initialKind = 'feedback', onSent }: { on
             onChange={(e) => setBody(e.target.value)}
             placeholder={
               kind === 'privacy'
-                ? 'e.g. a copy of my data, a correction, or a question about how my data is used'
+                ? t("e.g. a copy of my data, a correction, or a question about how my data is used")
                 : kind === 'complaint'
-                  ? 'Tell us what happened and what you would like us to do'
-                  : 'Tell us anything – ideas, problems, questions'
+                  ? t("Tell us what happened and what you would like us to do")
+                  : t("Tell us anything – ideas, problems, questions")
             }
           />
         </label>
         {(kind === 'complaint' || kind === 'privacy') && (
           <p className="muted small" style={{ margin: 0 }}>
-            We'll acknowledge this within 30 days and tell you the outcome. You can also complain to the Information
-            Commissioner's Office (ico.org.uk) at any time.
+            {t("We'll acknowledge this within 30 days and tell you the outcome. You can also complain to the Information Commissioner's Office (ico.org.uk) at any time.")}
           </p>
         )}
         <p className="muted small" style={{ margin: 0 }}>
-          Your reply appears under Settings → Contact &amp; complaints{CONTACT_EMAIL ? `. You can also email ${CONTACT_EMAIL}` : ''}.
+          {tx("Your reply appears under Settings → Contact & complaints{0}.", [CONTACT_EMAIL ? `. You can also email ${CONTACT_EMAIL}` : ''])}
         </p>
         {err && <p className="error-text small">{err}</p>}
         <button className="btn primary wide" disabled={busy || !body.trim()}>
-          {busy ? 'Sending…' : 'Send'}
+          {busy ? t("Sending…") : t("Send")}
         </button>
       </form>
     </Sheet>
@@ -126,10 +126,10 @@ export function ContactCard() {
   const [open, setOpen] = useState(false);
   return (
     <section className="card" id="contact">
-      <h3>Contact &amp; complaints</h3>
-      <p className="muted small" style={{ marginTop: -4 }}>Ideas, problems, data requests or complaints – they come straight to the person who runs Quid.</p>
+      <h3>{t("Contact & complaints")}</h3>
+      <p className="muted small" style={{ marginTop: -4 }}>{t("Ideas, problems, data requests or complaints – they come straight to the person who runs Quid.")}</p>
       <button type="button" className="btn soft wide" onClick={() => setOpen(true)}>
-        Write a message
+        {t("Write a message")}
       </button>
       {available && list && list.length > 0 && (
         <ul className="list messages-mine">
@@ -140,7 +140,7 @@ export function ContactCard() {
                 <span className={`pill ${m.status === 'resolved' ? 'ok' : m.status === 'acknowledged' ? 'info' : ''}`}>{STATUS_LABEL[m.status]}</span>
               </div>
               <p className="msg-body">{m.body}</p>
-              {m.reply && <p className="msg-reply"><strong>Reply:</strong> {m.reply}</p>}
+              {m.reply && <p className="msg-reply"><strong>{t("Reply:")}</strong> {m.reply}</p>}
               <span className="row-sub">{friendlyDate(m.created_at.slice(0, 10))}</span>
             </li>
           ))}
