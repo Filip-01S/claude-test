@@ -16,17 +16,20 @@ import {
 } from '../lib/format';
 import { BillRow } from './Bills';
 import { useAnalysis } from './Savings';
+import { PaydayCard } from '../components/PaydayCard';
 
 export function Dashboard({
   onOpenBills,
   onOpenSpending,
   onOpenMonths,
   onOpenSavings,
+  onOpenSettings,
 }: {
   onOpenBills: () => void;
   onOpenSpending: () => void;
   onOpenMonths: () => void;
   onOpenSavings: () => void;
+  onOpenSettings: () => void;
 }) {
   const savings = useAnalysis();
   const { expenses, bills, categories, categoryById, categoryColor, savings_goals } = useData();
@@ -141,6 +144,15 @@ export function Dashboard({
             <span className="label">Saved</span>
             <span className="stat-value">{money(saved)}</span>
           </div>
+        </div>
+
+        <div className="a-payday">
+          <PaydayCard
+            onSetup={() => {
+              onOpenSettings();
+              setTimeout(() => document.getElementById('payday-settings')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150);
+            }}
+          />
         </div>
 
         {savings.potentialMonthly >= 5 && expenses.length >= 3 && (

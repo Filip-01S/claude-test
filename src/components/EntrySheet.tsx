@@ -8,7 +8,7 @@ import { Icon, Sheet, errorText, useToast } from './ui';
 export type EntryKind = 'expense' | 'income';
 
 export type EntryTarget =
-  | { kind: EntryKind; existing?: undefined }
+  | { kind: EntryKind; existing?: undefined; prefill?: { amount?: string; note?: string; refId?: string | null } }
   | { kind: 'expense'; existing: Expense }
   | { kind: 'income'; existing: Income };
 
@@ -23,11 +23,12 @@ export function EntrySheet({ target, onClose }: { target: EntryTarget; onClose: 
   const editing = !!target.existing;
 
   const [kind, setKind] = useState<EntryKind>(target.kind);
-  const [amount, setAmount] = useState(target.existing ? target.existing.amount.toFixed(2) : '');
+  const prefill = target.existing ? undefined : target.prefill;
+  const [amount, setAmount] = useState(target.existing ? target.existing.amount.toFixed(2) : (prefill?.amount ?? ''));
   const [date, setDate] = useState(target.existing?.date ?? today());
-  const [note, setNote] = useState(target.existing?.note ?? '');
+  const [note, setNote] = useState(target.existing?.note ?? prefill?.note ?? '');
   const [pick, setPick] = useState<string | null>(
-    target.existing ? (target.kind === 'expense' ? target.existing.category_id : target.existing.source_id) : null,
+    target.existing ? (target.kind === 'expense' ? target.existing.category_id : target.existing.source_id) : (prefill?.refId ?? null),
   );
   const [busy, setBusy] = useState(false);
   const [shake, setShake] = useState(false);

@@ -7,6 +7,8 @@ export const STORAGE_ITEMS: { key: string; purpose: string }[] = [
   { key: 'reminder-time', purpose: 'Remembers the time you picked for the daily reminder.' },
   { key: 'savings-view', purpose: 'Remembers which Savings section you last opened.' },
   { key: 'storage-notice-ok', purpose: 'Remembers that you have seen the storage notice.' },
+  { key: 'lock-credential', purpose: 'If you turn on the Face ID lock: the ID of the passkey on this device (no biometric data – Face ID never leaves your phone).' },
+  { key: 'lock-unlocked-at / lock-hidden-at', purpose: 'Session-only timestamps so the lock knows when to ask again. Cleared when the app closes.' },
 ];
 
 export const POLICY_UPDATED = '2 December 2026';
@@ -34,7 +36,7 @@ export function Privacy({ onBack }: { onBack: () => void }) {
         <section>
           <h2>Who this app is for</h2>
           <p>
-            Pocket Ledger is a private, single-user personal finance app run by its owner for their own use. It is not a
+            Quid is a private, single-user personal finance app run by its owner for their own use. It is not a
             public service: there is no sign-up, and accounts are created manually by the owner.
           </p>
         </section>
@@ -42,7 +44,7 @@ export function Privacy({ onBack }: { onBack: () => void }) {
         <section>
           <h2>Cookies and storage on your device</h2>
           <p>
-            Pocket Ledger does not set any cookies. It uses your browser's local storage only for the things below, each of
+            Quid does not set any cookies. It uses your browser's local storage only for the things below, each of
             which is needed for a feature you use. Because this storage is strictly necessary to provide the service you
             ask for, consent is not required under the UK Privacy and Electronic Communications Regulations (PECR) – but
             you're told about it here.
@@ -73,7 +75,7 @@ export function Privacy({ onBack }: { onBack: () => void }) {
         <section>
           <h2>Your financial data</h2>
           <p>
-            Income, spending, bills, savings goals, categories and your app settings (such as pay-day and targets) are
+            Income, spending, bills, savings goals, categories and your app settings (such as payday, targets and tax-pot entries) are
             stored in a database run by Supabase. Every record is tied to your account and protected by row-level
             security, so only you – signed in – can read or change it. Requests made without signing in are refused.
           </p>

@@ -170,9 +170,9 @@ export function parseBankCSV(text: string): ParseResult {
 // "NETFLIX" doesn't match "TFL" and "PARENT" doesn't match "RENT".
 const RULES: [RegExp, string][] = [
   [/netflix|spotify|disney\s?plus|disney\+|apple\.com|itunes|amazon prime|prime video|youtube|google (one|storage)|icloud|now tv|xbox|playstation|chatgpt|openai|patreon|audible|dazn|\bsky\b/i, 'subscriptions'],
-  [/tesco|sainsbury|\basda\b|\baldi\b|\blidl\b|morrisons|waitrose|\bco-?op\b|iceland|ocado|m ?& ?s food|\bspar\b|farmfoods|budgens/i, 'groceries'],
-  [/\bshell\b|\bbp\b|\besso\b|texaco|jet petrol|\bgulf\b|\bmurco\b|petrol|\bfuel\b|applegreen|\bmfg\b|\bser\b|\bs\/?stn\b|service station|filling station|\bmotor ?fuel/i, 'fuel'],
-  [/mcdonald|\bkfc\b|burger king|greggs|nando|deliveroo|just ?eat|uber ?eats|\bcosta\b|starbucks|\bpret\b|subway|domino|pizza|wagamama|five guys|tim hortons|caffe nero|\bleon\b|wetherspoon|restaurant|\bcafe\b|takeaway|chipotle/i, 'eating out'],
+  [/tesco|sainsbury|\basda\b|\baldi\b|\blidl\b|morrisons|waitrose|\bco-?op\b|iceland|ocado|m ?& ?s food|\bspar\b|farmfoods|budgens|\bgroceries\b|food shop|\bmilk\b|\bbread\b/i, 'groceries'],
+  [/\bshell\b|\bbp\b|\besso\b|texaco|jet petrol|\bgulf\b|\bmurco\b|petrol|\bfuel\b|applegreen|\bmfg\b|\bser\b|\bs\/?stn\b|service station|filling station|\bmotor ?fuel|\bdiesel\b/i, 'fuel'],
+  [/mcdonald|\bkfc\b|burger king|greggs|nando|deliveroo|just ?eat|uber ?eats|\bcosta\b|starbucks|\bpret\b|subway|domino|pizza|wagamama|five guys|tim hortons|caffe nero|\bleon\b|wetherspoon|restaurant|\bcafe\b|takeaway|chipotle|\bcoffee\b|\blunch\b|\bdinner\b|\bbreakfast\b|\bsnacks?\b|\bmeal deal\b/i, 'eating out'],
   [/\btfl\b|trainline|national rail|\blner\b|avanti|\bgwr\b|northern rail|scotrail|stagecoach|arriva|first bus|\buber\b(?! ?eats)|bolt\.eu|addison lee|parking|ringgo|paybyphone|\bdvla\b|\blime\b/i, 'transport'],
   [/council tax|octopus energy|british gas|\bedf\b|e\.on|\bovo\b|thames water|severn trent|united utilities|anglian water|tv licen|vodafone|\bee\b|\bo2\b|\bthree\b|giffgaff|virgin media|\bbt\b|plusnet|insurance|admiral|aviva|direct line|hastings|\blv=|churchill|\brent\b|mortgage|\bhmrc\b/i, 'bills'],
   [/amazon|\bamzn\b|\bargos\b|primark|\bnext\b|\basos\b|\bzara\b|h ?& ?m\b|jd sports|currys|\bebay\b|\bikea\b|tk ?maxx|shein|vinted|\betsy\b|john lewis|\bb ?& ?q\b|\bwilko\b|the range/i, 'shopping'],

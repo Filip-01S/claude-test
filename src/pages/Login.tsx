@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { markUnlocked } from '../lib/lock';
 
 type Mode = 'password' | 'link';
 
@@ -34,6 +35,7 @@ export function Login({ onPrivacy }: { onPrivacy: () => void }) {
   async function verifyCode() {
     const { error } = await supabase.auth.verifyOtp({ email: sentTo ?? email.trim(), token: code.trim(), type: 'email' });
     if (error) setMsg({ text: 'That code is wrong or has expired. Request a new email.', error: true });
+    else markUnlocked();
   }
 
   async function submit(e: React.FormEvent) {
@@ -43,6 +45,7 @@ export function Login({ onPrivacy }: { onPrivacy: () => void }) {
     if (mode === 'password') {
       const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       if (error) setMsg({ text: 'Incorrect email or password.', error: true });
+      else markUnlocked(); // you've just proved it's you
     } else if (sentTo) {
       await verifyCode();
     } else {
@@ -65,7 +68,7 @@ export function Login({ onPrivacy }: { onPrivacy: () => void }) {
     <div className="login">
       <div className="login-card">
         <img src={`${import.meta.env.BASE_URL}pwa-192.png`} alt="" width={64} height={64} className="login-logo" />
-        <h1>Pocket Ledger</h1>
+        <h1>Quid</h1>
         <p className="muted">Private – sign in to continue.</p>
         <form onSubmit={submit}>
           <input

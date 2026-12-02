@@ -1,0 +1,50 @@
+import { useEffect, useState } from 'react';
+import { isLocked, noteHidden, noteVisible, unlock } from '../lib/lock';
+import { supabase } from '../lib/supabase';
+import { errorText } from './ui';
+
+/** Covers the app until Face ID / Touch ID / device PIN succeeds. */
+export function AppLock({ children }: { children: React.ReactNode }) {
+  const [locked, setLocked] = useState(isLocked);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const onVis = () => {
+      if (document.visibilityState === 'hidden') noteHidden();
+      else {
+        if (isLocked()) setLocked(true);
+        else noteVisible();
+      }
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
+
+  async function tryUnlock() {
+    setError(null);
+    try {
+      await unlock();
+      setLocked(false);
+    } catch (e) {
+      const msg = errorText(e);
+      setError(/abort|cancel|NotAllowed/i.test(msg) ? 'Not unlocked – try again.' : msg);
+    }
+  }
+
+  if (!locked) return <>{children}</>;
+  return (
+    <div className="lock-screen">
+      <div className="lock-card">
+        <img src={`${import.meta.env.BASE_URL}pwa-192.png`} alt="" width={64} height={64} className="login-logo" />
+        <h1>Quid is locked</h1>
+        <button type="button" className="btn primary wide" onClick={() => void tryUnlock()} autoFocus>
+          🔒 Unlock with Face ID
+        </button>
+        {error && <p className="error-text small">{error}</p>}
+        <button type="button" className="link-btn" onClick={() => void supabase.auth.signOut()}>
+          Can't use Face ID? Log out and sign in with your password
+        </button>
+      </div>
+    </div>
+  );
+}
