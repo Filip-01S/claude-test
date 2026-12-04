@@ -239,7 +239,7 @@ function Shell({ email, theme, setTheme, onPrivacy, onTerms }: { email: string; 
       <aside className="sidebar">
         <div className="brand">
           <img src={`${import.meta.env.BASE_URL}pwa-192.png`} alt="" width={32} height={32} />
-          {t("Quid")}
+          {t("Kasa")}
         </div>
         {ready && (
           <button type="button" className="btn gradient side-add" onClick={openQuickAdd}>

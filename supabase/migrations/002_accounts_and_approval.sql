@@ -1,4 +1,4 @@
--- Quid – accounts, approval and forced password setup
+-- Kasa – accounts, approval and forced password setup
 -- Run once in Supabase: SQL Editor → New query → paste → Run. Safe to re-run.
 --
 -- * Every user gets a profile. New accounts start UNAPPROVED and cannot read

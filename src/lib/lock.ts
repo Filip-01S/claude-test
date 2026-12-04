@@ -39,8 +39,8 @@ export async function enableLock(email: string): Promise<void> {
   const cred = (await navigator.credentials.create({
     publicKey: {
       challenge: challenge(),
-      rp: { name: 'Quid', id: location.hostname },
-      user: { id: crypto.getRandomValues(new Uint8Array(16)), name: email || 'Quid', displayName: t("Quid app lock") },
+      rp: { name: 'Kasa', id: location.hostname },
+      user: { id: crypto.getRandomValues(new Uint8Array(16)), name: email || 'Kasa', displayName: t("Kasa app lock") },
       pubKeyCredParams: [
         { type: 'public-key', alg: -7 },
         { type: 'public-key', alg: -257 },

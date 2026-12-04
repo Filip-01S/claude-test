@@ -1,4 +1,4 @@
--- Quid – admin tools
+-- Kasa – admin tools
 -- Run once in Supabase (SQL Editor → New query → paste ALL of this → Run),
 -- after 002_accounts_and_approval.sql. Safe to re-run.
 --

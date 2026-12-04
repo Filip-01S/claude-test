@@ -15,7 +15,7 @@ export const plApp: Record<string, string | string[]> = {
   "Setup needed": "Wymagana konfiguracja",
   "Loading": "Ładowanie",
   "Logged {0}{1}{2}": "Zapisano {0}{1}{2}",
-  "Quid": "Quid",
+  "Kasa": "Kasa",
   "Add entry": "Dodaj wpis",
   "{n} entry saved on this device – will sync when you're back online|{n} entries saved on this device – will sync when you're back online": [
     "{n} wpis zapisany na tym urządzeniu – zsynchronizuje się, gdy wrócisz do sieci",
@@ -31,7 +31,7 @@ export const plApp: Record<string, string | string[]> = {
 
   // AppLock
   "Not unlocked – try again.": "Nie odblokowano – spróbuj ponownie.",
-  "Quid is locked": "Quid jest zablokowany",
+  "Kasa is locked": "Kasa jest zablokowana",
   "Unlock with Face ID": "Odblokuj Face ID",
   "Can't use Face ID? Log out and sign in with your password": "Nie możesz użyć Face ID? Wyloguj się i zaloguj hasłem",
 
@@ -76,7 +76,7 @@ export const plApp: Record<string, string | string[]> = {
   "Your reply appears under Settings → Contact & complaints{0}.": "Odpowiedź pojawi się w Ustawienia → Kontakt i skargi{0}.",
   "Sending…": "Wysyłanie…",
   "Send": "Wyślij",
-  "Ideas, problems, data requests or complaints – they come straight to the person who runs Quid.": "Pomysły, problemy, prośby o dane lub skargi – trafiają bezpośrednio do osoby prowadzącej Quid.",
+  "Ideas, problems, data requests or complaints – they come straight to the person who runs Kasa.": "Pomysły, problemy, prośby o dane lub skargi – trafiają bezpośrednio do osoby prowadzącej Kasę.",
   "Write a message": "Napisz wiadomość",
   "Reply:": "Odpowiedź:",
 
@@ -184,10 +184,10 @@ export const plApp: Record<string, string | string[]> = {
   "Phone": "Telefon",
   "Broadband": "Internet",
   "Streaming": "Streaming",
-  "Set up Quid": "Konfiguracja Quid",
+  "Set up Kasa": "Konfiguracja Kasy",
   "Step {0} of {1}": "Krok {0} z {1}",
   "Skip set-up": "Pomiń konfigurację",
-  "Welcome to Quid": "Witaj w Quid",
+  "Welcome to Kasa": "Witaj w Kasie",
   "Three quick questions so your dashboard is useful from day one. You can change any of it later in Settings.": "Trzy szybkie pytania, żeby pulpit był przydatny od pierwszego dnia. Wszystko możesz później zmienić w Ustawieniach.",
   "When you're paid – your months follow your payday.": "Kiedy dostajesz wypłatę – Twoje miesiące liczą się od wypłaty.",
   "Your regular bills – so you know what's really left.": "Stałe rachunki – żebyś wiedział(a), ile naprawdę zostaje.",
@@ -215,9 +215,9 @@ export const plApp: Record<string, string | string[]> = {
   "Tap {0} to log spending – it takes a couple of seconds.": "Dotknij {0}, aby zapisać wydatek – to zajmuje kilka sekund.",
   "Have a statement? Settings → {0} brings in past months.": "Masz wyciąg? Ustawienia → {0} wczyta poprzednie miesiące.",
   "Import a bank statement": "Importuj wyciąg bankowy",
-  "On iPhone, Share → {0} makes Quid an app.": "Na iPhonie: Udostępnij → {0} zamieni Quid w aplikację.",
+  "On iPhone, Share → {0} makes Kasa an app.": "Na iPhonie: Udostępnij → {0} zamieni Kasę w aplikację.",
   "Add to Home Screen": "Do ekranu początkowego",
-  "Start using Quid": "Zacznij korzystać z Quid",
+  "Start using Kasa": "Zacznij korzystać z Kasy",
 
   // PaydayCard
   "− {0} bills due": "− {0} rachunki do zapłaty",
@@ -295,7 +295,7 @@ export const plApp: Record<string, string | string[]> = {
   "Two-factor sign-in is off": "Logowanie dwuetapowe wyłączone",
   "Turn off two-factor sign-in? Your password alone will be enough to sign in.": "Wyłączyć logowanie dwuetapowe? Do zalogowania wystarczy wtedy samo hasło.",
   "Two-factor sign-in": "Logowanie dwuetapowe",
-  "{0} After your password or email link, Quid asks for a code from your authenticator app.": "{0} Po haśle lub linku z e-maila Quid poprosi o kod z aplikacji uwierzytelniającej.",
+  "{0} After your password or email link, Kasa asks for a code from your authenticator app.": "{0} Po haśle lub linku z e-maila Kasa poprosi o kod z aplikacji uwierzytelniającej.",
   "On": "Włączone",
   "Turn off": "Wyłącz",
   "1. Scan this with your authenticator app – on iPhone, the camera or the Passwords app works. Or tap and hold the key below to copy it.": "1. Zeskanuj to aplikacją uwierzytelniającą – na iPhonie wystarczy aparat albo aplikacja Hasła. Możesz też przytrzymać klucz poniżej, aby go skopiować.",
@@ -357,15 +357,15 @@ export const plApp: Record<string, string | string[]> = {
   "One-off": "Jednorazowo",
 
   // ics
-  "Quid bills": "Rachunki Quid",
+  "Kasa bills": "Rachunki w Kasie",
   "{0} – {1} due": "{0} – do zapłaty {1}",
-  "{0} due. Tick it off in Quid when paid.": "Termin płatności: {0}. Po zapłacie odhacz w Quid.",
+  "{0} due. Tick it off in Kasa when paid.": "Termin płatności: {0}. Po zapłacie odhacz w Kasie.",
   "{0} ({1}) is due tomorrow": "{0} ({1}) – termin jutro",
 
   // legal / lock
   "2 December 2026": "2 grudnia 2026",
-  "the person who runs Quid": "osoba prowadząca Quid",
-  "Quid app lock": "Blokada aplikacji Quid",
+  "the person who runs Kasa": "osoba prowadząca Kasę",
+  "Kasa app lock": "Blokada aplikacji Kasa",
 
   // savings
   "{0} is running high this month": "{0} – w tym miesiącu więcej niż zwykle",

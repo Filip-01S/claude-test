@@ -26,7 +26,7 @@ const fold = (line: string) => {
 /** One all-day repeating event per bill, with an alert at 9am the day before. */
 export function billsToICS(bills: Bill[]): string {
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Quid//Bills//EN', 'CALSCALE:GREGORIAN', `X-WR-CALNAME:${t('Quid bills')}`];
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Kasa//Bills//EN', 'CALSCALE:GREGORIAN', `X-WR-CALNAME:${t('Kasa bills')}`];
   for (const b of bills) {
     const day = b.next_due.replace(/-/g, '');
     const amount = `£${b.amount.toFixed(2)}`;
@@ -36,7 +36,7 @@ export function billsToICS(bills: Bill[]): string {
       `DTSTAMP:${stamp}`,
       `DTSTART;VALUE=DATE:${day}`,
       `SUMMARY:${esc(t("{0} – {1} due", [b.name, amount]))}`,
-      `DESCRIPTION:${esc(t("{0} due. Tick it off in Quid when paid.", [amount]))}`,
+      `DESCRIPTION:${esc(t("{0} due. Tick it off in Kasa when paid.", [amount]))}`,
       ...(RRULE[b.frequency] ? [`RRULE:${RRULE[b.frequency]}`] : []),
       'BEGIN:VALARM',
       'ACTION:DISPLAY',

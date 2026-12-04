@@ -3,7 +3,7 @@
 # Usage: PGHOST=localhost PGPORT=5432 PGUSER=postgres scripts/test-sql.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
-DB="quid_test_$$"
+DB="kasa_test_$$"
 psql -q -v ON_ERROR_STOP=1 -d postgres -c "create database $DB" >/dev/null
 trap 'psql -q -d postgres -c "drop database if exists $DB" >/dev/null 2>&1 || true' EXIT
 run() { PGOPTIONS="-c client_min_messages=warning" psql -q -v ON_ERROR_STOP=1 -d "$DB" -f "$1" >/dev/null; }

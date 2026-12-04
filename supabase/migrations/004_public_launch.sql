@@ -1,4 +1,4 @@
--- Quid – ready for other people
+-- Kasa – ready for other people
 -- Run once in Supabase (SQL Editor → New query → paste ALL of this → Run),
 -- after 003_admin_tools.sql. Safe to re-run.
 --

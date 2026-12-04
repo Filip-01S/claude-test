@@ -276,7 +276,7 @@ async function test(name, fn) {
     await page.click('.keep-options button:has-text("15%")');
     ok((await page.textContent('.onboarding')).includes('£300.00'), 'onboarding: shows the monthly amount kept');
     await page.click('.onboarding button:has-text("Next")');
-    await page.click('button:has-text("Start using Quid")');
+    await page.click('button:has-text("Start using Kasa")');
     await page.waitForSelector('.onboarding', { state: 'detached' });
     const meta = m.session.user.user_metadata;
     ok(meta.payday?.items?.[0]?.day === 25 && meta.payday.items[0].amount === 2000 && meta.payday.items[0].auto === true, 'onboarding: payday saved (auto-log on)');

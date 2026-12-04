@@ -43,7 +43,7 @@ const ago = (iso?: string | null) => {
   return days <= 0 ? t('today') : days === 1 ? t('yesterday') : days < 30 ? tp(days, '{n} day ago', '{n} days ago') : ukDate(iso.slice(0, 10));
 };
 
-/** Owner-only: manage who can use Quid. Needs two-factor once migration 004 is run. */
+/** Owner-only: manage who can use Kasa. Needs two-factor once migration 004 is run. */
 export function Admin() {
   const { profile: me } = useProfile();
   const mfa = useMfa();
@@ -55,7 +55,7 @@ export function Admin() {
       <div className="page">
         <TwoFactorSettings
           mfa={mfa}
-          intro={t("Admin tools can change who has access to Quid, so they need two-factor sign-in. Set it up with an authenticator app (on iPhone, the Passwords app works) – it takes a minute.")}
+          intro={t("Admin tools can change who has access to Kasa, so they need two-factor sign-in. Set it up with an authenticator app (on iPhone, the Passwords app works) – it takes a minute.")}
         />
       </div>
     );
@@ -81,13 +81,13 @@ function AdminBody() {
       const b = await supabase.from('profiles').select('*').order('created_at', { ascending: false });
       if (b.error) toast({ text: errorText(b.error), error: true });
       else setRows(b.data as Account[]);
-      window.dispatchEvent(new Event('quid:accounts-changed'));
+      window.dispatchEvent(new Event('kasa:accounts-changed'));
       return;
     }
     if (r.error) return toast({ text: errorText(r.error), error: true });
     setFull(true);
     setRows(r.data as Account[]);
-    window.dispatchEvent(new Event('quid:accounts-changed')); // keep the sidebar badge in step
+    window.dispatchEvent(new Event('kasa:accounts-changed')); // keep the sidebar badge in step
     const a = await supabase.from('admin_audit').select('id, at, actor_email, action, target_email').order('id', { ascending: false }).limit(25);
     if (!a.error) setAudit(a.data as AuditRow[]);
   }, [toast]);
@@ -154,7 +154,7 @@ function AdminBody() {
       a.last_sign_in_at ? ukDate(a.last_sign_in_at.slice(0, 10)) : '', a.email_confirmed_at ? 'yes' : 'no',
       a.entries ?? '', a.last_active ? ukDate(a.last_active) : '', a.admin_note,
     ]);
-    await saveFile(`quid-accounts-${new Date().toISOString().slice(0, 10)}.csv`, toCSV(header, data));
+    await saveFile(`kasa-accounts-${new Date().toISOString().slice(0, 10)}.csv`, toCSV(header, data));
   }
 
   return (
@@ -261,7 +261,7 @@ function AdminBody() {
         <ol className="admin-help">
           <li>{tx("In Supabase: Authentication → Users → {0} → {1}, with their email and a temporary password, and tick “Auto Confirm User”.", [<strong>{t("Add user")}</strong>, <strong>{t("Create new user")}</strong>])}</li>
           <li>{t("They'll appear above – approve them.")}</li>
-          <li>{t("Send them the temporary password. The first time they sign in, Quid makes them choose their own.")}</li>
+          <li>{t("Send them the temporary password. The first time they sign in, Kasa makes them choose their own.")}</li>
         </ol>
       </section>
 
@@ -394,11 +394,11 @@ export function usePendingCount(enabled: boolean) {
       ]).then(([a, m]) => alive && setN((a.count ?? 0) + (m.error ? 0 : (m.count ?? 0))));
     run();
     const t = setInterval(run, 60_000);
-    window.addEventListener('quid:accounts-changed', run);
+    window.addEventListener('kasa:accounts-changed', run);
     return () => {
       alive = false;
       clearInterval(t);
-      window.removeEventListener('quid:accounts-changed', run);
+      window.removeEventListener('kasa:accounts-changed', run);
     };
   }, [enabled]);
   return n;

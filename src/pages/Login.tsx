@@ -103,9 +103,9 @@ export function Login({ onPrivacy, onTerms, onInstall }: { onPrivacy: () => void
 
   return (
     <div className="login">
-      <section className="login-intro" aria-label={t("About Quid")}>
+      <section className="login-intro" aria-label={t("About Kasa")}>
         <img src={`${import.meta.env.BASE_URL}pwa-192.png`} alt="" width={64} height={64} className="login-logo" />
-        <h1>{t("Quid")}</h1>
+        <h1>{t("Kasa")}</h1>
         <p className="login-tagline">{t("Budgeting that never sees your bank login.")}</p>
         <ul className="login-points">
           <li>{tx("{0}, not the calendar.", [<strong>{t("Months that follow your payday")}</strong>])}</li>
@@ -115,7 +115,7 @@ export function Login({ onPrivacy, onTerms, onInstall }: { onPrivacy: () => void
       </section>
       <div className="login-card">
         <h2 className="login-heading">{mode === 'request' ? t("Request an account") : t("Sign in")}</h2>
-        <p className="muted">{mode === 'request' ? t("Accounts are approved by hand while Quid is in beta.") : t("Welcome back.")}</p>
+        <p className="muted">{mode === 'request' ? t("Accounts are approved by hand while Kasa is in beta.") : t("Welcome back.")}</p>
         <form onSubmit={submit}>
           {mode === 'request' && (
             <input autoComplete="name" placeholder={t("Your name")} aria-label={t("Your name")} required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
@@ -198,7 +198,7 @@ export function Login({ onPrivacy, onTerms, onInstall }: { onPrivacy: () => void
         <LanguagePicker compact />
         {!isStandalone() && (
           <button type="button" className="link-btn install-link" onClick={onInstall}>
-            {t("📲 Add Quid to your home screen")}
+            {t("📲 Add Kasa to your home screen")}
           </button>
         )}
       </div>

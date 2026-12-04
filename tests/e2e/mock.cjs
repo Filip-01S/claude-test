@@ -1,6 +1,6 @@
 // A realistic stand-in for Supabase (REST + auth + two-factor) for the Playwright tests.
 // The app must be built with VITE_SUPABASE_URL set to the same address (see scripts/test-e2e.sh).
-const SUPA = process.env.TEST_SUPABASE_URL || 'https://quid-test.supabase.co';
+const SUPA = process.env.TEST_SUPABASE_URL || 'https://kasa-test.supabase.co';
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 /** A JWT-shaped access token (unsigned – the app only reads it, e.g. for the two-factor level). */
 const jwt = (aal, sub = 'u1') => `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub, aal, role: 'authenticated', exp: Math.floor(Date.now() / 1000) + 86400, amr: [{ method: aal === 'aal2' ? 'totp' : 'password', timestamp: 1 }] })}.sig`;
@@ -27,7 +27,7 @@ async function mockSupabase(ctx, { db = sampleDb(), meta = {}, profile, adminToo
   if (profile) db.profiles = [{ ...db.profiles[0], ...profile }, ...db.profiles.slice(1)];
   const rpcCalls = []; const signups = [];
   const now = Math.floor(Date.now() / 1000);
-  const factors = mfa ? [{ id: 'f1', factor_type: 'totp', status: 'verified', friendly_name: 'Quid', created_at: '2026-01-01', updated_at: '2026-01-01' }] : [];
+  const factors = mfa ? [{ id: 'f1', factor_type: 'totp', status: 'verified', friendly_name: 'Kasa', created_at: '2026-01-01', updated_at: '2026-01-01' }] : [];
   const session = { access_token: jwt(mfa?.verified ? 'aal2' : 'aal1'), token_type: 'bearer', expires_in: 3600, expires_at: now + 86400, refresh_token: 'r', user: { id: 'u1', email: 'me@example.com', aud: 'authenticated', role: 'authenticated', user_metadata: meta, factors } };
   const mfaCalls = [];
   await ctx.addInitScript((s) => { localStorage.setItem('pocket-ledger-auth', JSON.stringify(s)); localStorage.setItem('storage-notice-ok', '1'); }, session);
@@ -40,7 +40,7 @@ async function mockSupabase(ctx, { db = sampleDb(), meta = {}, profile, adminToo
     mfaCalls.push(`${q.method()} ${u.pathname.replace('/auth/v1', '')}`);
     if (q.method() === 'POST' && /\/factors$/.test(u.pathname)) {
       session.user.factors.push({ id: 'f-new', factor_type: 'totp', status: 'unverified', friendly_name: body.friendly_name });
-      return json({ id: 'f-new', type: 'totp', totp: { qr_code: '<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="180" height="180" viewBox="0 0 10 10"><rect width="10" height="10" fill="#fff"/><rect x="1" y="1" width="3" height="3" fill="#000"/><rect x="6" y="1" width="3" height="3" fill="#000"/><rect x="1" y="6" width="3" height="3" fill="#000"/></svg>', secret: 'JBSWY3DPEHPK3PXP', uri: 'otpauth://totp/Quid' } });
+      return json({ id: 'f-new', type: 'totp', totp: { qr_code: '<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="180" height="180" viewBox="0 0 10 10"><rect width="10" height="10" fill="#fff"/><rect x="1" y="1" width="3" height="3" fill="#000"/><rect x="6" y="1" width="3" height="3" fill="#000"/><rect x="1" y="6" width="3" height="3" fill="#000"/></svg>', secret: 'JBSWY3DPEHPK3PXP', uri: 'otpauth://totp/Kasa' } });
     }
     if (q.method() === 'DELETE') { const id = u.pathname.split('/').pop(); session.user.factors = session.user.factors.filter((f) => f.id !== id); return json({ id }); }
     if (u.pathname.endsWith('/challenge')) return json({ id: 'ch1', type: 'totp', expires_at: now + 300 });

@@ -34,7 +34,7 @@ export function BackupNudge() {
 
   async function backup() {
     try {
-      await saveFile(`quid-backup-${prev}.csv`, exportAllCSV({ ...data, incomeMonth: months.incomeMonth, expenseMonth: months.expenseMonth }));
+      await saveFile(`kasa-backup-${prev}.csv`, exportAllCSV({ ...data, incomeMonth: months.incomeMonth, expenseMonth: months.expenseMonth }));
       write(prev);
       setDone(prev);
       toast({ text: t("Backup saved") });

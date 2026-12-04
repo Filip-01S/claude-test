@@ -1,13 +1,13 @@
 # Data protection impact assessment (DPIA)
 
-**Service:** Quid, a personal budgeting web app
+**Service:** Kasa, a personal budgeting web app
 **Assessed by:** _[your name]_
 **Date:** 2 December 2026
 **Next review:** before launching paid features, before adding bank connections, or in 12 months
 
 ## 1. Why a DPIA
 
-Quid stores detailed records of people's income and spending. That isn't special category data, but it is sensitive financial information about private individuals at scale. The ICO recommends a DPIA for this kind of processing.
+Kasa stores detailed records of people's income and spending. That isn't special category data, but it is sensitive financial information about private individuals at scale. The ICO recommends a DPIA for this kind of processing.
 
 ## 2. Description
 

@@ -43,7 +43,7 @@ export function AdminInbox({ emailOf }: { emailOf: (id: string) => string }) {
     });
     toast({ text: status === 'resolved' ? t("Marked resolved") : status === 'acknowledged' ? t("Acknowledged") : t("Reopened") });
     await load();
-    window.dispatchEvent(new Event('quid:accounts-changed'));
+    window.dispatchEvent(new Event('kasa:accounts-changed'));
   }
 
   if (missing) return null;

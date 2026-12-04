@@ -1,6 +1,6 @@
 # Record of processing activities
 
-UK GDPR Article 30 record for Quid. Keep it up to date when anything below changes. Small organisations don't always have to keep this record, but it's cheap and the ICO expects it for anything handling financial data.
+UK GDPR Article 30 record for Kasa. Keep it up to date when anything below changes. Small organisations don't always have to keep this record, but it's cheap and the ICO expects it for anything handling financial data.
 
 **Controller:** _[your name or company name]_, _[contact email]_
 **Last reviewed:** 2 December 2026
