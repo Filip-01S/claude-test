@@ -19,3 +19,4 @@ dev-dist/
 marketing/.build/
 marketing/screens/
 marketing/audio/soundtrack-*.wav
+__pycache__/
