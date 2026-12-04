@@ -588,6 +588,35 @@ async function test(name, fn) {
     await ctx.close();
   });
 
+  await test('Polish bank import', async () => {
+    const ctx = await newCtx();
+    await ctx.route('https://api.nbp.pl/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ rates: [{ effectiveDate: d(-20), mid: 5 }, { effectiveDate: d(-3), mid: 4 }] }) }),
+    );
+    const { db: live } = await mockSupabase(ctx, { meta: { onboarded: true } });
+    const page = await ctx.newPage();
+    const errs = errorsOf(page);
+    await page.goto(BASE + '#spending');
+    await page.reload();
+    await page.click('button[title*="Import"]');
+    await page.waitForSelector('.sheet');
+    const csv = `"Data operacji","Data waluty","Typ transakcji","Kwota","Waluta","Saldo po transakcji","Opis transakcji","",""\n` +
+      `"${d(-2)}","${d(-2)}","Płatność kartą","-100.00","PLN","+900.00","Tytuł: 0001","Lokalizacja: Adres: BIEDRONKA 99 Miasto: WARSZAWA Kraj: POLSKA",""\n` +
+      `"${d(-10)}","${d(-10)}","Płatność kartą","-50.00","PLN","+1000.00","Tytuł: 0002","Lokalizacja: Adres: ORLEN STACJA 7 Miasto: GDANSK Kraj: POLSKA",""\n`;
+    await page.setInputFiles('input[type="file"]', { name: 'historia.csv', mimeType: 'text/csv', buffer: Buffer.from(csv, 'utf8') });
+    await page.waitForSelector('.imp-row');
+    const summary = await page.textContent('.import-summary');
+    ok(/PKO BP/.test(summary), 'Polish import: recognises PKO BP');
+    const list = await page.textContent('.sheet');
+    ok(/Biedronka 99/.test(list) && /£25\.00/.test(list) && /£10\.00/.test(list), 'Polish import: payee names, converted at each day\'s NBP rate');
+    ok(/100[,.]00/.test(list), 'Polish import: złoty amount shown too');
+    await page.click('.sheet button.btn.primary.wide');
+    await page.waitForSelector('.sheet', { state: 'detached' });
+    ok(live.expenses.some((e) => e.amount === 25 && e.note === 'Biedronka 99 [100.00 zł @ 4]') && live.expenses.some((e) => e.amount === 10 && /\[50\.00 zł @ 5\]$/.test(e.note)), 'Polish import: saved in pounds with the złoty amount kept');
+    ok(errs.length === 0, 'Polish import: no console errors ' + errs.join(' | '));
+    await ctx.close();
+  });
+
   await test('IOUs', async () => {
     const ctx = await newCtx();
     const { db } = await mockSupabase(ctx, { meta: { onboarded: true } });

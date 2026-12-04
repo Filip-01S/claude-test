@@ -1190,3 +1190,4 @@ html[lang='pl'] .tabbar span { font-size: 0.6rem; letter-spacing: -0.01em; white
 .pln-mini { background: var(--surface-2); }
 .pln-setting { margin-top: 12px; }
 .block { display: block; }
+.imp-amount .block { text-align: right; font-weight: 400; }

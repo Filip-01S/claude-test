@@ -103,4 +103,11 @@ export const plMore: Record<string, string | string[]> = {
   "{0} publishes the exchange rates Kasa uses when you enter an amount in złoty. Your device asks the NBP's public website for the pound rate on a date – nothing about you or your money is sent, though like any website it sees your IP address.": "{0} publikuje kursy walut, których Kasa używa, gdy wpisujesz kwotę w złotych. Twoje urządzenie pyta publiczną stronę NBP o kurs funta z danego dnia – nie wysyła nic o Tobie ani o Twoich pieniądzach, choć jak każda strona internetowa NBP widzi Twój adres IP.",
   "Narodowy Bank Polski (NBP)": "Narodowy Bank Polski (NBP)",
   "In złoty: {0} ({1}) · {2}": "W złotych: {0} ({1}) · {2}",
+  // Polish bank imports
+  "{0} transaction history → export as CSV. Złoty amounts are converted to pounds at the NBP rate for each day.": "{0} historia transakcji → eksport do CSV. Kwoty w złotych są przeliczane na funty po kursie NBP z danego dnia.",
+  "PKO BP, mBank, ING, Santander, Pekao, Millennium:": "PKO BP, mBank, ING, Santander, Pekao, Millennium:",
+  "Polish bank CSV": "CSV z polskiego banku",
+  "This statement mixes currencies. Export one account at a time.": "Ten wyciąg zawiera różne waluty. Wyeksportuj każde konto osobno.",
+  "Kasa can import statements in pounds or złoty.": "Kasa importuje wyciągi w funtach lub złotych.",
+  "This is a złoty statement, and the NBP exchange rates needed to convert it could not be fetched. Check your connection and try again.": "To wyciąg w złotych, a nie udało się pobrać kursów NBP potrzebnych do przeliczenia. Sprawdź połączenie i spróbuj ponownie.",
 };

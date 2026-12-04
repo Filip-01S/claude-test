@@ -1,6 +1,8 @@
 /**
  * Bank statement CSV import: Lloyds/Halifax, Monzo, Starling, Revolut, Barclays,
- * Nationwide, HSBC (no header row) and most other UK layouts.
+ * Nationwide, HSBC (no header row) and most other UK layouts; and Polish banks
+ * (PKO BP, mBank, ING, Santander, Pekao, Millennium) – semicolon files, Windows-1250,
+ * "-1 234,56" amounts. Złoty statements are flagged so the caller can convert them.
  *
  * Lloyds online banking "Download transactions" (CSV) columns:
  *   Transaction Date, Transaction Type, Sort Code, Account Number,
@@ -11,6 +13,7 @@ import { parseAmount } from './format';
 import type { Category, Expense, Income, IncomeSource } from './types';
 import { t } from './i18n';
 import { canonicalName } from './defaults';
+import { stripPln } from './fx';
 
 export interface BankTxn {
   key: string; // stable id for this row within the file
@@ -20,6 +23,8 @@ export interface BankTxn {
   type: string; // bank's transaction type code, e.g. DEB, DD, FPI
   amount: number; // always positive
   direction: 'out' | 'in';
+  /** Set when the statement was in złoty and converted to pounds. */
+  pln?: { pln: number; rate: number };
 }
 
 export interface ParseResult {
@@ -30,12 +35,14 @@ export interface ParseResult {
   statementTotals?: { in: number | null; out: number | null };
   /** Account balance after the newest transaction, if the statement shows balances. */
   closingBalance?: number;
+  /** The statement's currency, when it isn't pounds (amounts are still in that currency). */
+  currency?: 'PLN';
 }
 
 // ---------------------------------------------------------------- CSV
 
 /** RFC 4180-ish CSV parser (handles quotes, escaped quotes, CRLF, BOM). */
-export function parseCSV(text: string): string[][] {
+export function parseCSV(text: string, delim = ','): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
   let field = '';
@@ -51,7 +58,7 @@ export function parseCSV(text: string): string[][] {
         } else quoted = false;
       } else field += c;
     } else if (c === '"') quoted = true;
-    else if (c === ',') {
+    else if (c === delim) {
       row.push(field);
       field = '';
     } else if (c === '\n' || c === '\r') {
@@ -65,6 +72,40 @@ export function parseCSV(text: string): string[][] {
   row.push(field);
   if (row.some((f) => f.trim() !== '')) rows.push(row);
   return rows;
+}
+
+/** Comma, semicolon or tab – whichever splits the first lines most consistently. */
+export function detectDelimiter(text: string): string {
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim()).slice(0, 30);
+  let best = ',', bestScore = -1;
+  for (const d of [',', ';', '\t']) {
+    const counts = lines.map((l) => l.replace(/"[^"]*"/g, '').split(d).length - 1).filter((n) => n > 0);
+    if (!counts.length) continue;
+    // The most common count, weighted by how many lines have it.
+    const freq = new Map<number, number>();
+    for (const n of counts) freq.set(n, (freq.get(n) ?? 0) + 1);
+    const [n, times] = [...freq].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0];
+    const score = times * 100 + n;
+    if (score > bestScore) [best, bestScore] = [d, score];
+  }
+  return best;
+}
+
+/** Bank files are UTF-8, or Windows-1250 from older Polish banking (PKO, mBank). */
+export function decodeStatement(buf: ArrayBuffer): string {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(buf);
+  } catch {
+    return new TextDecoder('windows-1250').decode(buf);
+  }
+}
+
+/** "−1 234,56 PLN", "1.234,56", "-12.50", "+1500,00 zł" → number (NaN if not an amount). */
+export function bankAmount(input: string): number {
+  const s = input.replace(/[\s\u00a0\u202f]/g, '').replace(/^(.*?)(PLN|zł|GBP|£)$/i, '$1').replace(/^(PLN|GBP|£)/i, '').replace(/^\u2212/, '-');
+  if (/^[+-]?\d{1,3}(\.\d{3})+,\d{1,2}$/.test(s) || /^[+-]?\d+,\d{1,2}$/.test(s)) return Number(s.replace(/\./g, '').replace(',', '.'));
+  if (/^[+-]?\d+(\.\d+)?$/.test(s)) return Number(s);
+  return parseAmount(s);
 }
 
 const MONTHS: Record<string, number> = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12 };
@@ -97,12 +138,13 @@ export function cleanDescription(raw: string): string {
   if (!s) s = raw.trim();
   return s
     .toLowerCase()
-    .replace(/\b([a-z])/g, (c) => c.toUpperCase())
+    .replace(/(^|[^\p{L}\p{N}'’])(\p{L})/gu, (_, sep: string, c: string) => sep + c.toUpperCase())
     .replace(/\b(Uk|Gb|Ltd|Plc|Tfl|Bp|Dvla|Hmrc|Ee|O2|Kfc|Asos|Co-Op)\b/gi, (w) => w.toUpperCase())
     .slice(0, 200);
 }
 
-const norm = (h: string) => h.toLowerCase().replace(/[^a-z]/g, '');
+// Lower-case letters only, Polish letters folded ("Tytuł" → "tytul", "Data księgowania" → "dataksiegowania").
+const norm = (h: string) => h.toLowerCase().replace(/ł/g, 'l').normalize('NFD').replace(/[^a-z]/g, '');
 
 /** Which bank a CSV came from, judging by its column names (only used as a label). */
 function detectBank(h: string[]): string {
@@ -112,22 +154,36 @@ function detectBank(h: string[]): string {
   if (h.includes('starteddate') && h.includes('completeddate')) return 'Revolut';
   if (h.includes('subcategory') && h.includes('memo')) return 'Barclays';
   if (h.includes('paidout') && h.includes('paidin') && h.includes('transactiontype')) return 'Nationwide';
+  if (h.includes('typtransakcji') && h.includes('saldopotransakcji') && h.includes('opistransakcji')) return 'PKO BP';
+  if (h.includes('danekontrahenta') && h.includes('kwotatransakcjiwalutarachunku')) return 'ING Bank Śląski';
+  if (h.includes('dataoperacji') && h.includes('opisoperacji')) return 'mBank';
+  if (h.includes('nadawcaodbiorca') && h.includes('kwotaoperacji')) return 'Pekao';
+  if (h.includes('obciazenia') && h.includes('uznania')) return 'Millennium';
+  if (h.some((x) => x.startsWith('data'))) return t("Polish bank CSV");
   return t("Bank CSV");
 }
 
 /** HSBC and some others export just "date, description, amount" with no header row. */
 function headerless(rows: string[][]): string[][] | null {
-  const looks = rows.filter((r) => r.length >= 3 && parseUKDate(r[0] ?? '') && Number.isFinite(parseAmount(r[r.length - 1] ?? '')));
+  const looks = rows.filter((r) => r.length >= 3 && parseUKDate(r[0] ?? '') && Number.isFinite(bankAmount(r[r.length - 1] ?? '')));
   if (looks.length < Math.max(1, rows.length * 0.8)) return null;
   return [['Date', 'Description', 'Amount'], ...rows.map((r) => [r[0], r.slice(1, -1).join(', '), r[r.length - 1]])];
 }
 
+const GENERIC_PL = /^(płatność kartą|zakup przy użyciu karty|przelew( wychodzący| przychodzący| na telefon)?|blik|transakcja kartą)(?=$|[^\p{L}])/iu;
+function pkoName(cell: string): string | undefined {
+  const c = cell.trim();
+  const m = /^Nazwa (?:odbiorcy|nadawcy):\s*(.+)$/i.exec(c) ?? /^Lokalizacja:\s*Adres:\s*(.+?)(?:\s+Miasto:.*)?$/i.exec(c);
+  return m?.[1].trim() || undefined;
+}
+
 export function parseBankCSV(text: string): ParseResult {
-  let rows = parseCSV(text);
+  let rows = parseCSV(text, detectDelimiter(text));
   if (rows.length < 1) throw new Error('That file has no transactions in it.');
 
   // Find the header row (some banks put account info above it).
-  const findHeader = (rs: string[][]) => rs.findIndex((r) => r.some((c) => /date/i.test(c)) && r.some((c) => /desc|details|narrative|payee|reference|memo|name|counter ?party/i.test(c)));
+  const findHeader = (rs: string[][]) =>
+    rs.findIndex((r) => r.some((c) => /date|data/i.test(c)) && r.some((c) => /desc|details|narrative|payee|reference|memo|name|counter ?party|opis|tytu|kontrahent|odbiorc|nadawc/i.test(c)));
   let hIdx = findHeader(rows);
   if (hIdx < 0) {
     const h = headerless(rows);
@@ -140,14 +196,22 @@ export function parseBankCSV(text: string): ParseResult {
   const header = rows[hIdx].map(norm);
   const col = (...names: string[]) => header.findIndex((h) => names.includes(h));
 
-  const iDate = col('transactiondate', 'date', 'postingdate', 'bookingdate', 'completeddate');
-  const iDesc = col('transactiondescription', 'description', 'details', 'narrative', 'payee', 'name', 'counterparty', 'memo', 'reference', 'merchant');
+  const iDate = col('transactiondate', 'date', 'postingdate', 'bookingdate', 'completeddate', 'dataoperacji', 'datatransakcji', 'dataksiegowania');
+  const iDesc = col(
+    'transactiondescription', 'description', 'details', 'narrative', 'payee', 'name', 'counterparty', 'memo', 'reference', 'merchant',
+    'danekontrahenta', 'nadawcaodbiorca', 'odbiorcazleceniodawca', 'opisoperacji', 'opistransakcji', 'opis', 'tytul', 'tytulem',
+  );
+  // A second text column worth adding when the first is empty (e.g. ING card payments put the shop in Tytuł).
+  const iDesc2 = ['tytul', 'tytulem', 'opis', 'opistransakcji', 'szczegoly'].map((n) => header.indexOf(n)).find((i) => i >= 0 && i !== iDesc) ?? -1;
   const iState = col('state', 'status');
-  const iType = col('transactiontype', 'type');
-  const iDebit = col('debitamount', 'debit', 'paidout', 'moneyout', 'out', 'withdrawals', 'spent');
-  const iCredit = col('creditamount', 'credit', 'paidin', 'moneyin', 'in', 'deposits', 'received');
-  const iAmount = col('amount', 'value', 'amountgbp', 'transactionamount');
-  const iBalance = col('balance', 'runningbalance', 'balancegbp');
+  const iType = col('transactiontype', 'type', 'typtransakcji', 'typoperacji', 'rodzajtransakcji');
+  const iDebit = col('debitamount', 'debit', 'paidout', 'moneyout', 'out', 'withdrawals', 'spent', 'obciazenia');
+  const iCredit = col('creditamount', 'credit', 'paidin', 'moneyin', 'in', 'deposits', 'received', 'uznania');
+  const iAmount = col('amount', 'value', 'amountgbp', 'transactionamount', 'kwota', 'kwotaoperacji', 'kwotatransakcjiwalutarachunku', 'kwotatransakcji');
+  const iBalance = col('balance', 'runningbalance', 'balancegbp', 'saldo', 'saldopooperacji', 'saldopotransakcji');
+  const iCurrency = col('currency', 'waluta');
+  const pko = detectBank(header) === 'PKO BP';
+  const currencies = new Set<string>();
   const balances: { date: string; balance: number }[] = [];
 
   if (iDate < 0 || iDesc < 0 || (iAmount < 0 && iDebit < 0 && iCredit < 0)) {
@@ -165,17 +229,27 @@ export function parseBankCSV(text: string): ParseResult {
     }
     // Drop any time of day ("2026-12-01 10:15:00", "01/12/2026 10:15").
     const date = parseUKDate((r[iDate] ?? '').trim().replace(/[ T]\d{1,2}:\d{2}(:\d{2})?.*$/, ''));
-    const raw = (r[iDesc] ?? '').trim();
+    let raw = (r[iDesc] ?? '').trim();
+    // Generic wording ("ZAKUP PRZY UŻYCIU KARTY") – the shop is in the title column instead (mBank, Santander).
+    const second = iDesc2 >= 0 && iDesc2 !== iDesc ? (r[iDesc2] ?? '').trim() : '';
+    if ((!raw || GENERIC_PL.test(raw)) && second) raw = second;
+    // PKO puts the payee in later, unnamed columns: "Nazwa odbiorcy: Biedronka", "Lokalizacja: Adres: ŻABKA Z1234 Miasto: …".
+    if (pko || !raw || GENERIC_PL.test(raw)) {
+      const named = r.map(pkoName).find(Boolean);
+      if (named) raw = named;
+      else raw = raw.replace(/^Tytuł:\s*/i, '');
+    }
     let amount = NaN;
     let direction: 'out' | 'in' = 'out';
-    const debit = iDebit >= 0 ? parseAmount(r[iDebit] ?? '') : NaN;
-    const credit = iCredit >= 0 ? parseAmount(r[iCredit] ?? '') : NaN;
+    // Millennium shows debits as negative numbers in the Obciążenia column.
+    const debit = iDebit >= 0 ? Math.abs(bankAmount(r[iDebit] ?? '')) : NaN;
+    const credit = iCredit >= 0 ? bankAmount(r[iCredit] ?? '') : NaN;
     if (debit > 0) amount = debit;
     else if (credit > 0) {
       amount = credit;
       direction = 'in';
     } else if (iAmount >= 0) {
-      const v = parseAmount((r[iAmount] ?? '').replace(/^\((.*)\)$/, '-$1'));
+      const v = bankAmount((r[iAmount] ?? '').replace(/^\((.*)\)$/, '-$1'));
       if (Number.isFinite(v) && v !== 0) {
         amount = Math.abs(v);
         direction = v < 0 ? 'out' : 'in';
@@ -186,9 +260,11 @@ export function parseBankCSV(text: string): ParseResult {
       continue;
     }
     if (iBalance >= 0) {
-      const b = parseAmount(r[iBalance] ?? '');
+      const b = bankAmount(r[iBalance] ?? '');
       if (Number.isFinite(b)) balances.push({ date, balance: b });
     }
+    const cur = iCurrency >= 0 ? (r[iCurrency] ?? '').trim().toUpperCase() : /PLN|zł/i.test(r[iAmount] ?? r[iDebit] ?? '') ? 'PLN' : '';
+    if (cur) currencies.add(cur);
     const base = `${date}|${direction}|${amount.toFixed(2)}|${raw}`;
     const n = (seen.get(base) ?? 0) + 1;
     seen.set(base, n);
@@ -210,7 +286,13 @@ export function parseBankCSV(text: string): ParseResult {
     const newestFirst = balances[0].date >= balances[balances.length - 1].date;
     closingBalance = (newestFirst ? balances[0] : balances[balances.length - 1]).balance;
   }
-  return { txns, format: detectBank(header), skipped, closingBalance };
+  const format = detectBank(header);
+  const polish = ['PKO BP', 'ING Bank Śląski', 'mBank', 'Pekao', 'Millennium', t("Polish bank CSV")].includes(format);
+  if (currencies.size > 1) throw new Error(t('This statement mixes currencies. Export one account at a time.'));
+  const currency = currencies.has('PLN') || (polish && !currencies.size) ? 'PLN' : undefined;
+  if (currencies.size === 1 && !currencies.has('PLN') && !currencies.has('GBP')) throw new Error(t('Kasa can import statements in pounds or złoty.'));
+  // A złoty balance can't go into a pounds account.
+  return { txns, format, skipped, closingBalance: currency ? undefined : closingBalance, currency };
 }
 
 // ---------------------------------------------------------------- Categorising
@@ -219,13 +301,13 @@ export function parseBankCSV(text: string): ParseResult {
 // "NETFLIX" doesn't match "TFL" and "PARENT" doesn't match "RENT".
 const RULES: [RegExp, string][] = [
   [/netflix|spotify|disney\s?plus|disney\+|apple\.com|itunes|amazon prime|prime video|youtube|google (one|storage)|icloud|now tv|xbox|playstation|chatgpt|openai|patreon|audible|dazn|\bsky\b/i, 'subscriptions'],
-  [/tesco|sainsbury|\basda\b|\baldi\b|\blidl\b|morrisons|waitrose|\bco-?op\b|iceland|ocado|m ?& ?s food|\bspar\b|farmfoods|budgens|\bgroceries\b|food shop|\bmilk\b|\bbread\b/i, 'groceries'],
-  [/\bshell\b|\bbp\b|\besso\b|texaco|jet petrol|\bgulf\b|\bmurco\b|petrol|\bfuel\b|applegreen|\bmfg\b|\bser\b|\bs\/?stn\b|service station|filling station|\bmotor ?fuel|\bdiesel\b/i, 'fuel'],
-  [/mcdonald|\bkfc\b|burger king|greggs|nando|deliveroo|just ?eat|uber ?eats|\bcosta\b|starbucks|\bpret\b|subway|domino|pizza|wagamama|five guys|tim hortons|caffe nero|\bleon\b|wetherspoon|restaurant|\bcafe\b|takeaway|chipotle|\bcoffee\b|\blunch\b|\bdinner\b|\bbreakfast\b|\bsnacks?\b|\bmeal deal\b/i, 'eating out'],
-  [/\btfl\b|trainline|national rail|\blner\b|avanti|\bgwr\b|northern rail|scotrail|stagecoach|arriva|first bus|\buber\b(?! ?eats)|bolt\.eu|addison lee|parking|ringgo|paybyphone|\bdvla\b|\blime\b/i, 'transport'],
+  [/tesco|sainsbury|\basda\b|\baldi\b|\blidl\b|morrisons|waitrose|\bco-?op\b|iceland|ocado|m ?& ?s food|\bspar\b|farmfoods|budgens|\bgroceries\b|food shop|\bmilk\b|\bbread\b|biedronka|żabka|zabka|lewiatan|carrefour|auchan|kaufland|netto|dino\b|stokrotka|polomarket|delikatesy/i, 'groceries'],
+  [/\bshell\b|\bbp\b|\besso\b|texaco|jet petrol|\bgulf\b|\bmurco\b|petrol|\bfuel\b|applegreen|\bmfg\b|\bser\b|\bs\/?stn\b|service station|filling station|\bmotor ?fuel|\bdiesel\b|orlen|lotos|\bmol\b|\bcircle k\b|amic/i, 'fuel'],
+  [/mcdonald|\bkfc\b|burger king|greggs|nando|deliveroo|just ?eat|uber ?eats|\bcosta\b|starbucks|\bpret\b|subway|domino|pizza|wagamama|five guys|tim hortons|caffe nero|\bleon\b|wetherspoon|restaurant|\bcafe\b|takeaway|chipotle|\bcoffee\b|\blunch\b|\bdinner\b|\bbreakfast\b|\bsnacks?\b|\bmeal deal\b|pyszne\.pl|glovo|wolt|restauracja|kawiarnia|pizzeria/i, 'eating out'],
+  [/\btfl\b|trainline|national rail|\blner\b|avanti|\bgwr\b|northern rail|scotrail|stagecoach|arriva|first bus|\buber\b(?! ?eats)|bolt\.eu|addison lee|\bpkp\b|intercity|koleo|jakdojade|mpk\b|ztm\b|skycash|parking|ringgo|paybyphone|\bdvla\b|\blime\b/i, 'transport'],
   [/council tax|octopus energy|british gas|\bedf\b|e\.on|\bovo\b|thames water|severn trent|united utilities|anglian water|tv licen|vodafone|\bee\b|\bo2\b|\bthree\b|giffgaff|virgin media|\bbt\b|plusnet|insurance|admiral|aviva|direct line|hastings|\blv=|churchill|\brent\b|mortgage|\bhmrc\b/i, 'bills'],
-  [/amazon|\bamzn\b|\bargos\b|primark|\bnext\b|\basos\b|\bzara\b|h ?& ?m\b|jd sports|currys|\bebay\b|\bikea\b|tk ?maxx|shein|vinted|\betsy\b|john lewis|\bb ?& ?q\b|\bwilko\b|the range/i, 'shopping'],
-  [/\bboots\b|superdrug|pharmacy|chemist|dentist|optician|specsavers|\bgym\b|puregym|\bnhs\b/i, 'health'],
+  [/amazon|\bamzn\b|\bargos\b|primark|\bnext\b|\basos\b|\bzara\b|h ?& ?m\b|jd sports|currys|\bebay\b|\bikea\b|tk ?maxx|shein|vinted|\betsy\b|john lewis|\bb ?& ?q\b|\bwilko\b|the range|allegro|\bccc\b|pepco|rossmann|media ?markt|\brtv euro agd|empik|reserved|sinsay|\baction\b|temu/i, 'shopping'],
+  [/\bboots\b|superdrug|pharmacy|chemist|dentist|optician|specsavers|\bgym\b|puregym|\bnhs\b|apteka|luxmed|lux med|medicover|enel-med/i, 'health'],
   [/\bpub\b|\bbar\b|\bclub\b|cinema|\bodeon\b|\bvue\b|cineworld|ticketmaster|bowling|eventbrite|skiddle/i, 'going out'],
   [/moonpig|card factory|interflora|funky pigeon/i, 'gifts'],
 ];
@@ -312,7 +394,7 @@ export function findDuplicate(
   let likely = false;
   for (const e of existing) {
     if (Math.abs(e.amount - t.amount) > 0.004) continue;
-    if (e.date === t.date && e.note && e.note.toLowerCase() === t.description.toLowerCase()) return 'exact';
+    if (e.date === t.date && e.note && stripPln(e.note).toLowerCase() === t.description.toLowerCase()) return 'exact';
     if (near(e.date, t.date)) likely = true;
   }
   return likely ? 'likely' : null;
