@@ -78,6 +78,34 @@ async function test(name, fn) {
     await ctx.close();
   });
 
+  await test('set password', async () => {
+    const ctx = await newCtx();
+    const { db } = await mockSupabase(ctx, { profile: { must_set_password: true } });
+    const bodies = [];
+    await ctx.route('**/auth/v1/user', (r) => {
+      if (r.request().method() !== 'PUT') return r.fallback();
+      const b = JSON.parse(r.request().postData());
+      bodies.push(b);
+      if (b.current_password !== 'Temp-pass-123') return r.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ code: 'current_password_mismatch', msg: 'Current password required when setting new password.' }) });
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: 'u1', email: 'me@example.com' }) });
+    });
+    const page = await ctx.newPage();
+    await page.goto(BASE);
+    await page.waitForSelector('input[aria-label="Temporary password"]');
+    await page.fill('input[aria-label="Temporary password"]', 'wrong-one');
+    await page.fill('input[aria-label="New password"]', 'My-new-password-1');
+    await page.fill('input[aria-label="Confirm new password"]', 'My-new-password-1');
+    await page.click('button:has-text("Save password")');
+    await page.waitForSelector('.error-text');
+    ok(/temporary password isn't right/.test(await page.textContent('.error-text')), 'set password: wrong temporary password explained');
+    await page.fill('input[aria-label="Temporary password"]', 'Temp-pass-123');
+    await page.click('button:has-text("Save password")');
+    await page.waitForFunction(() => !document.querySelector('input[aria-label="Temporary password"]'));
+    ok(bodies.at(-1).password === 'My-new-password-1' && bodies.at(-1).current_password === 'Temp-pass-123', 'set password: sends the current password with the new one');
+    ok(db.profiles[0].must_set_password === false, 'set password: done, into the app');
+    await ctx.close();
+  });
+
   await test('terms gate', async () => {
     const ctx = await newCtx();
     const m = await mockSupabase(ctx, { profile: { terms_version: null, terms_accepted_at: null, age_confirmed: false } });

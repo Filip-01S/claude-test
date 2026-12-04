@@ -110,4 +110,7 @@ export const plMore: Record<string, string | string[]> = {
   "This statement mixes currencies. Export one account at a time.": "Ten wyciąg zawiera różne waluty. Wyeksportuj każde konto osobno.",
   "Kasa can import statements in pounds or złoty.": "Kasa importuje wyciągi w funtach lub złotych.",
   "This is a złoty statement, and the NBP exchange rates needed to convert it could not be fetched. Check your connection and try again.": "To wyciąg w złotych, a nie udało się pobrać kursów NBP potrzebnych do przeliczenia. Sprawdź połączenie i spróbuj ponownie.",
+  // Set password
+  "Temporary password": "Hasło tymczasowe",
+  "That temporary password isn't right. Use the one you signed in with.": "To hasło tymczasowe jest nieprawidłowe. Użyj tego, którym się zalogowałeś(-aś).",
 };
