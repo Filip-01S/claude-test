@@ -18,4 +18,8 @@ export const plMore: Record<string, string | string[]> = {
   "{0}: {1} less than usual.": "{0}: o {1} mniej niż zwykle.",
   "{0}: {1} of a {2} budget.": "{0}: {1} z budżetu {2}.",
   "Done": "Gotowe",
+  // Tags
+  "Add a tag": "Dodaj tag",
+  "Tags": "Tagi",
+  "Note or #tag (optional)": "Notatka lub #tag (opcjonalnie)",
 };

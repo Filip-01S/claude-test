@@ -7,6 +7,7 @@ import { useData } from '../lib/data';
 import { useMonths } from '../lib/months';
 import { currentMonth, friendlyDate, money, monthShort, ukDate } from '../lib/format';
 import { t, tx, tp } from '../lib/i18n';
+import { stripTags, tagQuery, tagTotals, tagsOf } from '../lib/tags';
 
 /** List of spending or income with month + category/source filters. Tap a row to edit. */
 export function Transactions({ kind, onEdit }: { kind: 'expense' | 'income'; onEdit: (t: EntryTarget) => void }) {
@@ -16,6 +17,7 @@ export function Transactions({ kind, onEdit }: { kind: 'expense' | 'income'; onE
   const [filter, setFilter] = useState<string>('all');
   const [query, setQuery] = useState('');
   const q = query.trim().toLowerCase();
+  const tagQ = tagQuery(query);
   const [importing, setImporting] = useState(false);
   const { locked, openUpgrade } = usePremium();
 
@@ -32,9 +34,15 @@ export function Transactions({ kind, onEdit }: { kind: 'expense' | 'income'; onE
         // Searching looks across every month.
         (q ? true : month === 'all' || r.bm === month) &&
         (filter === 'all' || (filter === 'none' ? !r.ref : r.ref === filter)) &&
-        (!q || `${r.note ?? ''} ${nameOf(r.ref)} ${r.amount.toFixed(2)}`.toLowerCase().includes(q)),
+        (tagQ ? tagsOf(r.note).includes(tagQ) : !q || `${r.note ?? ''} ${nameOf(r.ref)} ${r.amount.toFixed(2)}`.toLowerCase().includes(q)),
     );
-  }, [isSpend, expenses, income, month, filter, q, incomeMonth, expenseMonth, categoryById, sourceById]);
+  }, [isSpend, expenses, income, month, filter, q, tagQ, incomeMonth, expenseMonth, categoryById, sourceById]);
+
+  // Tags used in the month on screen (or everywhere when searching / showing all months).
+  const tags = useMemo(() => {
+    const list = isSpend ? expenses.map((e) => ({ ...e, bm: expenseMonth(e) })) : income.map((i) => ({ ...i, bm: incomeMonth(i) }));
+    return tagTotals(list.filter((r) => q || month === 'all' || r.bm === month)).slice(0, 12);
+  }, [isSpend, expenses, income, month, q, expenseMonth, incomeMonth]);
 
   const total = rows.reduce((s, r) => s + r.amount, 0);
 
@@ -65,6 +73,22 @@ export function Transactions({ kind, onEdit }: { kind: 'expense' | 'income'; onE
       </div>
       {q ? <p className="muted small search-note">{t("Searching all months")}</p> : <MonthPicker value={month} onChange={setMonth} allowAll />}
       {importing && <ImportSheet onClose={() => setImporting(false)} />}
+
+      {tags.length > 0 && (
+        <div className="tag-strip" role="group" aria-label={t('Tags')}>
+          {tags.map((tg) => (
+            <button
+              key={tg.tag}
+              type="button"
+              className={`tag-chip${tagQ === tg.tag ? ' on' : ''}`}
+              aria-pressed={tagQ === tg.tag}
+              onClick={() => setQuery(tagQ === tg.tag ? '' : `#${tg.tag}`)}
+            >
+              #{tg.tag} <span className="muted">{money(tg.total)}</span>
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="filter-bar">
         <select value={filter} onChange={(e) => setFilter(e.target.value)} aria-label={isSpend ? t("Filter by category") : t("Filter by source")}>
@@ -126,10 +150,13 @@ export function Transactions({ kind, onEdit }: { kind: 'expense' | 'income'; onE
                         {isSpend ? (cat?.emoji ?? '•') : '£'}
                       </span>
                       <span className="row-main">
-                        <span className="row-title">{r.note || name}</span>
+                        <span className="row-title">{stripTags(r.note) || name}</span>
                         {(r.note || r.bm !== r.date.slice(0, 7)) && (
                           <span className="row-sub">
-                            {r.note ? name : ''}
+                            {stripTags(r.note) ? name : ''}
+                            {tagsOf(r.note).map((tg) => (
+                              <span key={tg} className="tag-mini">#{tg}</span>
+                            ))}
                             {r.note && r.bm !== r.date.slice(0, 7) ? ' · ' : ''}
                             {r.bm !== r.date.slice(0, 7) && <span className="rolled">{tx("counts for {0}", [monthShort(r.bm)])}</span>}
                           </span>

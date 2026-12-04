@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useData } from '../lib/data';
 import { monthLabel, money, parseAmount, today } from '../lib/format';
 import { budgetMonth, useMonths } from '../lib/months';
 import type { Expense, Income } from '../lib/types';
 import { Icon, Sheet, errorText, useToast } from './ui';
 import { SplitForm } from './SplitSheet';
+import { addTag, tagTotals, tagsOf } from '../lib/tags';
 import { t, tx } from '../lib/i18n';
 
 export type EntryKind = 'expense' | 'income';
@@ -19,7 +20,7 @@ export type EntryTarget =
  * New spending: type amount → tap a category chip → saved (chip tap = save).
  */
 export function EntrySheet({ target, onClose }: { target: EntryTarget; onClose: () => void }) {
-  const { categories, income_sources, insert, update, remove, categoryById, sourceById, categoryColor } = useData();
+  const { categories, income_sources, insert, update, remove, categoryById, sourceById, categoryColor, expenses, income } = useData();
   const { prefs } = useMonths();
   const toast = useToast();
   const editing = !!target.existing;
@@ -35,6 +36,8 @@ export function EntrySheet({ target, onClose }: { target: EntryTarget; onClose: 
   const [busy, setBusy] = useState(false);
   const [shake, setShake] = useState(false);
   const amountRef = useRef<HTMLInputElement>(null);
+  // Recent tags across spending and income, as quick-add chips.
+  const recentTags = useMemo(() => tagTotals([...expenses, ...income]).slice(0, 6).map((x) => x.tag), [expenses, income]);
 
   useEffect(() => {
     if (!editing) amountRef.current?.focus();
@@ -147,13 +150,25 @@ export function EntrySheet({ target, onClose }: { target: EntryTarget; onClose: 
           <input type="date" aria-label={t("Date")} value={date} onChange={(e) => setDate(e.target.value || today())} />
           <input
             type="text"
-            placeholder={t("Note (optional)")}
+            placeholder={t("Note or #tag (optional)")}
             aria-label={t("Note")}
             value={note}
             maxLength={500}
             onChange={(e) => setNote(e.target.value)}
           />
         </div>
+        {recentTags.length > 0 && (
+          <div className="tag-strip compact" role="group" aria-label={t('Add a tag')}>
+            {recentTags.map((tg) => {
+              const has = tagsOf(note).includes(tg);
+              return (
+                <button key={tg} type="button" className={`tag-chip${has ? ' on' : ''}`} aria-pressed={has} onClick={() => setNote((n) => addTag(n, tg))}>
+                  #{tg}
+                </button>
+              );
+            })}
+          </div>
+        )}
         {(() => {
           const bm = budgetMonth(date, kind === 'income' || prefs.rollSpending, prefs.rollDay);
           return bm !== date.slice(0, 7) ? <p className="muted small rolled-hint">{tx("Counts towards {0}", [<span className="rolled">{monthLabel(bm)}</span>])}</p> : null;
