@@ -29,7 +29,7 @@ jobs:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
           # Optional, set under Settings → Secrets and variables → Actions → Variables:
-          # who runs Quid and how to contact them (shown in the privacy notice and terms),
+          # who runs Kasa and how to contact them (shown in the privacy notice and terms),
           # and the Cloudflare Turnstile site key if CAPTCHA protection is turned on.
           VITE_OPERATOR_NAME: ${{ vars.VITE_OPERATOR_NAME }}
           VITE_CONTACT_EMAIL: ${{ vars.VITE_CONTACT_EMAIL }}

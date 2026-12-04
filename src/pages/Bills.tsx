@@ -129,7 +129,7 @@ export function Bills() {
 
       {bills.length > 0 && (
         <>
-          <button type="button" className="btn ghost wide" onClick={() => void saveFile('quid-bills.ics', billsToICS(bills), 'text/calendar')}>
+          <button type="button" className="btn ghost wide" onClick={() => void saveFile('kasa-bills.ics', billsToICS(bills), 'text/calendar')}>
             {t("Add bills to Calendar")}
           </button>
           <p className="muted small center">
@@ -216,7 +216,7 @@ function BillSheet({ bill, onClose }: { bill: Bill | null; onClose: () => void }
       const saved = bill ? await update('bills', bill.id, row) : await insert('bills', row);
       const has = autoBills.includes(saved.id);
       if (auto !== has) await setAutoBills(auto ? [...autoBills, saved.id] : autoBills.filter((x) => x !== saved.id));
-      if (auto && saved.next_due <= today()) toast({ text: t("Saved – it will be logged next time Quid opens") });
+      if (auto && saved.next_due <= today()) toast({ text: t("Saved – it will be logged next time Kasa opens") });
       onClose();
     } catch (err) {
       toast({ text: errorText(err), error: true });

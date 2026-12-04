@@ -48,7 +48,7 @@ export function Privacy({ onBack, onTerms }: { onBack: () => void; onTerms?: () 
           <h2>{t("The short version")}</h2>
           <ul>
             <li>{tx("{0} and no third-party scripts.", [<strong>{t("No cookies, no analytics, no advertising, no tracking")}</strong>])}</li>
-            <li>{t("Quid never asks for your bank login. You type entries in, or import a statement that is read on your device.")}</li>
+            <li>{t("Kasa never asks for your bank login. You type entries in, or import a statement that is read on your device.")}</li>
             <li>{t("Your data is used only to run the app for you. It is never sold or shared for marketing.")}</li>
             <li>{t("You can export everything, or delete your account and all its data, at any time from Settings.")}</li>
           </ul>
@@ -57,7 +57,7 @@ export function Privacy({ onBack, onTerms }: { onBack: () => void; onTerms?: () 
         <section>
           <h2>{t("Who is responsible for your data")}</h2>
           <p>
-            {tx("Quid is run by {0}, who is the data controller for the personal data described here (“we” below). To ask anything about your data or to make a complaint:", [OPERATOR_NAME ? <strong>{OPERATOR_NAME}</strong> : operatorLabel()])}
+            {tx("Kasa is run by {0}, who is the data controller for the personal data described here (“we” below). To ask anything about your data or to make a complaint:", [OPERATOR_NAME ? <strong>{OPERATOR_NAME}</strong> : operatorLabel()])}
           </p>
           <ContactLines />
         </section>
@@ -147,7 +147,7 @@ export function Privacy({ onBack, onTerms }: { onBack: () => void; onTerms?: () 
         <section>
           <h2>{t("Cookies and storage on your device")}</h2>
           <p>
-            {t("Quid sets no cookies. It uses your browser's local storage only for the things below, each needed for a feature you use. Because this storage is strictly necessary to provide the service you ask for, consent is not required under the Privacy and Electronic Communications Regulations (PECR) – but you're told about it here.")}
+            {t("Kasa sets no cookies. It uses your browser's local storage only for the things below, each needed for a feature you use. Because this storage is strictly necessary to provide the service you ask for, consent is not required under the Privacy and Electronic Communications Regulations (PECR) – but you're told about it here.")}
           </p>
           <table className="legal-table">
             <thead>
@@ -171,7 +171,7 @@ export function Privacy({ onBack, onTerms }: { onBack: () => void; onTerms?: () 
 
         <section>
           <h2>{t("Age")}</h2>
-          <p>{t("Quid is for adults. You must be 18 or over to use it, and we don't knowingly hold data about children.")}</p>
+          <p>{t("Kasa is for adults. You must be 18 or over to use it, and we don't knowingly hold data about children.")}</p>
         </section>
 
         <section>

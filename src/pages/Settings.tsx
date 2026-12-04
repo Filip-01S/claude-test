@@ -10,7 +10,7 @@ import { today, ukDate } from '../lib/format';
 import { supabase } from '../lib/supabase';
 import { TwoFactorSettings, useMfa } from '../components/TwoFactor';
 import { ContactCard } from '../components/Contact';
-import { ShareQuid } from './Install';
+import { ShareKasa } from './Install';
 import { LanguagePicker } from '../components/LanguagePicker';
 import { useProfile } from '../lib/profile';
 import { t, tx, tp } from '../lib/i18n';
@@ -30,7 +30,7 @@ export function Settings({ email, theme, setTheme, onPrivacy, onTerms }: { email
   const canDeleteAccount = !legacy && profile?.terms_version !== undefined;
 
   async function exportAll() {
-    await saveFile(`quid-${today()}.csv`, exportAllCSV({ ...data, incomeMonth: months.incomeMonth, expenseMonth: months.expenseMonth }));
+    await saveFile(`kasa-${today()}.csv`, exportAllCSV({ ...data, incomeMonth: months.incomeMonth, expenseMonth: months.expenseMonth }));
   }
   async function exportSpending() {
     const rows = [...data.expenses]
@@ -118,9 +118,9 @@ export function Settings({ email, theme, setTheme, onPrivacy, onTerms }: { email
           <TwoFactorSettings mfa={mfa} />
         </SettingsGroup>
 
-        <SettingsGroup id="help" icon="bulb" title={t("Help & privacy")} sub={t("Contact us, share Quid, privacy and terms")}>
+        <SettingsGroup id="help" icon="bulb" title={t("Help & privacy")} sub={t("Contact us, share Kasa, privacy and terms")}>
           <ContactCard />
-          <ShareQuid />
+          <ShareKasa />
           <section className="card">
             <div className="row-2">
               <button type="button" className="btn ghost" onClick={onPrivacy}>{t("Privacy notice")}</button>
@@ -154,7 +154,7 @@ export function Settings({ email, theme, setTheme, onPrivacy, onTerms }: { email
         </SettingsGroup>
       </div>
       <p className="muted small center">
-        {tx("Quid · no cookies or tracking · {0} · {1}", [<button type="button" className="link-btn small" onClick={onPrivacy}>
+        {tx("Kasa · no cookies or tracking · {0} · {1}", [<button type="button" className="link-btn small" onClick={onPrivacy}>
           {t("Privacy")}
         </button>, <button type="button" className="link-btn small" onClick={onTerms}>
           {t("Terms")}
@@ -243,7 +243,7 @@ function DeleteAccountSheet({ email, onExport, onClose }: { email: string; onExp
         <div className="warn-box">
           <Icon name="alert" size={20} />
           <div>
-            {tx("This permanently deletes your sign-in and {0} in Quid – entries, bills, goals, settings and messages. It can't be undone, and you'd need to request a new account to come back.", [<strong>{t("everything")}</strong>])}
+            {tx("This permanently deletes your sign-in and {0} in Kasa – entries, bills, goals, settings and messages. It can't be undone, and you'd need to request a new account to come back.", [<strong>{t("everything")}</strong>])}
           </div>
         </div>
         <button type="button" className="btn ghost wide" onClick={onExport} disabled={busy}>

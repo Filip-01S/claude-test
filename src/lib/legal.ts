@@ -1,6 +1,6 @@
 import { t } from './i18n';
 /**
- * Who runs Quid and how to reach them. Set at build time (GitHub → Settings →
+ * Who runs Kasa and how to reach them. Set at build time (GitHub → Settings →
  * Secrets and variables → Actions → Variables): VITE_OPERATOR_NAME and
  * VITE_CONTACT_EMAIL. Kept out of the code so no personal details live in the repo.
  */
@@ -12,4 +12,4 @@ export const TERMS_VERSION = '2026-12';
 export const TERMS_UPDATED = t('2 December 2026');
 export const POLICY_UPDATED = t('2 December 2026');
 
-export const operatorLabel = () => OPERATOR_NAME || t("the person who runs Quid");
+export const operatorLabel = () => OPERATOR_NAME || t("the person who runs Kasa");

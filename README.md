@@ -1,6 +1,6 @@
-# Quid
+# Kasa
 
-**Quid** – a private, mobile-first personal finance tracker – income, spending, bills and savings goals in £ – built as an installable web app (PWA) for iPhone.
+**Kasa** – a private, mobile-first personal finance tracker – income, spending, bills and savings goals in £ – built as an installable web app (PWA) for iPhone.
 
 ## Features
 

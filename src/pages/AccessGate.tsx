@@ -35,7 +35,7 @@ export function AccessGate({ email, children, onTerms, onPrivacy }: { email: str
     return shell(
       t("Enter your code"),
       <>
-        <p className="muted">{t("Open your authenticator app and type the 6-digit code for Quid.")}</p>
+        <p className="muted">{t("Open your authenticator app and type the 6-digit code for Kasa.")}</p>
         <MfaChallenge factorId={mfa.factorId} onDone={() => void mfa.refresh()} />
       </>,
     );
@@ -110,7 +110,7 @@ function AcceptTerms({ updated, onTerms, onPrivacy, onDone }: { updated: boolean
   return (
     <div className="stack terms-box">
       <p className="muted" style={{ margin: 0 }}>
-        {updated ? t("We've updated the terms of use. Please have a look and agree to carry on.") : t("Quid has terms of use. The main points:")}
+        {updated ? t("We've updated the terms of use. Please have a look and agree to carry on.") : t("Kasa has terms of use. The main points:")}
       </p>
       <ul className="muted small">
         <li>{t("It's for adults (18+) managing their own money.")}</li>

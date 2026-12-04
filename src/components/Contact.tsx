@@ -127,7 +127,7 @@ export function ContactCard() {
   return (
     <section className="card" id="contact">
       <h3>{t("Contact & complaints")}</h3>
-      <p className="muted small" style={{ marginTop: -4 }}>{t("Ideas, problems, data requests or complaints – they come straight to the person who runs Quid.")}</p>
+      <p className="muted small" style={{ marginTop: -4 }}>{t("Ideas, problems, data requests or complaints – they come straight to the person who runs Kasa.")}</p>
       <button type="button" className="btn soft wide" onClick={() => setOpen(true)}>
         {t("Write a message")}
       </button>

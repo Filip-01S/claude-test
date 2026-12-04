@@ -162,7 +162,7 @@ export function LockSettings({ email }: { email: string }) {
           <span className="muted small">
             {supported === false
               ? t("Not available on this device or browser.")
-              : t("Asks for Face ID (or your passcode) when you open Quid, and again after a minute in the background.")}
+              : t("Asks for Face ID (or your passcode) when you open Kasa, and again after a minute in the background.")}
           </span>
         </div>
         <button type="button" role="switch" aria-checked={on} aria-label={t("Lock with Face ID")} disabled={supported === false} className={`switch${on ? ' on' : ''}`} onClick={() => void toggle()} />
@@ -209,7 +209,7 @@ export function ShortcutSettings() {
           </button>
         </div>
         <p className="muted small">
-          {tx("Shortcuts open links in Safari, which keeps its own sign-in – log in to Quid in Safari once and it stays signed in. Leave off {0} if you'd rather check before saving. You can also add {1}.", [<code>{t("&save=1")}</code>, <code>{t("&category=Groceries")}</code>])}
+          {tx("Shortcuts open links in Safari, which keeps its own sign-in – log in to Kasa in Safari once and it stays signed in. Leave off {0} if you'd rather check before saving. You can also add {1}.", [<code>{t("&save=1")}</code>, <code>{t("&category=Groceries")}</code>])}
         </p>
         <a className="btn ghost small" href={example}>
           {t("Try it: open a £4.50 coffee entry")}
