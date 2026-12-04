@@ -132,6 +132,7 @@ function AcceptTerms({ updated, onTerms, onPrivacy, onDone }: { updated: boolean
 }
 
 function SetPassword({ email, onDone }: { email: string; onDone: () => Promise<void> }) {
+  const [current, setCurrent] = useState('');
   const [pw, setPw] = useState('');
   const [pw2, setPw2] = useState('');
   const [busy, setBusy] = useState(false);
@@ -141,12 +142,19 @@ function SetPassword({ email, onDone }: { email: string; onDone: () => Promise<v
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (pw.length < 10 || pw !== pw2) return;
+    if (!current || pw.length < 10 || pw !== pw2) return;
     setBusy(true);
     setMsg(null);
-    const { error } = await supabase.auth.updateUser({ password: pw });
+    // Supabase's "secure password change" setting needs the current password too.
+    const { error } = await supabase.auth.updateUser({ password: pw, current_password: current });
     if (error) {
-      setMsg(/same|different/i.test(error.message) ? t("Choose a different password from the temporary one.") : errorText(error));
+      setMsg(
+        /same|different/i.test(error.message)
+          ? t("Choose a different password from the temporary one.")
+          : /current password|invalid|incorrect/i.test(error.message)
+            ? t("That temporary password isn't right. Use the one you signed in with.")
+            : errorText(error),
+      );
       setBusy(false);
       return;
     }
@@ -161,10 +169,11 @@ function SetPassword({ email, onDone }: { email: string; onDone: () => Promise<v
       <p className="muted">{tx("You signed in with a temporary password. Pick your own to finish setting up {0}.", [email])}</p>
       <form onSubmit={submit}>
         <input type="email" autoComplete="username" value={email} readOnly hidden />
+        <input type="password" autoComplete="current-password" placeholder={t("Temporary password")} aria-label={t("Temporary password")} value={current} onChange={(e) => setCurrent(e.target.value)} required />
         <input type="password" autoComplete="new-password" placeholder={t("New password (10+ characters)")} aria-label={t("New password")} value={pw} onChange={(e) => setPw(e.target.value)} required minLength={10} />
         <input type="password" autoComplete="new-password" placeholder={t("Type it again")} aria-label={t("Confirm new password")} value={pw2} onChange={(e) => setPw2(e.target.value)} required />
         {(tooShort || mismatch) && <p className="error-text small">{tooShort ? t("At least 10 characters, please.") : t("Those don't match.")}</p>}
-        <button className="btn primary wide" disabled={busy || pw.length < 10 || pw !== pw2}>
+        <button className="btn primary wide" disabled={busy || !current || pw.length < 10 || pw !== pw2}>
           {busy ? t("Saving…") : t("Save password")}
         </button>
       </form>
