@@ -9,6 +9,7 @@ import { useData } from './data';
 import { normalisePaydays, paydayIn, type PaydaySettings } from './features';
 import { addDays, fromISODate, nextDueDate, toISODate, today } from './format';
 import { useMeta } from './meta';
+import { isBigBill, normaliseBillsPot } from './billsPot';
 import { useToast } from '../components/ui';
 import { t, tp } from './i18n';
 import { canonicalName } from './defaults';
@@ -44,6 +45,7 @@ export function useAutoLog() {
   const data = useData();
   const [autoBills] = useMeta('auto_bills', normaliseAutoBills);
   const [paydays, setPaydays] = useMeta('payday', normalisePaydays);
+  const [pot, setPot] = useMeta('bills_pot', normaliseBillsPot);
   const toast = useToast();
   const ran = useRef(false);
 
@@ -55,6 +57,7 @@ export function useAutoLog() {
       let logged = 0;
       try {
         // ---- bills
+        const potMoves: { id: string; date: string; amount: number; note: string }[] = [];
         const billsCat = data.categories.find((c) => canonicalName(c.name) === 'bills')?.id ?? null;
         for (const b of data.bills) {
           if (!autoBills.includes(b.id) || b.next_due > tt) continue;
@@ -64,6 +67,7 @@ export function useAutoLog() {
             try {
               await data.insert('expenses', { id, amount: b.amount, date: due, category_id: b.category_id ?? billsCat, note: b.name });
               logged++;
+              if (pot.enabled && isBigBill(b)) potMoves.push({ id: `auto-${id}`, date: due, amount: -b.amount, note: b.name });
             } catch (e) {
               if (!isDuplicate(e)) throw e;
             }
@@ -73,6 +77,8 @@ export function useAutoLog() {
           if (b.frequency === 'once') await data.remove('bills', b.id);
           else await data.update('bills', b.id, { next_due: due });
         }
+
+        if (potMoves.length) await setPot({ ...pot, moves: [...pot.moves, ...potMoves] });
 
         // ---- paydays
         if (paydays.enabled) {
@@ -102,5 +108,5 @@ export function useAutoLog() {
         toast({ text: t("Couldn't add automatic entries: {0}", [(e as Error)?.message ?? e]), error: true });
       }
     })();
-  }, [data, autoBills, paydays, setPaydays, toast]);
+  }, [data, autoBills, paydays, setPaydays, pot, setPot, toast]);
 }

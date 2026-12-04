@@ -1083,3 +1083,36 @@ button.hero-tile:hover, .hero-tile[aria-expanded='true'] { background: rgba(255,
 .lang-compact .link-btn.on { color: var(--text); font-weight: 700; }
 /* Polish labels run longer: keep the bottom tab bar on one line */
 html[lang='pl'] .tabbar span { font-size: 0.6rem; letter-spacing: -0.01em; white-space: nowrap; }
+.slim-icon.warn { background: var(--warn-soft); color: var(--warn); }
+.pot-figures { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+.pot-figures .label { display: block; font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+.pot-big { font-family: var(--figures); font-variant-numeric: tabular-nums; font-size: 1.35rem; font-weight: 760; letter-spacing: -0.02em; }
+
+/* ---------- Debt planner ---------- */
+.debt-row { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-top: 1px solid var(--border); }
+.debt-row:first-child { border-top: 0; }
+.debt-name { display: flex; justify-content: space-between; gap: 8px; }
+.debt-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.debt-field { position: relative; display: flex; flex-direction: column; gap: 4px; font-size: 0.75rem; color: var(--muted); font-weight: 600; }
+.debt-field input { min-height: 40px; padding: 8px 28px 8px 10px; }
+.debt-field em { position: absolute; right: 10px; bottom: 11px; font-style: normal; color: var(--muted); }
+.debt-compare { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.debt-result { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 14px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.debt-result.best { border-color: var(--income); box-shadow: 0 0 0 1px var(--income) inset; }
+.debt-result-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 0.85rem; }
+.debt-date { font-family: var(--figures); font-weight: 760; font-size: 1.15rem; letter-spacing: -0.02em; margin-top: 4px; }
+.debt-order { margin: 8px 0 0; padding-left: 18px; font-size: 0.82rem; }
+.debt-order li { padding: 2px 0; }
+
+/* ---------- Cash-flow forecast ---------- */
+.dash .a-forecast { order: 4; }
+.dash .a-forecast:empty { display: none; }
+.forecast-chart { width: 100%; height: auto; display: block; margin: 10px 0 4px; }
+.fc-line { fill: none; stroke: var(--income); stroke-width: 2.2; stroke-linejoin: round; }
+.fc-line.neg { stroke: var(--spend); }
+.fc-area { fill: color-mix(in srgb, var(--income) 10%, transparent); }
+.fc-zero { stroke: var(--spend); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.6; }
+.fc-low { fill: var(--surface); stroke: var(--text); stroke-width: 1.5; }
+.forecast-msg { margin: 6px 0 8px; font-size: 0.88rem; }
+.forecast-msg.bad { color: var(--spend); font-weight: 600; }
+.forecast-why .list { margin-top: 6px; }

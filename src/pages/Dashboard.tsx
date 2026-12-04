@@ -19,6 +19,8 @@ import { useAnalysis } from './Savings';
 import { ExpectedPay, SafeBreakdown } from '../components/PaydayCard';
 import { useSafeToSpend } from '../lib/safeSpend';
 import { CategoryBars } from '../components/CategoryBars';
+import { PriceRiseAlerts } from '../components/PriceRises';
+import { ForecastCard } from '../components/Forecast';
 import { daysBetween, normalisePaydays, upcomingPaydays } from '../lib/features';
 import { useMeta } from '../lib/meta';
 import { NetWorthCard, useAccounts } from '../components/NetWorth';
@@ -172,10 +174,15 @@ export function Dashboard({
 
           <div className="a-payday">
             <ExpectedPay />
+            <PriceRiseAlerts />
           </div>
 
           <div className="a-backup">
             <BackupNudge />
+          </div>
+
+          <div className="a-forecast">
+            <ForecastCard />
           </div>
 
           {savings.potentialMonthly >= 5 && expenses.length >= 3 && (

@@ -123,6 +123,8 @@ export interface Account {
   type: AccountType;
   balance: number; // for credit cards / loans, enter what you owe as a positive number
   updated: string; // YYYY-MM-DD
+  apr?: number; // debts only: interest rate, % a year
+  minPayment?: number; // debts only: minimum monthly payment
 }
 export const ACCOUNT_TYPES: Record<AccountType, { label: string; owed: boolean; icon: string }> = {
   current: { label: t('Current account'), owed: false, icon: '🏦' },
@@ -144,6 +146,8 @@ export const normaliseAccounts = (raw: unknown): Account[] =>
           type: (x.type as AccountType) in ACCOUNT_TYPES ? (x.type as AccountType) : 'other',
           balance: num(x.balance, 0, -1e9, 1e9),
           updated: str(x.updated, ''),
+          apr: typeof x.apr === 'number' ? num(x.apr, 0, 0, 100) : undefined,
+          minPayment: typeof x.minPayment === 'number' ? num(x.minPayment, 0, 0, 1e6) : undefined,
         }))
     : [];
 
