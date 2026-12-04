@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import { MonthReviewButton } from '../components/MonthReview';
 import { IncomeSpendBars } from '../components/Charts';
-import { Empty, MonthPicker } from '../components/ui';
+import { Empty, Icon, MonthPicker } from '../components/ui';
+import { noteTitle } from '../lib/tags';
 import { useData } from '../lib/data';
-import { addDays, currentMonth, fromISODate, money, monthLabel, monthShort, shiftMonth, toISODate, today, ukDate } from '../lib/format';
+import { addDays, currentMonth, friendlyDate, fromISODate, money, monthLabel, monthShort, shiftMonth, toISODate, today } from '../lib/format';
 import { useMonths } from '../lib/months';
 import { SpendCalendar } from '../components/SpendCalendar';
 import { YearReview } from './YearReview';
@@ -20,14 +21,15 @@ function change(now: number, before: number): number | null {
   return ((now - before) / before) * 100;
 }
 
-function Delta({ pct, goodWhenUp }: { pct: number | null; goodWhenUp: boolean }) {
-  if (pct === null) return <span className="delta muted">–</span>;
+function Delta({ pct, goodWhenUp, short }: { pct: number | null; goodWhenUp: boolean; short?: boolean }) {
+  if (pct === null) return short ? null : <span className="delta muted">–</span>;
   const r = Math.round(pct);
-  if (r === 0) return <span className="delta muted">{t("same as last month")}</span>;
+  if (r === 0) return short ? null : <span className="delta muted">{t("same as last month")}</span>;
   const good = r > 0 === goodWhenUp;
+  // Short form ("▼ 7%") for lists; the full wording is kept for screen readers.
   return (
-    <span className={`delta ${good ? 'good' : 'bad'}`}>
-      {tx("{0} {1}% vs last month", [r > 0 ? '▲' : '▼', Math.abs(r)])}
+    <span className={`delta ${good ? 'good' : 'bad'}`} aria-label={short ? t("{0}% {1} than last month", [Math.abs(r), r > 0 ? t("more") : t("less")]) : undefined}>
+      {short ? `${r > 0 ? '▲' : '▼'} ${Math.abs(r)}%` : tx("{0} {1}% vs last month", [r > 0 ? '▲' : '▼', Math.abs(r)])}
     </span>
   );
 }
@@ -38,6 +40,7 @@ export function Months() {
   const { summary, expenseMonth, incomeMonth, spendingRange, incomeRange, activeMonths, prefs } = useMonths();
   const [month, setMonth] = useState(currentMonth());
   const [view, setView] = useState<'month' | 'year'>('month');
+  const [allCats, setAllCats] = useState(false);
 
   const data = useMemo(() => {
     const cur = summary(month);
@@ -91,7 +94,7 @@ export function Months() {
     const prevDays = Math.round((fromISODate(pr.end).getTime() - fromISODate(pr.start).getTime()) / 86_400_000) + 1;
     const prevAvg = prev.spending / Math.max(1, prevDays);
 
-    const biggest = [...monthExp].sort((a, b) => b.amount - a.amount).slice(0, 5);
+    const biggest = [...monthExp].sort((a, b) => b.amount - a.amount).slice(0, 3);
     const rolledIn = monthInc.filter((i) => i.date.slice(0, 7) !== month);
     const savingsRate = cur.income > 0 ? (cur.net / cur.income) * 100 : null;
     const prevRate = prev.income > 0 ? (prev.net / prev.income) * 100 : null;
@@ -121,6 +124,7 @@ export function Months() {
       </div>
     );
 
+  const spentCats = data.cats.filter((c) => c.value > 0);
   return (
     <div className="page">
       {toggle}
@@ -154,21 +158,12 @@ export function Months() {
                 <span className="kpi-value spend-text">{money(cur.spending)}</span>
                 <Delta pct={change(cur.spending, prev.spending)} goodWhenUp={false} />
               </div>
-              <div className="kpi">
-                <span className="label">{t("Kept")}</span>
-                <span className="kpi-value">{data.savingsRate === null ? '–' : `${Math.round(data.savingsRate)}%`}</span>
-                <span className="delta muted">{t("of income")}</span>
-              </div>
-              <div className="kpi">
-                <span className="label">{t("Per day")}</span>
-                <span className="kpi-value">{money(data.avg)}</span>
-                {month === currentMonth() ? (
-                  <span className="delta muted">{t("so far this month")}</span>
-                ) : (
-                  <Delta pct={change(data.avg, data.prevAvg)} goodWhenUp={false} />
-                )}
-              </div>
             </div>
+            <p className="muted small kpi-line">
+              {data.savingsRate === null
+                ? t("{0} a day on average", [money(data.avg)])
+                : t("You kept {0}% of income · {1} a day on average", [Math.round(data.savingsRate), money(data.avg)])}
+            </p>
             {data.rolledIn.length > 0 && (
               <p className="muted small rolled-note">
                 {tp(data.rolledIn.length, 'Includes {n} payment received in {prev} ({sum}) that counts towards {cur}.', 'Includes {n} payments received in {prev} ({sum}) that count towards {cur}.', { prev: monthShort(shiftMonth(month, -1)), sum: money(data.rolledIn.reduce((s, i) => s + i.amount, 0)), cur: monthShort(month) })}
@@ -182,19 +177,16 @@ export function Months() {
             <h3>{t("By category")}</h3>
             {data.cats.some((c) => c.value > 0) ? (
               <ul className="cat-bars">
-                {data.cats.filter((c) => c.value > 0).map((c) => (
-                  <li key={c.id} className={c.value > 0 ? '' : 'zero'}>
+                {spentCats.slice(0, allCats ? undefined : 5).map((c) => (
+                  <li key={c.id}>
                     <div className="cat-bar-top">
                       <span className="row-icon sm" style={{ ['--cat' as string]: c.color }}>{c.emoji}</span>
                       <span className="cat-name">{c.name}</span>
+                      <Delta pct={c.change} goodWhenUp={false} short />
                       <span className="cat-amount">{money(c.value)}</span>
                     </div>
-                    <div className="cat-bar-track">
+                    <div className="cat-bar-track" title={t("{0}% of spending", [Math.round(c.pct)])}>
                       <div className="cat-bar-fill" style={{ width: `${(c.value / maxCat) * 100}%`, background: c.color }} />
-                    </div>
-                    <div className="cat-bar-meta">
-                      <span>{c.value > 0 ? t("{0}% of spending", [Math.round(c.pct)]) : t("Nothing spent")}</span>
-                      <Delta pct={c.change} goodWhenUp={false} />
                     </div>
                   </li>
                 ))}
@@ -202,18 +194,21 @@ export function Months() {
             ) : (
               <Empty icon="🍩">{t("No spending this month.")}</Empty>
             )}
-            {data.cats.some((c) => c.value > 0) && data.cats.some((c) => c.value === 0) && (
-              <p className="muted small" style={{ margin: '10px 0 0' }}>
-                {tx("Nothing spent on {0}.", [data.cats.filter((c) => c.value === 0).map((c) => c.name.toLowerCase()).join(', ')])}
-              </p>
+            {spentCats.length > 5 && (
+              <button type="button" className="link-btn show-more" onClick={() => setAllCats(!allCats)}>
+                {allCats ? t("Show fewer") : t("Show all {0}", [spentCats.length])}
+              </button>
             )}
           </section>
         </div>
         <div className="months-col">
-          <section className="card m-daily">
-            <h3>{t("Spending calendar")}</h3>
+          <details className="card m-daily fold">
+            <summary>
+              <h3>{t("Spending calendar")}</h3>
+              <Icon name="right" size={18} />
+            </summary>
             <SpendCalendar start={data.range.start} end={data.range.end} perDay={data.perDay} />
-          </section>
+          </details>
 
           <section className="card m-side">
             <h3>{t("Income by source")}</h3>
@@ -241,8 +236,8 @@ export function Months() {
                     <li key={e.id} className="row">
                       <span className="row-icon sm" style={{ ['--cat' as string]: categoryColor(e.category_id) }}>{c?.emoji ?? '•'}</span>
                       <span className="row-main">
-                        <span className="row-title">{e.note || c?.name || t("Uncategorised")}</span>
-                        <span className="row-sub">{ukDate(e.date)}</span>
+                        <span className="row-title">{noteTitle(e.note) || c?.name || t("Uncategorised")}</span>
+                        <span className="row-sub">{friendlyDate(e.date)}</span>
                       </span>
                       <span className="row-amount">{money(e.amount)}</span>
                     </li>
@@ -267,6 +262,11 @@ export function Months() {
           />
         )}
         {activeMonths.length ? (
+          <details className="fold table-fold" open={activeMonths.length < 2}>
+          <summary>
+            <span>{t("Month by month")}</span>
+            <Icon name="right" size={18} />
+          </summary>
           <div className="table-wrap" tabIndex={0} role="region" aria-label={t("Month by month")}>
             <table className="months-table">
               <thead>
@@ -294,6 +294,7 @@ export function Months() {
               </tbody>
             </table>
           </div>
+          </details>
         ) : (
           <Empty icon="📊">{t("Add some income or spending to see monthly analytics.")}</Empty>
         )}
