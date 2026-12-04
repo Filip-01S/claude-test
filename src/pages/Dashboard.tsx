@@ -26,6 +26,7 @@ import { daysBetween, normalisePaydays, upcomingPaydays } from '../lib/features'
 import { useMeta } from '../lib/meta';
 import { NetWorthCard, useAccounts } from '../components/NetWorth';
 import { BackupNudge } from '../components/BackupNudge';
+import { MonthReviewCard } from '../components/MonthReview';
 import { t, tx, tp } from '../lib/i18n';
 
 export function Dashboard({
@@ -176,6 +177,7 @@ export function Dashboard({
           </section>
 
           <div className="a-payday">
+            <MonthReviewCard />
             <ExpectedPay />
             <PriceRiseAlerts />
             <InvoiceAlert onOpen={onOpenInvoices} />

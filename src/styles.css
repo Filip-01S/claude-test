@@ -1143,3 +1143,15 @@ html[lang='pl'] .tabbar span { font-size: 0.6rem; letter-spacing: -0.01em; white
 .invoice-total { display: flex; flex-direction: column; align-items: flex-end; justify-content: flex-end; gap: 2px; }
 .invoice-total strong { font-family: var(--figures); font-size: 1.4rem; letter-spacing: -0.02em; }
 .sheet:focus { outline: none; }
+
+/* Month review */
+.month-review { display: flex; flex-direction: column; gap: 12px; }
+.month-review .kpis { margin-top: 0; }
+.month-review h3 { margin: 4px 0 0; font-size: 0.95rem; }
+.review-line { margin: 0; padding: 10px 12px; border-radius: 12px; font-size: 0.92rem; }
+.review-line.good { background: var(--income-soft); }
+.review-line.bad { background: var(--spend-soft, rgba(205, 43, 49, 0.1)); }
+.review-top { list-style: none; margin: 0; padding: 0; }
+.review-top li { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--line, rgba(0, 0, 0, 0.06)); }
+.review-tip { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: 12px; background: var(--surface-2); }
+.review-tip p { margin: 0; font-size: 0.92rem; }

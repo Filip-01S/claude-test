@@ -512,6 +512,35 @@ async function test(name, fn) {
     await ctx.close();
   });
 
+  await test('month review', async () => {
+    const ctx = await newCtx();
+    const { authPuts } = await mockSupabase(ctx, { meta: { onboarded: true } });
+    const page = await ctx.newPage();
+    const errs = errorsOf(page);
+    const third = new Date();
+    third.setDate(3);
+    third.setHours(12, 0, 0, 0);
+    await page.clock.setFixedTime(third);
+    await page.goto(BASE);
+    await page.waitForSelector('.month-review-card');
+    ok(/How did .+ go\?/.test(await page.textContent('.month-review-card')), 'month review: offered on Home early in the month');
+    await page.click('.month-review-card');
+    await page.waitForSelector('.month-review');
+    const text = await page.textContent('.month-review');
+    ok(/Where it went/.test(text) && /Groceries/.test(text), 'month review: shows where the money went');
+    ok(await page.isVisible('.review-tip'), 'month review: gives one tip');
+    await page.click('.month-review button:has-text("Done")');
+    await page.waitForSelector('.month-review-card', { state: 'detached' });
+    ok(authPuts.some((p) => typeof p.review_seen === 'string'), 'month review: dismissed for this month');
+    await page.goto(BASE + '#months');
+    await page.reload();
+    await page.click('button:has-text("Month review")');
+    await page.waitForSelector('.month-review');
+    ok(true, 'month review: available for any month from Months');
+    ok(errs.length === 0, 'month review: no console errors ' + errs.join(' | '));
+    await ctx.close();
+  });
+
   await test('accessibility', async () => {
     const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
     const problems = async (page) => (await new AxeBuilder({ page }).withTags(tags).analyze()).violations.map((v) => `${v.id} (${v.nodes.length}): ${v.nodes[0].target.join(' ')}`);
