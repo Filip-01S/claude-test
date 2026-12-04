@@ -124,4 +124,6 @@ export const plMore: Record<string, string | string[]> = {
   "less": "mniej",
   "How bills work": "Jak działają rachunki",
   "About {0} a month ({1} a year).": "Około {0} miesięcznie ({1} rocznie).",
+  // Brand
+  "Know what's left.": "Wiesz, ile zostało.",
 };

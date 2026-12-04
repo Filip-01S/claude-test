@@ -1,7 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { useEffect, useRef, useState } from 'react';
 import { EntrySheet, type EntryTarget } from './components/EntrySheet';
-import { Icon, ToastProvider, rememberOpener } from './components/ui';
+import { Icon, ToastProvider, rememberOpener, Wordmark } from './components/ui';
 import { DataProvider, useData } from './lib/data';
 import { MonthsProvider } from './lib/months';
 import { TargetsProvider } from './lib/targets';
@@ -255,7 +255,7 @@ function Shell({ email, theme, setTheme, onPrivacy, onTerms }: { email: string; 
       <aside className="sidebar">
         <div className="brand">
           <img src={`${import.meta.env.BASE_URL}pwa-192.png`} alt="" width={32} height={32} />
-          {t("Kasa")}
+          <Wordmark />
         </div>
         {ready && (
           <button type="button" className="btn gradient side-add" onClick={openQuickAdd}>
