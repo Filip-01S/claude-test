@@ -17,6 +17,7 @@ import { ContactCard } from '../components/Contact';
 import { ShareKasa } from './Install';
 import { LanguagePicker } from '../components/LanguagePicker';
 import { useProfile } from '../lib/profile';
+import { PlnSetting } from '../components/PlnSetting';
 import { t, tx, tp } from '../lib/i18n';
 
 export type Theme = 'system' | 'light' | 'dark';
@@ -72,6 +73,7 @@ export function Settings({ email, theme, setTheme, onPrivacy, onTerms }: { email
         <section className="card appearance-row">
           <h3>{t("Language")}</h3>
           <LanguagePicker />
+          <PlnSetting />
         </section>
 
         <PremiumCard />

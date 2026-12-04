@@ -544,6 +544,50 @@ async function test(name, fn) {
     await ctx.close();
   });
 
+  await test('złoty entries', async () => {
+    const ctx = await newCtx();
+    let nbpUp = true;
+    const nbpCalls = [];
+    await ctx.route('https://api.nbp.pl/**', (route) => {
+      nbpCalls.push(route.request().url());
+      if (!nbpUp) return route.abort();
+      const day = route.request().url().split('/').filter(Boolean).slice(-1)[0].split('?')[0];
+      return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ rates: [{ effectiveDate: day, mid: 5 }] }) });
+    });
+    const { db: live } = await mockSupabase(ctx, { meta: { onboarded: true, pln_entries: true } });
+    const page = await ctx.newPage();
+    const errs = errorsOf(page);
+    await page.goto(BASE + '#spending');
+    await page.reload();
+    await page.click('.fab');
+    await page.waitForSelector('.sheet');
+    await page.click('.cur-toggle');
+    await page.fill('.amount-field input', '125,50');
+    await page.waitForSelector('.fx-line:has-text("NBP")');
+    ok((await page.textContent('.fx-line')).includes('£25.10'), 'złoty: shows the pound amount at the NBP rate');
+    await page.fill('input[aria-label="Note"]', 'Biedronka');
+    await page.click('.sheet .tile >> nth=0');
+    await page.waitForSelector('.sheet', { state: 'detached' });
+    ok(live.expenses.some((e) => e.amount === 25.1 && e.note === 'Biedronka [125.50 zł @ 5]'), 'złoty: saved in pounds with the złoty amount kept');
+    await page.waitForSelector('.pln-summary');
+    ok(await page.isVisible('.row-title:text-is("Biedronka")') && /125[.,]50/.test(await page.textContent('.pln-mini')), 'złoty: the row shows the złoty amount, not the marker');
+    ok(/W złotych|In złoty/.test(await page.textContent('.pln-summary')), 'złoty: month summary in złoty');
+    ok(nbpCalls.every((u) => u.startsWith('https://api.nbp.pl/api/exchangerates/rates/a/gbp/')), 'złoty: only asks the NBP for a rate on a date');
+    // Offline: type the rate yourself (use a date with no cached rate).
+    nbpUp = false;
+    await page.click('.fab');
+    await page.waitForSelector('.sheet');
+    await page.click('.cur-toggle');
+    await page.fill('input[type="date"]', d(-40));
+    await page.waitForSelector('.fx-manual');
+    await page.fill('.fx-manual input', '4');
+    await page.fill('.amount-field input', '40');
+    ok((await page.textContent('.fx-manual')).includes('£10.00'), 'złoty: offline, you can type the rate yourself');
+    await page.keyboard.press('Escape');
+    ok(errs.filter((e) => !/api\.nbp\.pl|Failed to load resource/.test(e)).length === 0, 'złoty: no console errors ' + errs.join(' | '));
+    await ctx.close();
+  });
+
   await test('IOUs', async () => {
     const ctx = await newCtx();
     const { db } = await mockSupabase(ctx, { meta: { onboarded: true } });
