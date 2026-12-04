@@ -1,5 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
-import { findDuplicate, makeCategoriser, makeSourcer, merchantKey, normaliseRules, parseBankCSV, type BankTxn, type ParseResult } from '../lib/bankImport';
+import { decodeStatement, findDuplicate, makeCategoriser, makeSourcer, merchantKey, normaliseRules, parseBankCSV, type BankTxn, type ParseResult } from '../lib/bankImport';
+import { gbpRates, plnToGbp, withPln } from '../lib/fx';
+import { plnFmt } from './EntrySheet';
 import { useMeta } from '../lib/meta';
 import { useData } from '../lib/data';
 import { fromISODate, money, ukDate } from '../lib/format';
@@ -38,9 +40,26 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
       if (f.size > 15_000_000) throw new Error('That file is too big (over 15 MB).');
       const isPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
       setReading(isPdf);
-      const res = isPdf
+      let res = isPdf
         ? await (await import('../lib/pdfImport')).parseBankPDF(await f.arrayBuffer())
-        : parseBankCSV(await f.text());
+        : parseBankCSV(decodeStatement(await f.arrayBuffer()));
+      if (res.currency === 'PLN') {
+        // Convert at the NBP rate for each day, keeping the złoty amount in the note.
+        const dates = res.txns.map((x) => x.date).sort();
+        let rateOn: (d: string) => number;
+        try {
+          rateOn = await gbpRates(dates[0], dates[dates.length - 1], today());
+        } catch {
+          throw new Error(t('This is a złoty statement, and the NBP exchange rates needed to convert it could not be fetched. Check your connection and try again.'));
+        }
+        res = {
+          ...res,
+          txns: res.txns.map((x) => {
+            const rate = rateOn(x.date);
+            return { ...x, amount: plnToGbp(x.amount, rate), pln: { pln: x.amount, rate } };
+          }),
+        };
+      }
       const categorise = makeCategoriser(categories, expenses, rules);
       const source = makeSourcer(income_sources, income);
       const state = new Map<string, RowState>();
@@ -96,12 +115,12 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
       if (outChosen.length)
         await insertMany(
           'expenses',
-          outChosen.map((tt) => ({ amount: tt.amount, date: tt.date, note: tt.description, category_id: rows.get(tt.key)!.ref })),
+          outChosen.map((tt) => ({ amount: tt.amount, date: tt.date, note: noteFor(tt), category_id: rows.get(tt.key)!.ref })),
         );
       if (inChosen.length)
         await insertMany(
           'income',
-          inChosen.map((tt) => ({ amount: tt.amount, date: tt.date, note: tt.description, source_id: rows.get(tt.key)!.ref })),
+          inChosen.map((tt) => ({ amount: tt.amount, date: tt.date, note: noteFor(tt), source_id: rows.get(tt.key)!.ref })),
         );
       let balMsg = '';
       if (parsed?.closingBalance !== undefined && updateBal && balAcct) {
@@ -160,6 +179,7 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
               <li>{tx("{0} Account → Statements → Download → CSV.", [<strong>{t("Starling:")}</strong>])}</li>
               <li>{tx("{0} Account → Statement → Excel/CSV.", [<strong>{t("Revolut:")}</strong>])}</li>
               <li>{tx("{0} in online banking, look for “Export” or “Download transactions” and choose CSV.", [<strong>{t("Barclays, Nationwide, HSBC and others:")}</strong>])}</li>
+              <li>{tx("{0} transaction history → export as CSV. Złoty amounts are converted to pounds at the NBP rate for each day.", [<strong>{t("PKO BP, mBank, ING, Santander, Pekao, Millennium:")}</strong>])}</li>
             </ul>
             <p className="muted small">{t("Scanned or password-protected PDFs can't be read.")}</p>
           </details>
@@ -233,6 +253,7 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
                         <span className={`imp-amount ${tt.direction === 'in' ? 'income-text' : ''}`}>
                           {tt.direction === 'in' ? '+' : '−'}
                           {money(tt.amount)}
+                          {tt.pln && <span className="muted small block">{plnFmt(tt.pln.pln)}</span>}
                         </span>
                       </div>
                       <div className="imp-bottom">
@@ -300,3 +321,5 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
     </Sheet>
   );
 }
+
+const noteFor = (tt: BankTxn) => (tt.pln ? withPln(tt.description, tt.pln.pln, tt.pln.rate) : tt.description);

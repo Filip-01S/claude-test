@@ -49,6 +49,32 @@ export async function gbpRate(dateIso: string, todayIso: string): Promise<Rate> 
   return rate;
 }
 
+/**
+ * Rates for every day from `fromIso` to `toIso` (for a whole statement). The NBP serves at most
+ * 93 days per request, so longer spans are fetched in pieces. Returns a lookup: date → złoty per £1.
+ */
+export async function gbpRates(fromIso: string, toIso: string, todayIso: string): Promise<(dateIso: string) => number> {
+  const end = toIso > todayIso ? todayIso : toIso;
+  const rates: { effectiveDate: string; mid: number }[] = [];
+  for (let start = shift(fromIso, -10); start <= end; start = shift(start, 90)) {
+    const stop = shift(start, 89) < end ? shift(start, 89) : end;
+    const res = await fetch(`https://api.nbp.pl/api/exchangerates/rates/a/gbp/${start}/${stop}/?format=json`, { credentials: 'omit', referrerPolicy: 'no-referrer', headers: { Accept: 'application/json' } });
+    // 404 means no tables in that span (e.g. a holiday weekend) – fine as long as another span has some.
+    if (res.status === 404) continue;
+    if (!res.ok) throw new Error(`NBP ${res.status}`);
+    const body = (await res.json()) as { rates?: { effectiveDate: string; mid: number }[] };
+    rates.push(...(body.rates ?? []).filter((r) => r.mid > 0));
+  }
+  rates.sort((a, b) => a.effectiveDate.localeCompare(b.effectiveDate));
+  if (!rates.length) throw new Error('No rates');
+  return (dateIso: string) => {
+    let pick = rates[0].mid;
+    for (const r of rates) if (r.effectiveDate <= dateIso) pick = r.mid;
+    else break;
+    return pick;
+  };
+}
+
 /** The most recent rate this device has seen (a fallback when offline). */
 export function lastKnownRate(): number | null {
   const c = readCache();

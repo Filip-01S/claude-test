@@ -11,7 +11,7 @@
 - **Savings goals** – target, date, progress and how much to save per month.
 - **Months that roll over** – late-month pay can count towards the next month; leftover money can carry forward.
 - **Monthly analytics** – month-on-month comparisons, daily spending, category breakdown and an all-months table.
-- **Bank statement import** – Lloyds/Halifax PDF statements, or CSV exports from Monzo, Starling, Revolut, Barclays, Nationwide, HSBC and most UK banks – read on the device, auto-categorised, with duplicate detection and a check against the statement's own totals.
+- **Bank statement import** – Lloyds/Halifax PDF statements, or CSV exports from Monzo, Starling, Revolut, Barclays, Nationwide, HSBC and most UK banks, plus Polish banks (PKO BP, mBank, ING, Santander, Pekao, Millennium – złoty converted at the NBP rate for each day) – read on the device, auto-categorised, with duplicate detection and a check against the statement's own totals.
 - **Payday countdown** – one or more paydays (e.g. the 15th and the 30th from different sources): days to the next one and one-tap logging of expected pay.
 - **Safe to spend today** – what's left after bills still due before payday and the share of income you want to keep, spread over the days left.
 - **Automatic entries** – bills (direct debits) and paydays can log themselves on the day.
