@@ -16,9 +16,9 @@ SR = 44100
 DIR = Path(__file__).resolve().parent / 'audio'
 rng = np.random.default_rng(7)
 
-# Video timeline (must match render.cjs): intro 2.4 s, four 3.4 s feature scenes, privacy 3.4 s, end 3.6 s.
+# Video timeline (must match render.cjs): intro 2.4 s, four 3.4 s feature scenes, privacy 3.4 s, end 4.0 s.
 SCENES = [0.0, 2.4, 5.8, 9.2, 12.6, 16.0, 19.4]
-TOTAL = 23.0
+TOTAL = 23.4
 N = int(TOTAL * SR)
 
 # 141.18 BPM: one bar = 1.7 s, so every scene is exactly two bars. The beat drops at 2.4 s.
@@ -249,7 +249,7 @@ def voice_track(lang, lines):
     out = np.zeros(N)
     spans = []
     # Each line starts a moment after its scene appears (the intro line as the wordmark lands).
-    offsets = [0.75, 0.4, 0.35, 0.35, 0.35, 0.4, 0.2]
+    offsets = [0.75, 0.35, 0.3, 0.3, 0.3, 0.35, 0.1]
     for k, (a, b) in enumerate(lines):
         seg = vo[int(max(0, a - 0.03) * SR): int((b + 0.12) * SR)]
         fade = int(0.01 * SR)
@@ -259,11 +259,6 @@ def voice_track(lang, lines):
         place(out, seg, at)
         spans.append((at, at + len(seg) / SR))
     return out, spans
-
-
-def word_offsets(lang):
-    """Where 'Type it', 'Tap it' and 'Done' fall inside the add-scene line, for the taps and till."""
-    return {'en': [0.0, 0.8, 1.68], 'pl': [0.0, 0.64, 1.44]}[lang]
 
 
 def build(lang, lines):
@@ -280,13 +275,13 @@ def build(lang, lines):
     place(fx, ding(hz(88), 1.2), 0.55, 0.18)  # sparkle as the wordmark rises
     for s in SCENES[1:]:
         place(fx, whoosh(0.55), s - 0.32, 0.22)
-    add_line = SCENES[2] + 0.35
-    w = word_offsets(lang)
-    place(fx, tap(), add_line + w[0] + 0.05, 0.5)
-    place(fx, tap(), add_line + w[1] + 0.05, 0.5)
-    place(fx, till(), add_line + w[2], 0.55)
-    place(fx, ding(hz(84), 0.6), SCENES[3] + 1.6, 0.25)  # bill reminder
+    # Pounds and złoty: the amount is typed in (two taps), then the till rings as it converts.
+    place(fx, tap(), SCENES[2] + 0.45, 0.45)
+    place(fx, tap(), SCENES[2] + 0.62, 0.4)
+    place(fx, till(), SCENES[2] + 1.35, 0.5)
+    place(fx, ding(hz(84), 0.6), SCENES[3] + 1.6, 0.25)  # UK dates: a reminder
     place(fx, ding(hz(88), 0.6), SCENES[3] + 1.75, 0.2)
+    place(fx, pop(), SCENES[4] + 0.55, 0.3)  # statement imported
     place(fx, lock(), SCENES[5] + 0.3, 0.6)
     place(fx, logo_chime(), SCENES[6] + 0.1, 0.6)
 
