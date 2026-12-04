@@ -86,8 +86,10 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // Shows push notifications (bills due, payday, overdue invoices).
+        importScripts: ['push-sw.js'],
         // The PDF reader is only needed when importing a statement; don't make every install download it.
-        globIgnores: ['**/pdf.worker*', '**/pdf-*.js', '**/pdfImport-*.js', '**/splash/**'],
+        globIgnores: ['**/pdf.worker*', '**/pdf-*.js', '**/pdfImport-*.js', '**/invoicePdf-*.js', '**/splash/**', '**/push-sw.js'],
         navigateFallback: `${base}index.html`,
         // Never cache Supabase API responses – financial data always comes live.
         // Let calendar files load as real files rather than the app shell.

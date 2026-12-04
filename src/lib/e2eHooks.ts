@@ -8,3 +8,8 @@ export async function encryptRow(_table: string, row: Record<string, unknown>): 
 export async function decryptRow(_table: string, row: Record<string, unknown>): Promise<Record<string, unknown>> {
   return row;
 }
+
+/** Is end-to-end encryption on? (Reminders then use generic wording.) */
+export function e2eOn(): boolean {
+  return false;
+}

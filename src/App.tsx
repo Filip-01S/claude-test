@@ -10,6 +10,7 @@ import { AppLock } from './components/AppLock';
 import { makeCategoriser, normaliseRules } from './lib/bankImport';
 import { useMeta } from './lib/meta';
 import { useAutoLog } from './lib/autoLog';
+import { useReminderSync } from './lib/push';
 import { Onboarding, useNeedsOnboarding } from './components/Onboarding';
 import { money, parseAmount, today } from './lib/format';
 import { useToast } from './components/ui';
@@ -180,6 +181,7 @@ function Shell({ email, theme, setTheme, onPrivacy, onTerms }: { email: string; 
   const toast = useToast();
   const [rules] = useMeta('category_rules', normaliseRules);
   useAutoLog();
+  useReminderSync();
   // Decide once, when data first loads – adding bills during set-up mustn't close it.
   const needsOnboarding = useNeedsOnboarding();
   const [onboarding, setOnboarding] = useState<boolean | null>(null);
