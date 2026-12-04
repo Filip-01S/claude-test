@@ -5,7 +5,7 @@ import { useEffect, useImperativeHandle, useRef, forwardRef } from 'react';
  * Off unless VITE_TURNSTILE_SITE_KEY is set at build time (and CAPTCHA protection is
  * turned on in Supabase → Authentication → Attack Protection with the matching secret).
  */
-export const TURNSTILE_SITE_KEY = (import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined)?.trim() || '';
+export const TURNSTILE_SITE_KEY = (import.meta.env?.VITE_TURNSTILE_SITE_KEY as string | undefined)?.trim() || '';
 
 interface TurnstileApi {
   render: (el: HTMLElement, opts: Record<string, unknown>) => string;

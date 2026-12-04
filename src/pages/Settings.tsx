@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ImportSheet } from '../components/ImportSheet';
 import { PremiumCard, usePremium } from '../lib/premium';
+import { NotificationSettings } from '../components/NotificationSettings';
 import { unlockName } from '../lib/unlockName';
 import { LockSettings, PaydaySettings, ShortcutSettings } from './SettingsExtras';
 import { RulesSettings } from './RulesSettings';
@@ -113,7 +114,8 @@ export function Settings({ email, theme, setTheme, onPrivacy, onTerms }: { email
           </section>
         </SettingsGroup>
 
-        <SettingsGroup id="reminders" icon="bills" title={t("Reminders & Siri")} sub={t("Daily nudge in your calendar, log by voice")}>
+        <SettingsGroup id="reminders" icon="bills" title={t("Reminders & Siri")} sub={t("Notifications, daily nudge in your calendar, log by voice")}>
+          <NotificationSettings />
           <ReminderCard />
           <ShortcutSettings />
         </SettingsGroup>

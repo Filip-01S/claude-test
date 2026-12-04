@@ -26,7 +26,7 @@ jobs:
       - run: npm run test:e2e
 
   webhook:
-    name: Stripe webhook
+    name: Server functions (Stripe webhook, push sender)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -34,6 +34,7 @@ jobs:
         with:
           deno-version: v2.x
       - run: deno run -A --node-modules-dir=none supabase/functions/stripe-webhook/test.ts
+      - run: deno run -A --node-modules-dir=none supabase/functions/push-send/test.ts
 
   database:
     name: Database security rules
