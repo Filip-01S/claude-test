@@ -126,4 +126,6 @@ export const plMore: Record<string, string | string[]> = {
   "About {0} a month ({1} a year).": "Około {0} miesięcznie ({1} rocznie).",
   // Brand
   "Know what's left.": "Wiesz, ile zostało.",
+  // Login
+  "About Kasa – features and pricing": "O Kasie – funkcje i cennik",
 };

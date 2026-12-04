@@ -18,6 +18,12 @@ const KEY = 'lang';
 
 function detect(): Lang {
   try {
+    // The website links to the app with ?lang=pl / ?lang=en so it opens in the language you were reading.
+    const fromUrl = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('lang') : null;
+    if (fromUrl === 'en' || fromUrl === 'pl') {
+      localStorage.setItem(KEY, fromUrl);
+      return fromUrl;
+    }
     const saved = localStorage.getItem(KEY);
     if (saved === 'en' || saved === 'pl') return saved;
   } catch {

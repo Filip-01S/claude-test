@@ -16,7 +16,8 @@ export function Login({ onPrivacy, onTerms, onInstall }: { onPrivacy: () => void
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null);
-  const [mode, setMode] = useState<Mode>('password');
+  // The website's "Get an account" button opens straight on the request form (?signup).
+  const [mode, setMode] = useState<Mode>(() => (/[?&]signup\b/.test(location.search) ? 'request' : 'password'));
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [password2, setPassword2] = useState('');
@@ -196,6 +197,9 @@ export function Login({ onPrivacy, onTerms, onInstall }: { onPrivacy: () => void
           </button>, <button type="button" className="link-btn" onClick={onTerms}>
             {t("Terms")}
           </button>])}
+        </p>
+        <p className="login-foot">
+          <a className="link-btn" href={`${import.meta.env.BASE_URL}welcome/`}>{t('About Kasa – features and pricing')}</a>
         </p>
         <LanguagePicker compact />
         {!isStandalone() && (

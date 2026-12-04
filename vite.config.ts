@@ -55,15 +55,39 @@ function captchaCsp(): Plugin {
   };
 }
 
+/** The website's contact section shows the optional contact email (a build variable, never committed). */
+function siteContactEmail(): Plugin {
+  let email = '';
+  return {
+    name: 'site-contact-email',
+    configResolved(c) {
+      email = (c.env.VITE_CONTACT_EMAIL ?? '').trim();
+    },
+    transformIndexHtml(html) {
+      if (!html.includes('<!--contact-email-->')) return html;
+      const safe = /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(email) ? email : '';
+      const p = safe
+        ? `<p><span lang="en">Or email </span><span lang="pl">Możesz też napisać na </span><a href="mailto:${safe}">${safe}</a>.</p>`
+        : '';
+      return html.replace('<!--contact-email-->', p);
+    },
+  };
+}
+
 // GitHub Pages serves the app from /<repo-name>/
 const base = process.env.VITE_BASE ?? '/claude-test/';
 
 export default defineConfig({
   base,
+  build: {
+    // The app, plus the website in front of it (welcome/).
+    rollupOptions: { input: { main: 'index.html', welcome: 'welcome/index.html' } },
+  },
   plugins: [
     react(),
     reminderCalendars(),
     captchaCsp(),
+    siteContactEmail(),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
@@ -89,11 +113,11 @@ export default defineConfig({
         // Shows push notifications (bills due, payday, overdue invoices).
         importScripts: ['push-sw.js'],
         // The PDF reader is only needed when importing a statement; don't make every install download it.
-        globIgnores: ['**/pdf.worker*', '**/pdf-*.js', '**/pdfImport-*.js', '**/invoicePdf-*.js', '**/splash/**', '**/push-sw.js'],
+        globIgnores: ['**/pdf.worker*', '**/pdf-*.js', '**/pdfImport-*.js', '**/invoicePdf-*.js', '**/splash/**', '**/push-sw.js', '**/welcome/**', '**/assets/phone-*', '**/assets/welcome-*', '**/assets/site-*'],
         navigateFallback: `${base}index.html`,
         // Never cache Supabase API responses – financial data always comes live.
-        // Let calendar files load as real files rather than the app shell.
-        navigateFallbackDenylist: [/^\/rest\//, /^\/auth\//, /\/reminders\//, /\.ics$/],
+        // Let calendar files and the website load as real pages rather than the app shell.
+        navigateFallbackDenylist: [/^\/rest\//, /^\/auth\//, /\/reminders\//, /\.ics$/, /\/welcome\//],
       },
     }),
   ],

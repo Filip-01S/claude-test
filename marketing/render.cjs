@@ -172,6 +172,11 @@ function images(lang) {
         ${phone({ src: screen(lang, shot, key), w: 940 })}
       </div>`));
   });
+  // Website: phone mockups on a transparent background (used by welcome/index.html).
+  for (const key of ['home', 'pln', 'ukdates', 'import', 'bills', 'goals']) {
+    list.push({ name: `${lang}/web/phone-${key}`, w: 640, h: 1300, transparent: true, html: `<!doctype html><html><head><meta charset="utf-8"><style>${BASE_CSS} body{background:transparent}</style></head>
+      <body style="width:640px;height:1300px"><div class="frame">${phone({ src: screen(lang, 'light', key), w: 560, x: 40, y: 20 })}</div></body></html>` });
+  }
   return list;
 }
 
@@ -279,6 +284,12 @@ async function renderVideo(browser, lang, w, h, name) {
   const sound = fs.existsSync(audio) ? ['-i', audio, '-c:a', 'aac', '-b:a', '192k', '-shortest'] : [];
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(fps), '-i', path.join(dir, '%05d.jpg'), ...sound,
     '-c:v', 'libx264', '-preset', 'slow', '-crf', '21', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out]);
+  // The website shows a still from the vertical cut until the video plays.
+  if (name === 'promo-vertical') {
+    const still = path.join(dir, `${String(Math.round(4 * fps)).padStart(5, '0')}.jpg`);
+    fs.mkdirSync(path.join(OUT, lang, 'web'), { recursive: true });
+    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', still, '-q:v', '3', path.join(OUT, lang, 'web', 'poster.jpg')]);
+  }
   fs.rmSync(dir, { recursive: true, force: true });
   console.log(`  ${lang}/${name}.mp4 (${total.toFixed(1)}s)`);
 }
@@ -302,15 +313,15 @@ async function renderVideo(browser, lang, w, h, name) {
   }
   await probe.close();
   for (const lang of ['en', 'pl']) {
-    fs.mkdirSync(path.join(OUT, lang), { recursive: true });
+    fs.mkdirSync(path.join(OUT, lang, 'web'), { recursive: true });
     for (const img of images(lang)) {
-      const file = path.join(BUILD, img.name.replace('/', '-') + '.html');
+      const file = path.join(BUILD, img.name.replaceAll('/', '-') + '.html');
       fs.writeFileSync(file, img.html);
       const pg = await browser.newPage({ viewport: { width: img.w, height: img.h }, deviceScaleFactor: 1 });
       await pg.goto(url(file));
       await pg.evaluate(() => document.fonts.ready);
       await pg.waitForLoadState('networkidle');
-      await pg.screenshot({ path: path.join(OUT, img.name + '.png') });
+      await pg.screenshot({ path: path.join(OUT, img.name + '.png'), omitBackground: !!img.transparent });
       await pg.close();
     }
     console.log(`Images: marketing/out/${lang}/`);

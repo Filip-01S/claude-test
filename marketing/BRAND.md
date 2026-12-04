@@ -113,3 +113,7 @@ The videos have a voiceover, music and sound effects, built by `make-audio.py` i
 - **Sound effects** are also synthesised: a pop and sparkle for the logo, whooshes between scenes, two taps and a soft till "ka-ching" as złoty turn into pounds, a reminder ding on UK dates, a pop as a statement imports, a lock click on privacy, and a three-note sound logo on the end card.
 
 Turn the sound off by deleting the soundtrack WAVs before running `render.cjs`, or mute it where you post. Change the web address shown on the end card in `render.cjs` (`SITE`) once Kasa has its own domain.
+
+## Website
+
+The website at `/claude-test/welcome/` (source in `welcome/`) is what new visitors see first; the app sits behind its "Open the app" button. It uses the phone mockups in `out/<lang>/web/` and the vertical promo video, so run `npm run marketing` before deploying if the app's screens change. Its prices and Premium feature list are written in `welcome/index.html`: keep them in step with what is set in the app (Admin → Premium).
