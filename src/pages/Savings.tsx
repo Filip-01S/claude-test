@@ -36,19 +36,19 @@ export function Savings() {
   return (
     <div className="page">
       <div className="segmented savings-tabs" role="tablist">
-        <button type="button" role="tab" className={view === 'potential' ? 'on' : ''} onClick={() => pick('potential')}>
+        <button type="button" role="tab" aria-selected={view === 'potential'} className={view === 'potential' ? 'on' : ''} onClick={() => pick('potential')}>
           {t("Potential")}
         </button>
-        <button type="button" role="tab" className={view === 'targets' ? 'on' : ''} onClick={() => pick('targets')}>
+        <button type="button" role="tab" aria-selected={view === 'targets'} className={view === 'targets' ? 'on' : ''} onClick={() => pick('targets')}>
           {t("Targets")}
         </button>
-        <button type="button" role="tab" className={view === 'goals' ? 'on' : ''} onClick={() => pick('goals')}>
+        <button type="button" role="tab" aria-selected={view === 'goals'} className={view === 'goals' ? 'on' : ''} onClick={() => pick('goals')}>
           {t("Goals")}
         </button>
-        <button type="button" role="tab" className={view === 'debt' ? 'on' : ''} onClick={() => pick('debt')}>
+        <button type="button" role="tab" aria-selected={view === 'debt'} className={view === 'debt' ? 'on' : ''} onClick={() => pick('debt')}>
           {t("Debt")}
         </button>
-        <button type="button" role="tab" className={view === 'tax' ? 'on' : ''} onClick={() => pick('tax')}>
+        <button type="button" role="tab" aria-selected={view === 'tax'} className={view === 'tax' ? 'on' : ''} onClick={() => pick('tax')}>
           {t("Tax")}
         </button>
       </div>

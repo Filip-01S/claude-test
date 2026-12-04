@@ -119,11 +119,11 @@ export function EntrySheet({ target, onClose }: { target: EntryTarget; onClose: 
         }}
       >
         {!editing && (
-          <div className="segmented" role="tablist">
-            <button type="button" className={kind === 'expense' ? 'on spend' : ''} onClick={() => { setKind('expense'); setPick(null); }}>
+          <div className="segmented" role="group" aria-label={t("Spending or income")}>
+            <button type="button" aria-pressed={kind === 'expense'} className={kind === 'expense' ? 'on spend' : ''} onClick={() => { setKind('expense'); setPick(null); }}>
               {t("Spending")}
             </button>
-            <button type="button" className={kind === 'income' ? 'on income' : ''} onClick={() => { setKind('income'); setPick(null); }}>
+            <button type="button" aria-pressed={kind === 'income'} className={kind === 'income' ? 'on income' : ''} onClick={() => { setKind('income'); setPick(null); }}>
               {t("Income")}
             </button>
           </div>

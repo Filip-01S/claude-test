@@ -2,6 +2,7 @@
 // Run with scripts/test-e2e.sh, or: TEST_BASE=http://localhost:4173/claude-test/ node tests/e2e/app.test.cjs
 const { chromium, devices } = require('playwright');
 const { mockSupabase, sampleDb, d, m } = require('./mock.cjs');
+const { AxeBuilder } = require('@axe-core/playwright');
 
 const BASE = process.env.TEST_BASE || 'http://localhost:4173/claude-test/';
 let failures = 0;
@@ -508,6 +509,45 @@ async function test(name, fn) {
     ok(db.expenses.every((e) => !e.enc) && db.expenses.some((e) => e.note === 'Tesco'), 'encryption: every entry decrypted');
     ok(authPuts.at(-1).e2e === null, 'encryption: account setting removed');
     ok(errs.length === 0, 'encryption: no console errors ' + errs.join(' | '));
+    await ctx.close();
+  });
+
+  await test('accessibility', async () => {
+    const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
+    const problems = async (page) => (await new AxeBuilder({ page }).withTags(tags).analyze()).violations.map((v) => `${v.id} (${v.nodes.length}): ${v.nodes[0].target.join(' ')}`);
+    for (const colorScheme of ['light', 'dark']) {
+      const ctx = await newCtx({ colorScheme });
+      await mockSupabase(ctx, { meta: { onboarded: true } });
+      const page = await ctx.newPage();
+      for (const h of ['home', 'months', 'spending', 'income', 'bills', 'goals', 'settings', 'admin']) {
+        await page.goto(BASE + '#' + h);
+        await page.reload();
+        await page.waitForSelector('.tabbar');
+        await page.waitForTimeout(600);
+        if (h === 'settings') for (const g of await page.$$('.sgroup-head')) await g.click();
+        const p = await problems(page);
+        ok(p.length === 0, `accessibility (${colorScheme}): #${h} passes WCAG 2.1 AA checks ${p.join(' | ')}`);
+      }
+      await ctx.close();
+    }
+    // Keyboard: focus moves into a sheet, stays inside, and returns when it closes.
+    const ctx = await newCtx();
+    await mockSupabase(ctx, { meta: { onboarded: true } });
+    const page = await ctx.newPage();
+    await page.goto(BASE);
+    await page.waitForSelector('.fab');
+    await page.focus('.fab');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('.sheet');
+    ok(await page.evaluate(() => !!document.activeElement?.closest('.sheet')), 'accessibility: focus moves into an opened sheet');
+    for (let i = 0; i < 40; i++) await page.keyboard.press('Tab');
+    ok(await page.evaluate(() => !!document.activeElement?.closest('.sheet')), 'accessibility: Tab stays inside the sheet');
+    const p = await problems(page);
+    ok(p.length === 0, 'accessibility: add-entry sheet passes ' + p.join(' | '));
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.sheet', { state: 'detached' });
+    ok(await page.evaluate(() => document.activeElement?.classList.contains('fab')), 'accessibility: focus returns to the button that opened it');
+    ok((await page.getAttribute('meta[name=viewport]', 'content')).indexOf('maximum-scale') < 0, 'accessibility: pinch-zoom allowed');
     await ctx.close();
   });
 

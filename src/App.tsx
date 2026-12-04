@@ -1,7 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { useEffect, useRef, useState } from 'react';
 import { EntrySheet, type EntryTarget } from './components/EntrySheet';
-import { Icon, ToastProvider } from './components/ui';
+import { Icon, ToastProvider, rememberOpener } from './components/ui';
 import { DataProvider, useData } from './lib/data';
 import { MonthsProvider } from './lib/months';
 import { TargetsProvider } from './lib/targets';
@@ -238,6 +238,7 @@ function Shell({ email, theme, setTheme, onPrivacy, onTerms }: { email: string; 
   function openQuickAdd() {
     // iOS only shows the keyboard if focus happens inside the tap handler.
     // Focus a hidden input now; the sheet then moves focus to the amount field.
+    rememberOpener(document.activeElement);
     primer.current?.focus();
     setEntry({ kind: tab === 'income' ? 'income' : 'expense' });
   }
