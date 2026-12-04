@@ -5,7 +5,7 @@ import { usePremium } from '../lib/premium';
 import { Empty, MonthPicker } from '../components/ui';
 import { useData } from '../lib/data';
 import { useMonths } from '../lib/months';
-import { currentMonth, friendlyDate, money, monthShort, ukDate } from '../lib/format';
+import { currentMonth, friendlyDate, money, monthOf, ukDate } from '../lib/format';
 import { t, tx, tp } from '../lib/i18n';
 import { noteTitle, tagQuery, tagTotals, tagsOf } from '../lib/tags';
 import { plnOf } from '../lib/fx';
@@ -176,7 +176,7 @@ export function Transactions({ kind, onEdit }: { kind: 'expense' | 'income'; onE
                               <span key={tg} className="tag-mini">#{tg}</span>
                             ))}
                             {r.note && r.bm !== r.date.slice(0, 7) ? ' · ' : ''}
-                            {r.bm !== r.date.slice(0, 7) && <span className="rolled">{tx("counts for {0}", [monthShort(r.bm)])}</span>}
+                            {r.bm !== r.date.slice(0, 7) && <span className="rolled">{tx("counts for {0}", [monthOf(r.bm, false)])}</span>}
                           </span>
                         )}
                       </span>

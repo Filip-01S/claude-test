@@ -251,7 +251,9 @@ def voice_track(lang, lines):
     # Each line starts a moment after its scene appears (the intro line as the wordmark lands).
     offsets = [0.75, 0.35, 0.3, 0.3, 0.3, 0.35, 0.1]
     for k, (a, b) in enumerate(lines):
-        seg = vo[int(max(0, a - 0.03) * SR): int((b + 0.12) * SR)]
+        # A little room either side, without catching the start of the next line.
+        nxt = lines[k + 1][0] if k + 1 < len(lines) else b + 1
+        seg = vo[int(max(0, a - 0.03) * SR): int((b + min(0.12, nxt - b - 0.01)) * SR)]
         fade = int(0.01 * SR)
         seg[:fade] *= np.linspace(0, 1, fade)
         seg[-fade:] *= np.linspace(1, 0, fade)

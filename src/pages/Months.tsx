@@ -4,7 +4,7 @@ import { IncomeSpendBars } from '../components/Charts';
 import { Empty, Icon, MonthPicker } from '../components/ui';
 import { noteTitle } from '../lib/tags';
 import { useData } from '../lib/data';
-import { addDays, currentMonth, friendlyDate, fromISODate, money, monthLabel, monthShort, shiftMonth, toISODate, today } from '../lib/format';
+import { addDays, currentMonth, friendlyDate, fromISODate, money, monthIn, monthOf, monthShort, shiftMonth, toISODate, today } from '../lib/format';
 import { useMonths } from '../lib/months';
 import { SpendCalendar } from '../components/SpendCalendar';
 import { YearReview } from './YearReview';
@@ -136,7 +136,7 @@ export function Months() {
       <div className="months-grid">
         <div className="months-col">
           <section className="card m-summary">
-            <span className="label">{tx("Left over in {0}", [monthLabel(month)])}</span>
+            <span className="label">{tx("Left over in {0}", [monthIn(month)])}</span>
             <span className={`big-num ${cur.net < 0 ? 'spend-text' : ''}`}>{money(cur.net)}</span>
             {prefs.carryOver && (
               <div className="carry-line">
@@ -166,7 +166,7 @@ export function Months() {
             </p>
             {data.rolledIn.length > 0 && (
               <p className="muted small rolled-note">
-                {tp(data.rolledIn.length, 'Includes {n} payment received in {prev} ({sum}) that counts towards {cur}.', 'Includes {n} payments received in {prev} ({sum}) that count towards {cur}.', { prev: monthShort(shiftMonth(month, -1)), sum: money(data.rolledIn.reduce((s, i) => s + i.amount, 0)), cur: monthShort(month) })}
+                {tp(data.rolledIn.length, 'Includes {n} payment received in {prev} ({sum}) that counts towards {cur}.', 'Includes {n} payments received in {prev} ({sum}) that count towards {cur}.', { prev: monthIn(shiftMonth(month, -1), false), sum: money(data.rolledIn.reduce((s, i) => s + i.amount, 0)), cur: monthOf(month, false) })}
               </p>
             )}
           </section>

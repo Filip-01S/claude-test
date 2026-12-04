@@ -4,7 +4,7 @@ import { useMonths } from '../lib/months';
 import { useTargets } from '../lib/targets';
 import { useMeta } from '../lib/meta';
 import { monthReview, reviewDue, type Review } from '../lib/review';
-import { currentMonth, money, monthLabel, shiftMonth, today } from '../lib/format';
+import { currentMonth, money, monthLabel, monthName, shiftMonth, today } from '../lib/format';
 import { t, tx } from '../lib/i18n';
 import { Icon, Sheet } from './ui';
 
@@ -37,7 +37,7 @@ export function MonthReviewCard() {
       <button type="button" className="card save-nudge month-review-card" onClick={() => setOpen(true)}>
         <span className="idea-icon" aria-hidden="true"><Icon name="chart" size={19} /></span>
         <span className="row-main">
-          <span className="row-title">{t('How did {0} go?', [monthLabel(last)])}</span>
+          <span className="row-title">{t('How did {0} go?', [monthName(last)])}</span>
           <span className="row-sub">{reviewHeadline(review)}</span>
         </span>
         <Icon name="right" size={18} />
@@ -80,7 +80,7 @@ function MonthReviewSheet({ review: r, onClose, onDone }: { review: Review; onCl
   else if (r.tip.kind === 'short') tip = t('You were {0} short of your saving aim. Setting budgets for your top categories is the quickest fix.', [money(r.tip.gap)]);
 
   return (
-    <Sheet title={t('How did {0} go?', [monthLabel(r.month)])} onClose={onClose}>
+    <Sheet title={t('How did {0} go?', [monthName(r.month)])} onClose={onClose}>
       <div className="month-review">
         <div className="kpis">
           <div className="kpi">
