@@ -104,10 +104,10 @@ export function Months() {
 
   const toggle = (
     <div className="segmented" role="tablist">
-      <button type="button" role="tab" className={view === 'month' ? 'on' : ''} onClick={() => setView('month')}>
+      <button type="button" role="tab" aria-selected={view === 'month'} className={view === 'month' ? 'on' : ''} onClick={() => setView('month')}>
         {t("Month")}
       </button>
-      <button type="button" role="tab" className={view === 'year' ? 'on' : ''} onClick={() => setView('year')}>
+      <button type="button" role="tab" aria-selected={view === 'year'} className={view === 'year' ? 'on' : ''} onClick={() => setView('year')}>
         {t("Year in review")}
       </button>
     </div>
@@ -264,7 +264,7 @@ export function Months() {
           />
         )}
         {activeMonths.length ? (
-          <div className="table-wrap">
+          <div className="table-wrap" tabIndex={0} role="region" aria-label={t("Month by month")}>
             <table className="months-table">
               <thead>
                 <tr>

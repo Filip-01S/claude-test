@@ -9,7 +9,7 @@
   --surface-3: #e7e7ea;
   --text: #0b0b0c;
   --text-2: #3a3a40;
-  --muted: #7b7b85;
+  --muted: #6a6a74;
   --border: rgba(11, 11, 12, 0.07);
   --border-strong: rgba(11, 11, 12, 0.13);
   /* Interactive colour is ink (black); the brand accent is used sparingly for money/progress. */
@@ -19,11 +19,11 @@
   --accent-text: #ffffff;
   --brand: #12b76a;
   --brand-soft: rgba(18, 183, 106, 0.12);
-  --income: #0f9f5f;
+  --income: #067542;
   --income-soft: rgba(15, 159, 95, 0.11);
-  --spend: #e5484d;
+  --spend: #cd2b31;
   --spend-soft: rgba(229, 72, 77, 0.09);
-  --warn: #b7700a;
+  --warn: #8f5604;
   --warn-soft: rgba(245, 158, 11, 0.13);
   --track: #e9e9ec;
   --hover: rgba(11, 11, 12, 0.035);
@@ -1142,3 +1142,4 @@ html[lang='pl'] .tabbar span { font-size: 0.6rem; letter-spacing: -0.01em; white
 .invoice-item input { min-height: 42px; padding: 8px 10px; }
 .invoice-total { display: flex; flex-direction: column; align-items: flex-end; justify-content: flex-end; gap: 2px; }
 .invoice-total strong { font-family: var(--figures); font-size: 1.4rem; letter-spacing: -0.02em; }
+.sheet:focus { outline: none; }

@@ -19,10 +19,10 @@ export function IncomePage({ onEdit }: { onEdit: (e: EntryTarget) => void }) {
     <>
       <div className="page" style={{ paddingBottom: 0 }}>
         <div className="segmented income-tabs" role="tablist">
-          <button type="button" role="tab" className={view === 'entries' ? 'on' : ''} onClick={() => setView('entries')}>
+          <button type="button" role="tab" aria-selected={view === 'entries'} className={view === 'entries' ? 'on' : ''} onClick={() => setView('entries')}>
             {t('Income')}
           </button>
-          <button type="button" role="tab" className={view === 'invoices' ? 'on' : ''} onClick={() => setView('invoices')}>
+          <button type="button" role="tab" aria-selected={view === 'invoices'} className={view === 'invoices' ? 'on' : ''} onClick={() => setView('invoices')}>
             {t('Invoices')}
           </button>
         </div>

@@ -5,6 +5,12 @@ import { t, tx, locale } from '../lib/i18n';
 const dayFmt = new Intl.DateTimeFormat(locale(), { weekday: 'long', day: 'numeric', month: 'long' });
 
 /** Month calendar (Mon–Sun) shaded by how much was spent each day. */
+/** Monday-first weekday initials in the app's language. */
+const WEEKDAYS = () => {
+  const f = new Intl.DateTimeFormat(locale(), { weekday: 'narrow' });
+  return Array.from({ length: 7 }, (_, i) => f.format(new Date(2024, 0, 1 + i))); // 1 Jan 2024 was a Monday
+};
+
 export function SpendCalendar({ start, end, perDay }: { start: string; end: string; perDay: Map<string, number> }) {
   const [sel, setSel] = useState<string | null>(null);
   const first = fromISODate(start);
@@ -18,12 +24,12 @@ export function SpendCalendar({ start, end, perDay }: { start: string; end: stri
 
   return (
     <div className="cal">
-      <div className="cal-grid" role="grid" aria-label={t("Spending calendar")}>
-        {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
-          <span key={i} className="cal-head">{d}</span>
+      <div className="cal-grid" role="group" aria-label={t("Spending calendar")}>
+        {WEEKDAYS().map((d, i) => (
+          <span key={i} className="cal-head" aria-hidden="true">{d}</span>
         ))}
         {Array.from({ length: lead }, (_, i) => (
-          <span key={`b${i}`} />
+          <span key={`b${i}`} aria-hidden="true" />
         ))}
         {days.map((d) => {
           const v = perDay.get(d) ?? 0;
@@ -34,7 +40,8 @@ export function SpendCalendar({ start, end, perDay }: { start: string; end: stri
               type="button"
               className={`cal-day l${future ? 'f' : level(v)}${d === tt ? ' today' : ''}${sel === d ? ' sel' : ''}`}
               onClick={() => setSel(sel === d ? null : d)}
-              aria-label={`${dayFmt.format(fromISODate(d))}: ${future ? 'future' : money(v)}`}
+              aria-label={`${dayFmt.format(fromISODate(d))}: ${future ? t('not yet') : money(v)}`}
+              aria-pressed={sel === d}
               disabled={future}
             >
               {Number(d.slice(8))}
