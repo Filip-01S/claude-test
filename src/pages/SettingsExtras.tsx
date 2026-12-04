@@ -6,11 +6,14 @@ import { fromISODate, parseAmount, today } from '../lib/format';
 import { disableLock, enableLock, lockEnabled, lockSupported } from '../lib/lock';
 import { useMeta } from '../lib/meta';
 import { t, tx, locale } from '../lib/i18n';
+import { usePremium } from '../lib/premium';
+import { unlockName } from '../lib/unlockName';
 
 const ord = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`;
 const longDate = new Intl.DateTimeFormat(locale(), { weekday: 'long', day: 'numeric', month: 'long' });
 
 export function PaydaySettings() {
+  const { locked, openUpgrade } = usePremium();
   const [settings, setSettings] = useMeta('payday', normalisePaydays);
   const { income_sources } = useData();
   const toast = useToast();
@@ -102,9 +105,13 @@ export function PaydaySettings() {
               <label className="check-row">
                 <input
                   type="checkbox"
-                  checked={p.auto}
+                  checked={p.auto && !locked('auto_entries')}
                   disabled={!(p.amount > 0)}
-                  onChange={(e) => patch(p.id, { auto: e.target.checked, autoFrom: e.target.checked ? today() : null }, e.target.checked ? t("Pay will be logged automatically") : t("Saved"))}
+                  onChange={(e) =>
+                    locked('auto_entries')
+                      ? openUpgrade('auto_entries')
+                      : patch(p.id, { auto: e.target.checked, autoFrom: e.target.checked ? today() : null }, e.target.checked ? t("Pay will be logged automatically") : t("Saved"))
+                  }
                 />
                 <span>{p.amount > 0 ? t("Log this pay as income automatically on payday") : t("Add the usual amount to log it automatically on payday")}</span>
               </label>
@@ -142,15 +149,15 @@ export function LockSettings({ email }: { email: string }) {
       if (on) {
         disableLock();
         setOn(false);
-        toast({ text: t("Face ID lock turned off") });
+        toast({ text: t('{0} lock turned off', [unlockName()]) });
       } else {
         await enableLock(email);
         setOn(true);
-        toast({ text: t("Face ID lock on") });
+        toast({ text: t('{0} lock on', [unlockName()]) });
       }
     } catch (e) {
       const msg = errorText(e);
-      toast({ text: /NotAllowed|abort|cancel/i.test(msg) ? t("Face ID setup was cancelled") : msg, error: true });
+      toast({ text: /NotAllowed|abort|cancel/i.test(msg) ? t('Lock setup was cancelled') : msg, error: true });
     }
   }
 
@@ -158,14 +165,14 @@ export function LockSettings({ email }: { email: string }) {
     <section className="card">
       <div className="setting-row">
         <div className="text">
-          <strong>{t("Lock with Face ID")}</strong>
+          <strong>{t('Lock with {0}', [unlockName()])}</strong>
           <span className="muted small">
             {supported === false
               ? t("Not available on this device or browser.")
-              : t("Asks for Face ID (or your passcode) when you open Kasa, and again after a minute in the background.")}
+              : t('Asks for {0} when you open Kasa, and again after a minute in the background.', [unlockName()])}
           </span>
         </div>
-        <button type="button" role="switch" aria-checked={on} aria-label={t("Lock with Face ID")} disabled={supported === false} className={`switch${on ? ' on' : ''}`} onClick={() => void toggle()} />
+        <button type="button" role="switch" aria-checked={on} aria-label={t('Lock with {0}', [unlockName()])} disabled={supported === false} className={`switch${on ? ' on' : ''}`} onClick={() => void toggle()} />
       </div>
       <p className="muted small" style={{ margin: '6px 0 0' }}>{t("Set up separately on each device. Your data is still protected by your sign-in either way.")}</p>
     </section>

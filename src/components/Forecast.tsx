@@ -9,6 +9,7 @@ import { canonicalName } from '../lib/defaults';
 import { sameMerchant } from '../lib/bankImport';
 import { useAccounts } from './NetWorth';
 import { locale, t } from '../lib/i18n';
+import { PremiumTeaser, usePremium } from '../lib/premium';
 
 const HORIZON = 90;
 
@@ -83,7 +84,9 @@ function ForecastChart({ f }: { f: Forecast }) {
 export function ForecastCard() {
   const f = useForecast();
   const [open, setOpen] = useState(false);
+  const { locked } = usePremium();
   if (!f) return null;
+  if (locked('forecast')) return <PremiumTeaser feature="forecast" compact />;
   const fmt = fmtDay();
   const upcoming = [...f.events].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 8);
   return (

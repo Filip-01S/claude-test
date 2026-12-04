@@ -18,7 +18,8 @@ function sampleDb() {
     bills: [{id:'b1',name:'Car insurance',amount:84.3,frequency:'monthly',next_due:d(3),category_id:'c4',note:null}],
     savings_goals: [{id:'g1',name:'Car fund',target_amount:3000,saved_amount:1240,target_date:d(240),created_at:'2026-01-01'}],
     messages: [],
-    profiles: [{ id: 'u1', email: 'me@example.com', display_name: null, approved: true, rejected: false, is_admin: true, must_set_password: false, requested_via_app: false, created_at: '2026-01-01T00:00:00Z', approved_at: null, terms_version: '2026-12', terms_accepted_at: '2026-12-01T00:00:00Z', age_confirmed: true }] };
+    app_settings: [{ id: 1, paywall_enabled: false, admin_bypass: true, premium_features: ['forecast', 'debt', 'bills_pot', 'price_rises', 'year_review', 'import', 'notifications'], price_label: '£2.99/month', payment_link: 'https://buy.stripe.com/test_kasa', portal_link: 'https://billing.stripe.com/p/login/test_kasa' }],
+    profiles: [{ id: 'u1', email: 'me@example.com', display_name: null, approved: true, rejected: false, is_admin: true, must_set_password: false, requested_via_app: false, created_at: '2026-01-01T00:00:00Z', approved_at: null, terms_version: '2026-12-04', terms_accepted_at: '2026-12-01T00:00:00Z', age_confirmed: true }] };
 }
 async function mockSupabase(ctx, { db = sampleDb(), meta = {}, profile, adminTools = true, mfa = null } = {}) {
   // mfa: null (none), { verified: false } (set up, needs code this session) or { verified: true } (code entered)
@@ -72,6 +73,15 @@ async function mockSupabase(ctx, { db = sampleDb(), meta = {}, profile, adminToo
       }
       if (table === 'set_approval') { log(args.approve ? 'approved' : 'declined or revoked', args.target); const p = db.profiles.find((x) => x.id === args.target); if (p) { p.approved = args.approve; p.rejected = !args.approve; } }
       if (table === 'mark_password_set') db.profiles[0].must_set_password = false;
+      if (table === 'admin_update_settings') Object.assign(db.app_settings[0], { paywall_enabled: args.paywall, admin_bypass: args.bypass, premium_features: args.features, price_label: args.price, payment_link: args.pay_link || null, portal_link: args.portal || null });
+      if (table === 'admin_set_premium') {
+        const p = db.profiles.find((x) => x.id === args.target);
+        if (p) {
+          if (args.lifetime) Object.assign(p, { premium_source: 'lifetime', premium_until: null });
+          else if (args.days) Object.assign(p, { premium_source: 'admin', premium_until: new Date(Date.now() + args.days * 864e5).toISOString() });
+          else Object.assign(p, { premium_source: null, premium_until: null });
+        }
+      }
       if (table === 'accept_terms') Object.assign(db.profiles[0], { terms_version: args.version, terms_accepted_at: new Date().toISOString(), age_confirmed: true });
       if (table === 'delete_my_account') {
         if (args.confirm_email.trim().toLowerCase() !== 'me@example.com') return route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ code: '22023', message: "The email doesn't match your account" }) });
@@ -94,7 +104,7 @@ async function mockSupabase(ctx, { db = sampleDb(), meta = {}, profile, adminToo
     const send = (data, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(single && Array.isArray(data) ? data[0] : data) });
     const meth = req.method();
     if (meth === 'HEAD') { const n = db[table].filter(match).length; return route.fulfill({ status: 200, headers: { 'content-range': `*/${n}`, 'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-range' }, body: '' }); }
-    if (meth === 'GET') return table === 'profiles' || table === 'messages' ? send(db[table].filter(match)) : send(db[table]);
+    if (meth === 'GET') return table === 'profiles' || table === 'messages' || table === 'app_settings' ? send(db[table].filter(match)) : send(db[table]);
     if (meth === 'POST') { let body = JSON.parse(req.postData()); if (!Array.isArray(body)) body = [body];
       if (body.some((b) => b.id && db[table].some((x) => x.id === b.id))) return route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ code: '23505', message: 'duplicate key value violates unique constraint' }) }); const created = body.map((b) => ({ id: `id${++n}`, created_at: new Date().toISOString(), sort_order: 0, note: null, emoji: null, ...(table === 'messages' ? { user_id: 'u1', status: 'open', reply: null, acknowledged_at: null, resolved_at: null } : {}), ...b })); db[table].push(...created); return send(created, 201); }
     if (meth === 'PATCH') { const row = db[table].find((x) => x.id === idEq); Object.assign(row, JSON.parse(req.postData())); return send([row]); }

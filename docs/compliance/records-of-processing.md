@@ -14,6 +14,7 @@ UK GDPR Article 30 record for Kasa. Keep it up to date when anything below chang
 | 5 | Messages and complaints | Users | Message text, type, dates, replies | Answer questions, handle data-protection complaints (DUAA 2025 duty) | Legitimate interests; legal obligation | Supabase | Until the account is deleted |
 | 6 | Admin activity log | Admins and affected users | Actor email, action, target email, time | Show the service is run properly and investigate problems | Legitimate interests | Supabase | Up to 2 years |
 | 7 | Hosting of the app's files | Visitors | IP address, user agent (host logs) | Serve the app, security | Legitimate interests | GitHub Pages | Per GitHub's policy |
+| 9 | Premium payments | Subscribers | Stripe customer and subscription ids, subscription status and renewal date (card details stay with Stripe) | Take payment, keep access in step | Contract; legal obligation (sales records) | Stripe (independent controller for payment data) | While subscribed, then 6 years for tax records |
 | 8 | Optional CAPTCHA (if turned on) | Visitors to sign-in forms | Browser and device signals processed by Cloudflare Turnstile | Keep bots out | Legitimate interests | Cloudflare | Per Cloudflare's policy |
 
 **Special category data:** none collected on purpose. Free-text notes could contain anything a user types; the privacy notice tells users what the notes are for.

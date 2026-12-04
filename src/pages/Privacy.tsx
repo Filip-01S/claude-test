@@ -12,7 +12,7 @@ export const STORAGE_ITEMS: { key: string; purpose: string }[] = [
   { key: 'storage-notice-ok', purpose: t('Remembers that you have seen the storage notice.') },
   { key: 'pending-entries', purpose: t('Only if you add something while offline: those entries are kept here until they can be sent, then removed.') },
   { key: 'backup-month', purpose: t('Remembers the last month you backed up (or skipped), so the backup prompt only appears once a month.') },
-  { key: 'lock-credential', purpose: t('If you turn on the Face ID lock: the ID of the passkey on this device (no biometric data – Face ID never leaves your phone).') },
+  { key: 'lock-credential', purpose: t('If you turn on the app lock (Face ID, Touch ID, Windows Hello…): the ID of the passkey on this device. No biometric data – that never leaves your device.') },
   { key: 'lock-unlocked-at / lock-hidden-at', purpose: t('Session-only timestamps so the lock knows when to ask again. Cleared when the app closes.') },
 ];
 
@@ -68,6 +68,7 @@ export function Privacy({ onBack, onTerms }: { onBack: () => void; onTerms?: () 
             <li>{tx("{0} your email address, the name you give, a securely hashed password (we can't see it), whether your account is approved, the version of the terms you agreed to and when, and your confirmation that you're 18 or over.", [<strong>{t("Account details:")}</strong>])}</li>
             <li>{tx("{0} income, spending, bills, savings goals, categories, notes, and app settings such as payday, targets, account balances and tax-pot entries.", [<strong>{t("What you enter:")}</strong>])}</li>
             <li>{tx("{0} if you turn it on, a secret shared with your authenticator app (stored by our sign-in provider).", [<strong>{t("Two-factor sign-in:")}</strong>])}</li>
+            <li>{tx("{0} if you subscribe: your Premium status, renewal date and Stripe customer and subscription ids – never your card details.", [<strong>{t("Premium:")}</strong>])}</li>
             <li>{tx("{0} through Contact & complaints, and our replies.", [<strong>{t("Messages you send us")}</strong>])}</li>
             <li>{tx("{0} kept by our hosting providers, such as IP addresses and sign-in times, for security and reliability.", [<strong>{t("Technical logs")}</strong>])}</li>
           </ul>
@@ -85,6 +86,7 @@ export function Privacy({ onBack, onTerms }: { onBack: () => void; onTerms?: () 
             <tbody>
               <tr><td>{t("Creating your account, storing what you enter and showing it back to you, including the analytics and suggestions")}</td><td>{t("Contract – it's the service you asked for")}</td></tr>
               <tr><td>{t("Deciding whether to approve an account, keeping accounts secure, logging admin actions, preventing abuse")}</td><td>{t("Legitimate interests – keeping the service and everyone's data safe")}</td></tr>
+              <tr><td>{t("Taking payment for Premium and keeping your subscription in step")}</td><td>{t("Contract, and legal obligation to keep sales records")}</td></tr>
               <tr><td>{t("Answering your messages and complaints")}</td><td>{t("Legitimate interests, and our legal duty to handle data protection complaints")}</td></tr>
               <tr><td>{t("Keeping records needed by law, or responding to lawful requests")}</td><td>{t("Legal obligation")}</td></tr>
             </tbody>
@@ -112,6 +114,7 @@ export function Privacy({ onBack, onTerms }: { onBack: () => void; onTerms?: () 
           <ul>
             <li>{tx("{0} (Supabase, Inc.) provides sign-in and the database. It stores your account and everything you enter, and keeps technical logs.", [<strong>{t("Supabase")}</strong>])}</li>
             <li>{tx("{0} (GitHub, Inc.) serves the app's files. Like any web host, it logs technical information such as IP addresses.", [<strong>{t("GitHub Pages")}</strong>])}</li>
+            <li>{tx("{0} (Stripe Payments Europe / Stripe, Inc.) takes payment if you subscribe to Premium. Stripe handles your card details – we never see them – and is itself responsible for the payment data it must keep by law. We receive your Stripe customer and subscription ids and whether your subscription is active.", [<strong>{t("Stripe")}</strong>])}</li>
           </ul>
           <p>
             {t("They act on our instructions under data processing terms and may not use your data for their own purposes. These providers are based in the United States and may process data outside the UK. Where they do, the transfer is protected by the UK's data adequacy arrangements for the US (the UK–US data bridge) or by the UK International Data Transfer Addendum to the providers' standard contractual clauses.")}

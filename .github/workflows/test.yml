@@ -25,6 +25,16 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
 
+  webhook:
+    name: Stripe webhook
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno run -A --node-modules-dir=none supabase/functions/stripe-webhook/test.ts
+
   database:
     name: Database security rules
     runs-on: ubuntu-latest

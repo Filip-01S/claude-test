@@ -3,6 +3,7 @@ import { isLocked, noteHidden, noteVisible, unlock } from '../lib/lock';
 import { supabase } from '../lib/supabase';
 import { errorText } from './ui';
 import { t } from '../lib/i18n';
+import { unlockName } from '../lib/unlockName';
 
 /** Covers the app until Face ID / Touch ID / device PIN succeeds. */
 export function AppLock({ children }: { children: React.ReactNode }) {
@@ -39,11 +40,11 @@ export function AppLock({ children }: { children: React.ReactNode }) {
         <img src={`${import.meta.env.BASE_URL}pwa-192.png`} alt="" width={64} height={64} className="login-logo" />
         <h1>{t("Kasa is locked")}</h1>
         <button type="button" className="btn primary wide" onClick={() => void tryUnlock()} autoFocus>
-          {t("Unlock with Face ID")}
+          {t('Unlock with {0}', [unlockName()])}
         </button>
         {error && <p className="error-text small">{error}</p>}
         <button type="button" className="link-btn" onClick={() => void supabase.auth.signOut()}>
-          {t("Can't use Face ID? Log out and sign in with your password")}
+          {t("Can't use {0}? Log out and sign in with your password", [unlockName()])}
         </button>
       </div>
     </div>

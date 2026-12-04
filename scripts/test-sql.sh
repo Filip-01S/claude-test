@@ -13,4 +13,6 @@ sed -e '/^create role /d' supabase/tests/00_mock_supabase.sql > "/tmp/mock_$$.sq
 run "/tmp/mock_$$.sql"; rm -f "/tmp/mock_$$.sql"
 run supabase/schema.sql
 for m in supabase/migrations/*.sql; do run "$m"; run "$m"; done   # twice: every migration must be safe to re-run
-psql -q -v ON_ERROR_STOP=1 -d "$DB" -f supabase/tests/10_security.sql 2>&1 | sed 's/^psql:[^:]*:[0-9]*: //'
+for f in supabase/tests/[1-9]*.sql; do
+  psql -q -v ON_ERROR_STOP=1 -d "$DB" -f "$f" 2>&1 | sed 's/^psql:[^:]*:[0-9]*: //'
+done

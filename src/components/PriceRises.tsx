@@ -6,6 +6,7 @@ import { useMeta } from '../lib/meta';
 import { findPriceRises, normaliseSeen, type PriceRise } from '../lib/priceRises';
 import { t } from '../lib/i18n';
 import { Icon, errorText, useToast } from './ui';
+import { usePremium } from '../lib/premium';
 
 export function usePriceRises() {
   const { expenses } = useData();
@@ -22,7 +23,8 @@ export function PriceRiseAlerts() {
   const { bills, update } = useData();
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
-  if (!fresh.length) return null;
+  const { locked } = usePremium();
+  if (!fresh.length || locked('price_rises')) return null;
 
   async function updateBill(r: PriceRise, billId: string) {
     setBusy(r.id);

@@ -6,6 +6,7 @@ import { addDays, currentMonth, fromISODate, money, monthLabel, monthShort, shif
 import { useMonths } from '../lib/months';
 import { SpendCalendar } from '../components/SpendCalendar';
 import { YearReview } from './YearReview';
+import { PremiumTeaser, usePremium } from '../lib/premium';
 import { t, tx, locale, tp } from '../lib/i18n';
 
 const shortDate = new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short' });
@@ -31,6 +32,7 @@ function Delta({ pct, goodWhenUp }: { pct: number | null; goodWhenUp: boolean })
 }
 
 export function Months() {
+  const { locked } = usePremium();
   const { expenses, income, categories, categoryById, categoryColor, sourceById } = useData();
   const { summary, expenseMonth, incomeMonth, spendingRange, incomeRange, activeMonths, prefs } = useMonths();
   const [month, setMonth] = useState(currentMonth());
@@ -114,7 +116,7 @@ export function Months() {
     return (
       <div className="page">
         {toggle}
-        <YearReview />
+        {locked('year_review') ? <PremiumTeaser feature="year_review" /> : <YearReview />}
       </div>
     );
 

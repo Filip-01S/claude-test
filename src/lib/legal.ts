@@ -8,8 +8,8 @@ export const OPERATOR_NAME = (import.meta.env.VITE_OPERATOR_NAME as string | und
 export const CONTACT_EMAIL = (import.meta.env.VITE_CONTACT_EMAIL as string | undefined)?.trim() || '';
 
 /** Bump when the terms change in a way people should agree to again. */
-export const TERMS_VERSION = '2026-12';
-export const TERMS_UPDATED = t('2 December 2026');
-export const POLICY_UPDATED = t('2 December 2026');
+export const TERMS_VERSION = '2026-12-04';
+export const TERMS_UPDATED = t('4 December 2026');
+export const POLICY_UPDATED = t('4 December 2026');
 
 export const operatorLabel = () => OPERATOR_NAME || t("the person who runs Kasa");

@@ -7,7 +7,7 @@ set client_min_messages = notice;
 
 -- People who sign up after the migrations
 insert into auth.users (id, email, raw_user_meta_data) values
-  ('00000000-0000-0000-0000-0000000000b1', 'asker@example.com', '{"signup":"app","name":"Asker","terms_version":"2026-12"}');
+  ('00000000-0000-0000-0000-0000000000b1', 'asker@example.com', '{"signup":"app","name":"Asker","terms_version":"2026-12-04"}');
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000c1', 'temp@example.com');
 insert into auth.users (id, email, raw_app_meta_data, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000d1', 'g@example.com', '{"provider":"google"}', '{"full_name":"Google Person"}');
@@ -16,7 +16,7 @@ select t.ok((select is_admin and approved from public.profiles where email = 'ow
 select t.ok((select not approved and not is_admin from public.profiles where email = 'asker@example.com'), 'new sign-up waits for approval');
 select t.ok((select requested_via_app and not must_set_password from public.profiles where email = 'asker@example.com'), 'app sign-up keeps its own password');
 select t.ok((select must_set_password from public.profiles where email = 'temp@example.com'), 'dashboard-created account must choose a password');
-select t.ok((select terms_version = '2026-12' and age_confirmed and terms_accepted_at is not null from public.profiles where email = 'asker@example.com'), 'terms accepted on the sign-up form are recorded');
+select t.ok((select terms_version = '2026-12-04' and age_confirmed and terms_accepted_at is not null from public.profiles where email = 'asker@example.com'), 'terms accepted on the sign-up form are recorded');
 select t.ok((select terms_version is null and not age_confirmed from public.profiles where email = 'temp@example.com'), 'no terms recorded when none were accepted');
 
 -- ---------------------------------------------------------------- anon

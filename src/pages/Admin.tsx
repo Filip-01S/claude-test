@@ -6,6 +6,8 @@ import { useProfile } from '../lib/profile';
 import { supabase } from '../lib/supabase';
 import { TwoFactorSettings, useMfa } from '../components/TwoFactor';
 import { AdminInbox } from './AdminInbox';
+import { AdminPremium } from './AdminPremium';
+import { usePremium } from '../lib/premium';
 import { t, tx, locale, tp } from '../lib/i18n';
 
 /** One account as the admin sees it. Counts and dates only – never what anyone entered. */
@@ -26,7 +28,11 @@ interface Account {
   provider?: string | null;
   entries?: number | null;
   last_active?: string | null;
+  premium_until?: string | null;
+  premium_source?: string | null;
+  stripe_status?: string | null;
 }
+const hasPremium = (a: Account) => a.premium_source === 'lifetime' || (!!a.premium_until && Date.parse(a.premium_until) > Date.now());
 interface AuditRow {
   id: number;
   at: string;
@@ -208,6 +214,7 @@ function AdminBody() {
                       {a.display_name || a.email}
                       {a.is_admin && <span className="pill save" style={{ marginLeft: 8 }}>{t("admin")}</span>}
                       {a.id === me.id && <span className="pill" style={{ marginLeft: 6 }}>{t("you")}</span>}
+                      {hasPremium(a) && <span className="pill premium-pill" style={{ marginLeft: 6 }}>{t("Premium")}</span>}
                     </span>
                     <span className="row-sub">
                       {a.display_name ? `${a.email} · ` : ''}
@@ -229,6 +236,8 @@ function AdminBody() {
           <Empty>{t("No accounts match.")}</Empty>
         )}
       </section>
+
+      <AdminPremium />
 
       <AdminInbox emailOf={(id) => rows.find((r) => r.id === id)?.email ?? t("deleted account")} />
 
@@ -290,6 +299,7 @@ function AccountSheet({
   const [deleting, setDeleting] = useState(false);
   const self = a.id === me;
   const st = statusOf(a);
+  const premiumReady = !!usePremium().settings;
 
   return (
     <Sheet title={a.display_name || a.email || t("Account")} onClose={onClose}>
@@ -331,6 +341,38 @@ function AccountSheet({
                 {t("Ask for new password")}
               </button>
             )}
+          </div>
+        )}
+
+        {premiumReady && (
+          <div className="premium-admin-row">
+            <p className="label" style={{ margin: 0 }}>
+              {t('Premium')}:{' '}
+              <span className="muted">
+                {a.premium_source === 'lifetime'
+                  ? t('for life')
+                  : hasPremium(a)
+                    ? t('until {0}', [ukDate(a.premium_until!.slice(0, 10))]) + (a.premium_source === 'stripe' ? ` · Stripe (${a.stripe_status ?? ''})` : '')
+                    : t('none')}
+              </span>
+            </p>
+            <div className="admin-actions">
+              <button type="button" className="btn ghost small" disabled={busy} onClick={() => void call('admin_set_premium', { target: a.id, days: 31 }, t('Premium given'))}>
+                {t('+1 month')}
+              </button>
+              <button type="button" className="btn ghost small" disabled={busy} onClick={() => void call('admin_set_premium', { target: a.id, days: 365 }, t('Premium given'))}>
+                {t('+1 year')}
+              </button>
+              <button type="button" className="btn ghost small" disabled={busy || a.premium_source === 'lifetime'} onClick={() => void call('admin_set_premium', { target: a.id, lifetime: true }, t('Premium given'))}>
+                {t('For life')}
+              </button>
+              {hasPremium(a) && a.premium_source !== 'stripe' && (
+                <button type="button" className="btn ghost small" disabled={busy} onClick={() => void call('admin_set_premium', { target: a.id }, t('Premium removed'))}>
+                  {t('Remove')}
+                </button>
+              )}
+            </div>
+            {a.premium_source === 'stripe' && <p className="muted small" style={{ margin: 0 }}>{t('Paid through Stripe – refunds and cancellations are done in your Stripe dashboard.')}</p>}
           </div>
         )}
 

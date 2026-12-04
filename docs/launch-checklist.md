@@ -39,20 +39,11 @@ The app side is done: terms, privacy notice, complaints, two-factor, self-servic
 
 ## 4. Before charging money
 
-- [ ] **Stripe.**
-  - Checkout and Customer Portal for easy cancelling.
-  - Webhooks go to a Supabase Edge Function. That needs the Stripe **secret** key stored as a Supabase secret: never in the app or this repo.
-- [ ] **Clear information before purchase:**
-  - prices shown including VAT;
-  - what's included;
-  - how to cancel;
-  - the 14-day cancellation right (Consumer Contracts Regulations 2013).
-- [ ] **Build for the DMCC Act subscription rules** (expected around 2027) now:
-  - reminder notices before renewals;
-  - easy online cancellation;
-  - a cooling-off period after each renewal.
-- [ ] **VAT:** registration becomes mandatory at £90,000 turnover.
-- [ ] **Update the terms** (section 6) and bump `TERMS_VERSION` in `src/lib/legal.ts`. Everyone will be asked to agree again.
+- [ ] **Set up Stripe and switch on Premium.** Every step is in [`docs/stripe-setup.md`](stripe-setup.md): Stripe account, £2.99 monthly price, payment link, customer portal, webhook, two secrets in Supabase, then Admin → Premium.
+- [ ] **Run `supabase/migrations/005_premium.sql`.**
+- [ ] **Legal**: the terms (section 6) and privacy notice already cover Premium, Stripe, renewals, cancelling and the 14-day right. Have a solicitor read them before taking real money.
+- [ ] **Register with HMRC** before the first sale (sole trader or company). VAT registration is only needed above £90,000 turnover.
+- [ ] **DMCC subscription rules** (expected around 2027): Kasa already shows the price before purchase, gives easy online cancellation through the Stripe portal and keeps access to the end of the paid period. When the rules arrive, add renewal reminder emails. Stripe can send these: Settings → Billing → Subscriptions and emails.
 
 ## Not needed
 

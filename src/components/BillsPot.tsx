@@ -5,6 +5,7 @@ import { money, parseAmount, today, ukDate } from '../lib/format';
 import { useMeta } from '../lib/meta';
 import { t, tp } from '../lib/i18n';
 import { Icon, errorText, useToast } from './ui';
+import { PremiumTeaser, usePremium } from '../lib/premium';
 
 export const useBillsPot = () => useMeta('bills_pot', normaliseBillsPot);
 
@@ -15,7 +16,9 @@ export function BillsPotCard() {
   const toast = useToast();
   const [amount, setAmount] = useState('');
   const st = potStatus(bills, pot, today());
+  const { locked } = usePremium();
   if (!st.items.length && !pot.enabled) return null;
+  if (locked('bills_pot')) return <PremiumTeaser feature="bills_pot" compact />;
 
   const save = (next: BillsPot, msg: string) =>
     setPot(next).then(

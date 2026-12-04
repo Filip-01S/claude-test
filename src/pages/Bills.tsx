@@ -8,6 +8,7 @@ import { normaliseAutoBills } from '../lib/autoLog';
 import { merchantKey, sameMerchant } from '../lib/bankImport';
 import { useAnalysis } from './Savings';
 import { BillsPotCard, useBillsPot } from '../components/BillsPot';
+import { usePremium } from '../lib/premium';
 import { isBigBill } from '../lib/billsPot';
 import {
   FREQUENCY_LABEL,
@@ -204,6 +205,7 @@ function BillSheet({ bill, onClose }: { bill: Bill | null; onClose: () => void }
   const { insert, update, remove, categories } = useData();
   const toast = useToast();
   const [autoBills, setAutoBills] = useMeta('auto_bills', normaliseAutoBills);
+  const { locked, openUpgrade } = usePremium();
   const [auto, setAuto] = useState(bill ? autoBills.includes(bill.id) : false);
   const [name, setName] = useState(bill?.name ?? '');
   const [amount, setAmount] = useState(bill ? bill.amount.toFixed(2) : '');
@@ -287,8 +289,11 @@ function BillSheet({ bill, onClose }: { bill: Bill | null; onClose: () => void }
           <input value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("Optional")} maxLength={500} />
         </label>
         <label className="check-row">
-          <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
-          <span>{t("Log it as spending automatically on the due date (for direct debits and standing orders)")}</span>
+          <input type="checkbox" checked={auto && !locked('auto_entries')} onChange={(e) => (locked('auto_entries') ? openUpgrade('auto_entries') : setAuto(e.target.checked))} />
+          <span>
+            {t("Log it as spending automatically on the due date (for direct debits and standing orders)")}
+            {locked('auto_entries') && <span className="pill premium-pill">{t('Premium')}</span>}
+          </span>
         </label>
         <div className="actions">
           {bill && (

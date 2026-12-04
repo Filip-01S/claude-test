@@ -49,7 +49,7 @@ export async function enableLock(email: string): Promise<void> {
       timeout: 60_000,
     },
   })) as PublicKeyCredential | null;
-  if (!cred) throw new Error('Face ID setup was cancelled.');
+  if (!cred) throw new Error('Lock setup was cancelled.');
   set(CRED, b64(cred.rawId));
   markUnlocked();
 }
@@ -93,4 +93,19 @@ export function noteHidden() {
 }
 export function noteVisible() {
   if (!isLocked()) set(HIDDEN, null, sessionStorage);
+}
+
+/**
+ * What this device calls its built-in unlock, so the lock is described the way people
+ * know it: Face ID on iPhone, Touch ID on a Mac, Windows Hello PIN on a PC…
+ */
+export type DeviceUnlock = 'faceid' | 'touchid' | 'ios' | 'mac' | 'windows' | 'android' | 'device';
+export function deviceUnlock(ua = navigator.userAgent, touch = navigator.maxTouchPoints, screenH = Math.max(screen.width, screen.height)): DeviceUnlock {
+  const ipad = /iPad/.test(ua) || (/Macintosh/.test(ua) && touch > 1);
+  if (/iPhone|iPod/.test(ua)) return screenH >= 812 ? 'faceid' : 'touchid'; // iPhone X and later have Face ID
+  if (ipad) return 'ios';
+  if (/Macintosh|Mac OS X/.test(ua)) return 'mac';
+  if (/Windows/.test(ua)) return 'windows';
+  if (/Android/.test(ua)) return 'android';
+  return 'device';
 }

@@ -64,9 +64,12 @@ export function Terms({ onBack, onPrivacy }: { onBack: () => void; onPrivacy?: (
         </section>
 
         <section>
-          <h2>{t("6. The service")}</h2>
+          <h2>{t("6. The service and Premium")}</h2>
           <ul>
-            <li>{t("Kasa is currently free. If paid features are added, you'll see the price and terms clearly before you pay, and nothing that is free today will start charging without your agreement.")}</li>
+            <li>{t("Kasa's core features are free. Some extra features are part of Kasa Premium, a monthly subscription. The price and what's included are shown before you pay.")}</li>
+            <li>{t("Premium renews every month and is charged to your card through Stripe until you cancel. You can cancel any time from Settings → Premium; you keep Premium until the end of the month you've already paid for, and you won't be charged again.")}</li>
+            <li>{t("You have 14 days from subscribing to cancel and get a refund. Because Premium starts straight away at your request, the refund is reduced by the part of the month you've already had. To use this right, cancel in Settings or contact us.")}</li>
+            <li>{t("If we change the price, we'll tell you at least 30 days before it applies to you, so you can cancel first. Features that are free today won't start charging without your agreement.")}</li>
             <li>{t("We work to keep Kasa running and your data safe, but it may sometimes be unavailable, and features may change. We'll give reasonable notice of changes that affect you significantly.")}</li>
           </ul>
         </section>
@@ -76,7 +79,7 @@ export function Terms({ onBack, onPrivacy }: { onBack: () => void; onPrivacy?: (
           <ul>
             <li>{t("You can stop using Kasa and delete your account at any time in Settings.")}</li>
             <li>{t("We may suspend or close an account that breaks these terms or puts the service or other people at risk. Unless it's urgent, we'll tell you first.")}</li>
-            <li>{t("If we ever close Kasa entirely, we'll give you at least 30 days' notice so you can export your data.")}</li>
+            <li>{t("If we ever close Kasa entirely, we'll give you at least 30 days' notice so you can export your data, and refund any Premium you've paid for but not used.")}</li>
           </ul>
         </section>
 

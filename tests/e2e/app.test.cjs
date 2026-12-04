@@ -71,7 +71,7 @@ async function test(name, fn) {
     await page.check('.check-row input');
     await page.click('button.btn.primary');
     await page.waitForSelector('.ok-text');
-    ok(signups[0]?.data?.terms_version === '2026-12' && signups[0]?.data?.signup === 'app', 'request: terms version sent with sign-up');
+    ok(signups[0]?.data?.terms_version === '2026-12-04' && signups[0]?.data?.signup === 'app', 'request: terms version sent with sign-up');
     ok(rest.length === 0, `logged out: no data requests (${rest.length})`);
     ok(errs.length === 0, `logged out: no console errors ${errs.join(' | ')}`);
     await ctx.close();
@@ -88,7 +88,7 @@ async function test(name, fn) {
     await page.check('.check-row input');
     await page.click('button:has-text("Agree and continue")');
     await page.waitForSelector('.tabbar');
-    ok(m.rpcCalls.some((c) => c.fn === 'accept_terms' && c.args.version === '2026-12'), 'terms gate: accept_terms called');
+    ok(m.rpcCalls.some((c) => c.fn === 'accept_terms' && c.args.version === '2026-12-04'), 'terms gate: accept_terms called');
     await ctx.close();
   });
 
@@ -138,7 +138,7 @@ async function test(name, fn) {
   await test('admin needs two-factor + inbox', async () => {
     const ctx = await newCtx();
     const db = sampleDb();
-    db.profiles.push({ id: 'p2', email: 'sam@example.com', display_name: 'Sam', approved: false, rejected: false, is_admin: false, must_set_password: false, requested_via_app: true, created_at: '2026-11-30T00:00:00Z', approved_at: null, terms_version: '2026-12' });
+    db.profiles.push({ id: 'p2', email: 'sam@example.com', display_name: 'Sam', approved: false, rejected: false, is_admin: false, must_set_password: false, requested_via_app: true, created_at: '2026-11-30T00:00:00Z', approved_at: null, terms_version: '2026-12-04' });
     const old = new Date(Date.now() - 25 * 86400e3).toISOString();
     db.messages = [
       { id: 'm1', user_id: 'p2', kind: 'complaint', body: 'Still waiting for approval', status: 'open', reply: null, created_at: old, acknowledged_at: null, resolved_at: null },
@@ -296,6 +296,71 @@ async function test(name, fn) {
     ok(await page.isVisible('.debt-result.best'), 'debt planner: cheaper order highlighted');
     ok(errs.length === 0, `planning: no console errors ${errs.join(' | ')}`);
     await ctx.close();
+  });
+
+  await test('premium', async () => {
+    // A normal (non-admin) user with the paywall on
+    const ctx = await newCtx();
+    const db = sampleDb();
+    db.profiles[0].is_admin = false;
+    db.app_settings[0].paywall_enabled = true;
+    const mk = await mockSupabase(ctx, { db, meta: { onboarded: true } });
+    await ctx.route('https://buy.stripe.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<h1>Stripe checkout</h1>' }));
+    const page = await ctx.newPage();
+    const errs = errorsOf(page);
+    await page.goto(BASE);
+    await page.waitForSelector('.premium-teaser');
+    ok(/Cash-flow forecast/.test(await page.textContent('.premium-teaser')), 'premium: forecast locked behind a teaser on Home');
+    await page.click('.premium-teaser button');
+    await page.waitForSelector('.upgrade');
+    ok(/£2\.99\/month/.test(await page.textContent('.upgrade')) && /14 days/.test(await page.textContent('.upgrade')), 'upgrade: price and 14-day right shown before paying');
+    ok(await page.isDisabled('button:has-text("Continue to secure payment")'), 'upgrade: needs the consent box');
+    await page.check('.upgrade .check-row input');
+    await Promise.all([page.waitForURL(/buy\.stripe\.com/), page.click('button:has-text("Continue to secure payment")')]);
+    const u = new URL(page.url());
+    ok(u.searchParams.get('client_reference_id') === 'u1' && u.searchParams.get('prefilled_email') === 'me@example.com', 'upgrade: goes to Stripe with the account id');
+    await page.goto(BASE + '#settings');
+    await page.waitForSelector('.premium-card');
+    ok(/Free plan/.test(await page.textContent('.premium-card')), 'settings: shows free plan with an upgrade button');
+    await page.click('.tabbar button:has-text("Spending")');
+    await page.click('button[title*="Import"]');
+    await page.waitForSelector('.upgrade');
+    ok(true, 'premium: import opens the upgrade screen when locked');
+    // Given Premium by the admin → unlocked
+    mk.db.profiles[0].premium_source = 'admin';
+    mk.db.profiles[0].premium_until = new Date(Date.now() + 30 * 864e5).toISOString();
+    await page.goto('about:blank');
+    await page.goto(BASE);
+    await page.waitForSelector('.hero-tiles');
+    await page.waitForTimeout(800);
+    ok(!(await page.isVisible('.premium-teaser')), 'premium: unlocked once Premium is given');
+    ok(errs.filter((e) => !/localStorage/.test(e)).length === 0, `premium: no console errors ${errs.join(' | ')}`);
+    await ctx.close();
+
+    // The admin: bypass, settings and giving Premium (desktop size, as Admin is usually used)
+    const c2 = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'en-GB' });
+    const db2 = sampleDb();
+    db2.app_settings[0].paywall_enabled = true;
+    db2.profiles.push({ id: 'p2', email: 'sam@example.com', display_name: 'Sam', approved: true, rejected: false, is_admin: false, must_set_password: false, requested_via_app: true, created_at: '2026-11-30T00:00:00Z', approved_at: null, terms_version: '2026-12-04' });
+    const m2 = await mockSupabase(c2, { db: db2, meta: { onboarded: true }, mfa: { verified: true } });
+    const p2 = await c2.newPage();
+    await p2.goto(BASE);
+    await p2.waitForSelector('.hero-tiles');
+    await p2.waitForTimeout(600);
+    ok(!(await p2.isVisible('.premium-teaser')), 'admin: has Premium features via bypass');
+    await p2.goto('about:blank');
+    await p2.goto(BASE + '#admin');
+    await p2.waitForSelector('#premium-admin');
+    await p2.click('#premium-admin .check-row:has-text("Year in review") input');
+    await p2.click('#premium-admin button[aria-label="Admins always have Premium"]');
+    await p2.click('#premium-admin button:has-text("Save premium settings")');
+    await p2.waitForFunction(() => document.querySelector('#premium-admin button.btn.primary')?.disabled);
+    ok(m2.db.app_settings[0].admin_bypass === false && !m2.db.app_settings[0].premium_features.includes('year_review'), 'admin: paywall settings saved');
+    await p2.click('.admin-open:has-text("Sam")');
+    await p2.click('.sheet button:has-text("+1 year")');
+    await p2.waitForFunction(() => document.querySelector('.sheet')?.textContent.includes('until'));
+    ok(m2.db.profiles.find((x) => x.id === 'p2').premium_source === 'admin', 'admin: gave a user a year of Premium');
+    await c2.close();
   });
 
   await test('onboarding', async () => {
