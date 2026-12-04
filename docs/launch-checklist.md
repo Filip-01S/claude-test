@@ -40,7 +40,7 @@ The app side is done: terms, privacy notice, complaints, two-factor, self-servic
 ## 4. Before charging money
 
 - [ ] **Set up Stripe and switch on Premium.** Every step is in [`docs/stripe-setup.md`](stripe-setup.md): Stripe account, £2.99 monthly price, payment link, customer portal, webhook, two secrets in Supabase, then Admin → Premium.
-- [ ] **Run `supabase/migrations/005_premium.sql`, `006_invoices.sql`, `007_notifications.sql` and `008_encryption.sql`**, in that order. Notifications also need the steps in [`docs/notifications-setup.md`](notifications-setup.md).
+- [ ] **Run `supabase/migrations/005_premium.sql`, `006_invoices.sql`, `007_notifications.sql`, `008_encryption.sql` and `009_ious.sql`**, in that order. Notifications also need the steps in [`docs/notifications-setup.md`](notifications-setup.md).
 - [ ] **Legal**: the terms (section 6) and privacy notice already cover Premium, Stripe, renewals, cancelling and the 14-day right. Have a solicitor read them before taking real money.
 - [ ] **Register with HMRC** before the first sale (sole trader or company). VAT registration is only needed above £90,000 turnover.
 - [ ] **DMCC subscription rules** (expected around 2027): Kasa already shows the price before purchase, gives easy online cancellation through the Stripe portal and keeps access to the end of the paid period. When the rules arrive, add renewal reminder emails. Stripe can send these: Settings → Billing → Subscriptions and emails.

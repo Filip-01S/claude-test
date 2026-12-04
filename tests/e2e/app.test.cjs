@@ -544,6 +544,49 @@ async function test(name, fn) {
     await ctx.close();
   });
 
+  await test('IOUs', async () => {
+    const ctx = await newCtx();
+    const { db } = await mockSupabase(ctx, { meta: { onboarded: true } });
+    const page = await ctx.newPage();
+    const errs = errorsOf(page);
+    await page.goto(BASE + '#income');
+    await page.reload();
+    await page.click('.income-tabs button:has-text("IOUs")');
+    await page.waitForSelector('.iou-totals');
+    // Split a £90 dinner three ways: Sam and Ola each owe £30.
+    await page.click('button:has-text("Add an IOU")');
+    await page.fill('.sheet input[list=iou-people]', 'Sam, Ola');
+    await page.check('.sheet input[type=checkbox]');
+    await page.fill('.sheet label:has-text("Bill total") input', '90');
+    await page.fill('.sheet label:has-text("People, including you") input', '3');
+    ok(await page.isVisible('.sheet >> text=Each share: £30.00'), 'IOUs: split shows each share');
+    await page.click('.sheet button[type=submit]');
+    await page.waitForSelector('.sheet', { state: 'detached' });
+    ok(db.ious.length === 2 && db.ious.every((i) => i.amount === 30 && i.direction === 'owed_to_me' && /£90/.test(i.note)), 'IOUs: one IOU per person');
+    // I owe Sam £12.50 for tickets.
+    await page.click('button:has-text("Add an IOU")');
+    await page.click('.sheet button:has-text("I owe them")');
+    await page.fill('.sheet input[list=iou-people]', 'sam');
+    await page.fill('.sheet label:has-text("Amount") input', '12.50');
+    await page.fill('.sheet label:has-text("What for") input', 'Tickets');
+    await page.click('.sheet button[type=submit]');
+    await page.waitForSelector('.sheet', { state: 'detached' });
+    const totals = await page.textContent('.iou-totals');
+    ok(/Owed to you\s*£47\.50/.test(totals) && /You owe\s*£0\.00/.test(totals), 'IOUs: balances net off per person (Sam £17.50 + Ola £30)');
+    await page.click('.iou-person:has-text("Sam") .row');
+    await page.click('button:has-text("Settle everything with Sam")');
+    await page.waitForSelector('.iou-person:has-text("Sam")', { state: 'detached' });
+    ok(db.ious.filter((i) => i.settled_on).length === 2, 'IOUs: settle everything with one person');
+    ok(/£30\.00/.test(await page.textContent('.iou-totals')), 'IOUs: totals update after settling');
+    await page.click('button:has-text("Add an IOU")');
+    await page.waitForSelector('.sheet');
+    await page.waitForFunction(() => document.getAnimations().every((an) => an.playState !== 'running'));
+    const a11y = (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0].target.join(' ')}`);
+    ok(a11y.length === 0, 'IOUs: screen and sheet pass accessibility checks ' + a11y.join(' | '));
+    ok(errs.length === 0, 'IOUs: no console errors ' + errs.join(' | '));
+    await ctx.close();
+  });
+
   await test('month review', async () => {
     const ctx = await newCtx();
     const { authPuts } = await mockSupabase(ctx, { meta: { onboarded: true } });

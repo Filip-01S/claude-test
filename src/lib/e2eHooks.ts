@@ -17,6 +17,7 @@ export const SECRET_FIELDS: Record<string, Record<string, unknown>> = {
   expenses: { amount: 0.01, note: null },
   bills: { name: '•', amount: 0, note: null },
   savings_goals: { name: '•', target_amount: 0.01, saved_amount: 0 },
+  ious: { person: '•', amount: 0.01, note: null },
   invoices: { client_name: '•', client_email: null, client_address: null, items: [], vat_rate: 0, notes: null },
 };
 export const ENCRYPTED_TABLES = Object.keys(SECRET_FIELDS);
