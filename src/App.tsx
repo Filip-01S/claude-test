@@ -24,6 +24,7 @@ import { Install, isStandalone } from './pages/Install';
 import { Admin, usePendingCount } from './pages/Admin';
 import { AccessGate } from './pages/AccessGate';
 import { ProfileProvider, useProfile } from './lib/profile';
+import { PremiumProvider } from './lib/premium';
 import { StorageNotice } from './components/StorageNotice';
 import { Months } from './pages/Months';
 import { Settings, type Theme } from './pages/Settings';
@@ -140,6 +141,7 @@ export default function App() {
       {/* key: wipe all in-memory data if the user changes */}
       <ProfileProvider key={`p-${session.user.id}`} userId={session.user.id}>
       <AccessGate email={session.user.email ?? ''} onTerms={openTerms} onPrivacy={openPrivacy}>
+      <PremiumProvider>
       <DataProvider key={session.user.id}>
         <MonthsProvider userMeta={session.user.user_metadata}>
           <TargetsProvider userMeta={session.user.user_metadata}>
@@ -151,6 +153,7 @@ export default function App() {
           </TargetsProvider>
         </MonthsProvider>
       </DataProvider>
+      </PremiumProvider>
       </AccessGate>
       {legal(false)}
       </ProfileProvider>

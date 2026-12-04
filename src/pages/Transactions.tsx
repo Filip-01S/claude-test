@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { EntryTarget } from '../components/EntrySheet';
 import { ImportSheet } from '../components/ImportSheet';
+import { usePremium } from '../lib/premium';
 import { Empty, MonthPicker } from '../components/ui';
 import { useData } from '../lib/data';
 import { useMonths } from '../lib/months';
@@ -16,6 +17,7 @@ export function Transactions({ kind, onEdit }: { kind: 'expense' | 'income'; onE
   const [query, setQuery] = useState('');
   const q = query.trim().toLowerCase();
   const [importing, setImporting] = useState(false);
+  const { locked, openUpgrade } = usePremium();
 
   const isSpend = kind === 'expense';
   const options = isSpend ? categories : income_sources;
@@ -75,7 +77,7 @@ export function Transactions({ kind, onEdit }: { kind: 'expense' | 'income'; onE
           ))}
           <option value="none">{isSpend ? t("Uncategorised") : t("No source")}</option>
         </select>
-        <button type="button" className="btn small ghost" onClick={() => setImporting(true)} title={t("Import a bank statement (PDF or CSV)")}>
+        <button type="button" className="btn small ghost" onClick={() => (locked('import') ? openUpgrade('import') : setImporting(true))} title={t("Import a bank statement (PDF or CSV)")}>
           {t("Import")}
         </button>
         <div className="total-pill">

@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { ImportSheet } from '../components/ImportSheet';
+import { PremiumCard, usePremium } from '../lib/premium';
+import { unlockName } from '../lib/unlockName';
 import { LockSettings, PaydaySettings, ShortcutSettings } from './SettingsExtras';
 import { RulesSettings } from './RulesSettings';
 import { Icon, Sheet, errorText, useToast } from '../components/ui';
@@ -23,6 +25,7 @@ export function Settings({ email, theme, setTheme, onPrivacy, onTerms }: { email
   const toast = useToast();
   const [confirmClear, setConfirmClear] = useState(false);
   const [importing, setImporting] = useState(false);
+  const { locked, openUpgrade } = usePremium();
   const [deleting, setDeleting] = useState(false);
   const mfa = useMfa();
   const { legacy, profile } = useProfile();
@@ -69,6 +72,8 @@ export function Settings({ email, theme, setTheme, onPrivacy, onTerms }: { email
           <LanguagePicker />
         </section>
 
+        <PremiumCard />
+
         <SettingsGroup id="pay" icon="income" title={t("Pay & months")} sub={t("Paydays, when your months start")}>
           <PaydaySettings />
           <MonthSettings />
@@ -86,7 +91,7 @@ export function Settings({ email, theme, setTheme, onPrivacy, onTerms }: { email
             <p className="muted small" style={{ marginTop: -4 }}>
               {t("Lloyds or Halifax PDF, or a CSV from Monzo, Starling, Revolut and most UK banks. You check everything first; duplicates are skipped.")}
             </p>
-            <button type="button" className="btn soft wide" onClick={() => setImporting(true)}>
+            <button type="button" className="btn soft wide" onClick={() => (locked('import') ? openUpgrade('import') : setImporting(true))}>
               {t("Choose a statement")}
             </button>
           </section>
@@ -113,7 +118,7 @@ export function Settings({ email, theme, setTheme, onPrivacy, onTerms }: { email
           <ShortcutSettings />
         </SettingsGroup>
 
-        <SettingsGroup id="security" icon="lock" title={t("Security")} sub={mfa.enrolled ? t("Two-factor on · Face ID lock") : t("Face ID lock, two-factor sign-in")}>
+        <SettingsGroup id="security" icon="lock" title={t("Security")} sub={mfa.enrolled ? t('Two-factor on · {0} lock', [unlockName()]) : t('{0} lock, two-factor sign-in', [unlockName()])}>
           <LockSettings email={email} />
           <TwoFactorSettings mfa={mfa} />
         </SettingsGroup>

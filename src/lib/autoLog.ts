@@ -11,6 +11,7 @@ import { addDays, fromISODate, nextDueDate, toISODate, today } from './format';
 import { useMeta } from './meta';
 import { isBigBill, normaliseBillsPot } from './billsPot';
 import { useToast } from '../components/ui';
+import { usePremium } from './premium';
 import { t, tp } from './i18n';
 import { canonicalName } from './defaults';
 
@@ -48,9 +49,11 @@ export function useAutoLog() {
   const [pot, setPot] = useMeta('bills_pot', normaliseBillsPot);
   const toast = useToast();
   const ran = useRef(false);
+  const { locked, ready } = usePremium();
 
   useEffect(() => {
     if (ran.current || data.loading || data.error) return;
+    if (!ready || locked('auto_entries')) return;
     ran.current = true;
     void (async () => {
       const tt = today();
@@ -108,5 +111,5 @@ export function useAutoLog() {
         toast({ text: t("Couldn't add automatic entries: {0}", [(e as Error)?.message ?? e]), error: true });
       }
     })();
-  }, [data, autoBills, paydays, setPaydays, pot, setPot, toast]);
+  }, [data, autoBills, paydays, setPaydays, pot, setPot, toast, ready, locked]);
 }

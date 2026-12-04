@@ -16,6 +16,10 @@ export interface Profile {
   terms_version?: string | null;
   terms_accepted_at?: string | null;
   age_confirmed?: boolean;
+  /** Added by migration 005. */
+  premium_until?: string | null;
+  premium_source?: 'stripe' | 'admin' | 'lifetime' | null;
+  stripe_status?: string | null;
 }
 
 interface Ctx {
