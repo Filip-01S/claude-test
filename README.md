@@ -45,6 +45,8 @@
 - A Content-Security-Policy restricts the page to this site and its own Supabase project.
 - Bank statements are parsed in the browser; only the rows you choose are saved.
 - Versioned **terms of use** (`#terms`) agreed at sign-up (with 18+ confirmation) and again when they change; a full UK GDPR **privacy notice** (`#privacy`). [`004_public_launch.sql`](supabase/migrations/004_public_launch.sql) adds terms acceptance, self-service account deletion, messages/complaints and two-factor for admin actions.
+- **IOUs** (Income → IOUs): who owes you and what you owe, per-person balances, even bill splitting and settling up. Needs [`009_ious.sql`](supabase/migrations/009_ious.sql).
+- **Tags**: `#words` in notes group spending across categories, with totals and one-tap filters.
 - Optional **end-to-end encryption** (Settings → Security): amounts, names and notes are sealed on the device with AES-GCM, using a key derived from a passphrase (PBKDF2, 600,000 rounds), before they're saved. The key stays on the device; dates, categories and invoice numbers stay readable for sorting. Needs [`008_encryption.sql`](supabase/migrations/008_encryption.sql).
 - Optional Cloudflare Turnstile **CAPTCHA** on sign-in and sign-up (set `VITE_TURNSTILE_SITE_KEY`).
 - No cookies, analytics or tracking. Only strictly necessary device storage is used (sign-in session and your settings), which is explained on the in-app **Privacy & cookies** page (`#privacy`). Savings suggestions are estimates, not financial advice.

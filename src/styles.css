@@ -1164,3 +1164,14 @@ html[lang='pl'] .tabbar span { font-size: 0.6rem; letter-spacing: -0.01em; white
 .tag-chip.on { background: var(--accent); color: var(--accent-text); }
 .tag-chip.on .muted { color: inherit; opacity: 0.8; }
 .tag-mini { margin-left: 6px; font-weight: 600; color: var(--text-2); }
+
+/* IOUs */
+.ious { display: flex; flex-direction: column; gap: 12px; }
+.iou-totals { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.iou-totals > div { display: flex; flex-direction: column; gap: 4px; }
+.iou-totals strong { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.iou-detail { padding: 0 16px 14px; display: flex; flex-direction: column; gap: 10px; }
+.iou-detail ul, .iou-settled { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.iou-detail li, .iou-settled li { display: flex; align-items: center; gap: 10px; }
+.iou-detail .iou-what, .iou-settled li > span:first-child { flex: 1; min-width: 0; }
+.iou-settled { margin-top: 10px; }

@@ -27,6 +27,7 @@ import { AccessGate } from './pages/AccessGate';
 import { ProfileProvider, useProfile } from './lib/profile';
 import { PremiumProvider } from './lib/premium';
 import { InvoicesProvider } from './lib/invoices';
+import { IousProvider } from './lib/ious';
 import { E2EGate } from './components/Encryption';
 import { IncomePage } from './pages/IncomePage';
 import { StorageNotice } from './components/StorageNotice';
@@ -149,6 +150,7 @@ export default function App() {
       <PremiumProvider>
       <DataProvider key={session.user.id}>
       <InvoicesProvider>
+      <IousProvider>
         <MonthsProvider userMeta={session.user.user_metadata}>
           <TargetsProvider userMeta={session.user.user_metadata}>
             <MetaProvider userMeta={session.user.user_metadata}>
@@ -158,6 +160,7 @@ export default function App() {
             </MetaProvider>
           </TargetsProvider>
         </MonthsProvider>
+      </IousProvider>
       </InvoicesProvider>
       </DataProvider>
       </PremiumProvider>

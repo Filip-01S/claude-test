@@ -19,6 +19,7 @@ function sampleDb() {
     savings_goals: [{id:'g1',name:'Car fund',target_amount:3000,saved_amount:1240,target_date:d(240),created_at:'2026-01-01'}],
     messages: [],
     invoices: [],
+    ious: [],
     app_settings: [{ id: 1, paywall_enabled: false, admin_bypass: true, premium_features: ['forecast', 'debt', 'bills_pot', 'price_rises', 'year_review', 'import', 'notifications'], price_label: '£2.99/month', payment_link: 'https://buy.stripe.com/test_kasa', portal_link: 'https://billing.stripe.com/p/login/test_kasa' }],
     profiles: [{ id: 'u1', email: 'me@example.com', display_name: null, approved: true, rejected: false, is_admin: true, must_set_password: false, requested_via_app: false, created_at: '2026-01-01T00:00:00Z', approved_at: null, terms_version: '2026-12-04', terms_accepted_at: '2026-12-01T00:00:00Z', age_confirmed: true }] };
 }
