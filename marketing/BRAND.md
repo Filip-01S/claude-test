@@ -85,7 +85,15 @@ npm run marketing -- --no-video
 - `story.png` (1080×1920) is for Instagram and TikTok stories.
 - `banner-x.png` (1500×500) and `banner-linkedin.png` (1584×396) are profile headers.
 - `appstore-*.png` (1290×2796) are App Store–style screenshots for the iPhone 6.9″ size.
-- `promo-vertical.mp4` (1080×1920, about 20s, silent) is for Reels, TikTok and Shorts.
+- `promo-vertical.mp4` (1080×1920, 23s, with sound) is for Reels, TikTok and Shorts.
 - `promo-landscape.mp4` (1920×1080, English) is for YouTube and the web.
 
-The videos have no music, so add a licensed track in the app you post from. Change the web address shown on the end card in `render.cjs` (`SITE`) once Kasa has its own domain.
+## Sound
+
+The videos have a voiceover, music and sound effects, built by `make-audio.py` into `audio/soundtrack-<lang>.wav` and added by `render.cjs`.
+
+- **Voiceover:** `audio/vo-en.mp3` and `audio/vo-pl.mp3`, made with ElevenLabs text-to-speech. `audio/vo-lines.json` says where each line starts and ends, so each one lands on its scene. If you re-record, update those timings. Check that your ElevenLabs plan allows commercial use before posting.
+- **Music:** an original track in F major (about 141 BPM, so each scene is two bars), synthesised from scratch in `make-audio.py`. It uses no samples, so there's nothing to license. It ducks under the voice.
+- **Sound effects** are also synthesised: a pop and sparkle for the logo, whooshes between scenes, taps and a soft till "ka-ching" on *Type it. Tap it. Done.*, a reminder ding on bills, a lock click on privacy, and a three-note sound logo on the end card.
+
+Turn the sound off by deleting the soundtrack WAVs before running `render.cjs`, or mute it where you post. Change the web address shown on the end card in `render.cjs` (`SITE`) once Kasa has its own domain.

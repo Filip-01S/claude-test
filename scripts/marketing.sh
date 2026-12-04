@@ -11,4 +11,5 @@ PREVIEW=$!
 trap 'kill $PREVIEW 2>/dev/null || true' EXIT
 for _ in $(seq 1 40); do curl -sf http://localhost:4174/claude-test/ >/dev/null && break; sleep 0.5; done
 node marketing/capture-screens.cjs
+python3 marketing/make-audio.py
 node marketing/render.cjs "$@"

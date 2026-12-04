@@ -265,7 +265,10 @@ async function renderVideo(browser, lang, w, h, name) {
   }
   await pg.close();
   const out = path.join(OUT, lang, `${name}.mp4`);
-  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(fps), '-i', path.join(dir, '%05d.jpg'),
+  // Soundtrack (voiceover + music + effects) from make-audio.py, if it has been built.
+  const audio = path.join(__dirname, 'audio', `soundtrack-${lang}.wav`);
+  const sound = fs.existsSync(audio) ? ['-i', audio, '-c:a', 'aac', '-b:a', '192k', '-shortest'] : [];
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(fps), '-i', path.join(dir, '%05d.jpg'), ...sound,
     '-c:v', 'libx264', '-preset', 'slow', '-crf', '21', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out]);
   fs.rmSync(dir, { recursive: true, force: true });
   console.log(`  ${lang}/${name}.mp4 (${total.toFixed(1)}s)`);
