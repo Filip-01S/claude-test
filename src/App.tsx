@@ -27,6 +27,7 @@ import { AccessGate } from './pages/AccessGate';
 import { ProfileProvider, useProfile } from './lib/profile';
 import { PremiumProvider } from './lib/premium';
 import { InvoicesProvider } from './lib/invoices';
+import { E2EGate } from './components/Encryption';
 import { IncomePage } from './pages/IncomePage';
 import { StorageNotice } from './components/StorageNotice';
 import { Months } from './pages/Months';
@@ -144,6 +145,7 @@ export default function App() {
       {/* key: wipe all in-memory data if the user changes */}
       <ProfileProvider key={`p-${session.user.id}`} userId={session.user.id}>
       <AccessGate email={session.user.email ?? ''} onTerms={openTerms} onPrivacy={openPrivacy}>
+      <E2EGate userId={session.user.id} metaConfig={session.user.user_metadata?.e2e}>
       <PremiumProvider>
       <DataProvider key={session.user.id}>
       <InvoicesProvider>
@@ -159,6 +161,7 @@ export default function App() {
       </InvoicesProvider>
       </DataProvider>
       </PremiumProvider>
+      </E2EGate>
       </AccessGate>
       {legal(false)}
       </ProfileProvider>

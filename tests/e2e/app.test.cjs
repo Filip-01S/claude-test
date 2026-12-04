@@ -455,6 +455,62 @@ async function test(name, fn) {
     await insta.close();
   });
 
+  await test('encryption', async () => {
+    const ctx = await newCtx();
+    const { db, authPuts } = await mockSupabase(ctx, { meta: { onboarded: true } });
+    const page = await ctx.newPage();
+    const errs = errorsOf(page);
+    const pass = 'purple elephant orbit';
+    await page.goto(BASE + '#settings');
+    await page.click('#settings-security .sgroup-head');
+    await page.click('button:has-text("Set up encryption")');
+    await page.fill('#encryption input[type=password] >> nth=0', pass);
+    await page.fill('#encryption input[type=password] >> nth=1', pass);
+    ok(await page.isDisabled('button:has-text("Turn on encryption")'), 'encryption: needs the "can’t be recovered" box ticked');
+    await page.check('#encryption input[type=checkbox]');
+    await page.click('button:has-text("Turn on encryption")');
+    await page.waitForSelector('text=Encryption on', { timeout: 20000 });
+    const stored = JSON.stringify([db.expenses, db.income, db.bills, db.savings_goals]);
+    ok(db.expenses.every((e) => e.amount === 0.01 && e.note === null && /^v1\./.test(e.enc)), 'encryption: spending stored as placeholders + sealed data');
+    ok(!/Tesco|Car insurance|Car fund|Dividend|42\.18|1240/.test(stored), 'encryption: no amounts, names or notes left in the database');
+    ok(authPuts.some((p) => p.e2e && p.e2e.v === 1 && !JSON.stringify(p.e2e).includes(pass)), 'encryption: only a salt and check value saved to the account');
+
+    await page.goto(BASE + '#bills');
+    await page.reload();
+    await page.waitForSelector('text=Car insurance');
+    ok(await page.isVisible('text=£84.30'), 'encryption: still readable here after a reload (key kept on this device)');
+
+    await page.goto(BASE + '#settings');
+    await page.reload();
+    await page.click('#settings-security .sgroup-head');
+    await page.click('button:has-text("Lock on this device")');
+    await page.waitForSelector('text=Unlock your data');
+    ok(!(await page.isVisible('.tabbar')), 'encryption: locked device shows nothing until unlocked');
+    await page.fill('input[type=password]', 'wrong passphrase here');
+    await page.click('button[type=submit]');
+    await page.waitForSelector('text=That passphrase isn’t right');
+    ok(true, 'encryption: wrong passphrase refused');
+    await page.fill('input[type=password]', pass);
+    await page.click('button[type=submit]');
+    await page.waitForSelector('.tabbar');
+    await page.goto(BASE + '#bills');
+    await page.reload();
+    await page.waitForSelector('text=Car insurance');
+    ok(true, 'encryption: right passphrase unlocks');
+
+    await page.goto(BASE + '#settings');
+    await page.reload();
+    await page.click('#settings-security .sgroup-head');
+    await page.click('#encryption button:has-text("Turn off")');
+    await page.click('button:has-text("Turn off encryption")');
+    await page.waitForSelector('text=Encryption off', { timeout: 20000 });
+    ok(db.bills[0].name === 'Car insurance' && db.bills[0].amount === 84.3 && !db.bills[0].enc, 'encryption: turning off restores plain data');
+    ok(db.expenses.every((e) => !e.enc) && db.expenses.some((e) => e.note === 'Tesco'), 'encryption: every entry decrypted');
+    ok(authPuts.at(-1).e2e === null, 'encryption: account setting removed');
+    ok(errs.length === 0, 'encryption: no console errors ' + errs.join(' | '));
+    await ctx.close();
+  });
+
   await test('Polish', async () => {
     const ctx = await newCtx();
     await mockSupabase(ctx, { meta: { onboarded: true } });

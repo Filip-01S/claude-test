@@ -5,6 +5,7 @@ import type { Bill, Category, Expense, Income, IncomeSource, SavingsGoal, TableN
 export { DEFAULT_CATEGORIES, DEFAULT_SOURCES } from './defaults';
 import { DEFAULT_CATEGORIES, DEFAULT_SOURCES, displayName } from './defaults';
 import { t } from './i18n';
+import { decryptRow, encryptRow } from './e2eHooks';
 
 type Store = { [K in TableName]: Tables[K][] };
 
@@ -31,6 +32,11 @@ function normalise<K extends TableName>(table: K, row: Record<string, unknown>):
   return row as unknown as Tables[K];
 }
 
+/** Rows go out encrypted (when end-to-end encryption is on) and come back readable. */
+const seal = (table: TableName, row: unknown, current?: unknown) =>
+  encryptRow(table, row as Record<string, unknown>, current as Record<string, unknown> | undefined);
+const open = async <K extends TableName>(table: K, row: unknown) => normalise(table, await decryptRow(table, row as Record<string, unknown>));
+
 /** Fetch every row (PostgREST caps responses at 1000 rows, so page through). */
 async function fetchAll<K extends TableName>(table: K): Promise<Tables[K][]> {
   const pageSize = 1000;
@@ -40,7 +46,7 @@ async function fetchAll<K extends TableName>(table: K): Promise<Tables[K][]> {
     for (const o of ORDER[table]) q = q.order(o.column, { ascending: o.ascending });
     const { data, error } = await q.range(from, from + pageSize - 1);
     if (error) throw error;
-    out.push(...(data ?? []).map((r) => normalise(table, r)));
+    out.push(...(await Promise.all((data ?? []).map(async (r) => normalise(table, await decryptRow(table, r))))));
     if (!data || data.length < pageSize) break;
   }
   return out;
@@ -110,6 +116,8 @@ function sortRows<K extends TableName>(table: K, rows: Tables[K][]): Tables[K][]
 
 export function DataProvider({ children }: { children: ReactNode }) {
   const [store, setStore] = useState<Store>(EMPTY);
+  const storeRef = useRef(store);
+  storeRef.current = store;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -181,10 +189,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
     flushing.current = true;
     try {
       for (const p of queue) {
-        const { data, error } = await supabase.from(p.table).insert(p.row as never).select().single();
+        const { data, error } = await supabase.from(p.table).insert((await seal(p.table, p.row)) as never).select().single();
         // 23505 = already saved (e.g. sent from another tab or just before a reload) – nothing more to do.
         if (error && error.code !== '23505') break; // still offline or a real error – try again later
-        const created = error ? normalise(p.table, pendingRow(p)) : normalise(p.table, data);
+        const created = error ? normalise(p.table, pendingRow(p)) : await open(p.table, data);
         writePending(readPending().filter((x) => x.tempId !== p.tempId));
         setStore((s) => ({ ...s, [p.table]: sortRows(p.table, (s[p.table] as { id: string }[]).map((r) => (r.id === p.tempId ? created : r)) as never) }));
       }
@@ -206,7 +214,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   }, [flush]);
 
   const insert = useCallback(async <K extends TableName>(table: K, row: Partial<Tables[K]>) => {
-    const { data, error } = await supabase.from(table).insert(row as never).select().single();
+    const { data, error } = await supabase.from(table).insert((await seal(table, row)) as never).select().single();
     if (error && (table === 'expenses' || table === 'income') && isNetworkError(error)) {
       // Offline: keep it on this device and show it straight away.
       // The entry gets its permanent id now, so if it's ever sent twice the database rejects the copy.
@@ -220,7 +228,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       return temp;
     }
     if (error) throw error;
-    const created = normalise(table, data);
+    const created = await open(table, data);
     setStore((s) => ({ ...s, [table]: sortRows(table, [...(s[table] as Tables[K][]), created]) }));
     return created;
   }, []);
@@ -228,9 +236,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const insertMany = useCallback(async <K extends TableName>(table: K, rows: Partial<Tables[K]>[]) => {
     const created: Tables[K][] = [];
     for (let i = 0; i < rows.length; i += 500) {
-      const { data, error } = await supabase.from(table).insert(rows.slice(i, i + 500) as never).select();
+      const batch = await Promise.all(rows.slice(i, i + 500).map((r) => seal(table, r)));
+      const { data, error } = await supabase.from(table).insert(batch as never).select();
       if (error) throw error;
-      created.push(...(data ?? []).map((r) => normalise(table, r)));
+      created.push(...(await Promise.all((data ?? []).map((r) => open(table, r)))));
     }
     setStore((s) => ({ ...s, [table]: sortRows(table, [...(s[table] as Tables[K][]), ...created]) }));
     return created;
@@ -245,9 +254,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
       setStore((s) => ({ ...s, [table]: sortRows(table, (s[table] as Tables[K][]).map((r) => ((r as { id: string }).id === id ? updated : r))) }));
       return updated;
     }
-    const { data, error } = await supabase.from(table).update(patch as never).eq('id', id).select().single();
+    const current = (storeRef.current[table] as { id: string }[]).find((r) => r.id === id);
+    const { data, error } = await supabase.from(table).update((await seal(table, patch, current)) as never).eq('id', id).select().single();
     if (error) throw error;
-    const updated = normalise(table, data);
+    const updated = await open(table, data);
     setStore((s) => ({
       ...s,
       [table]: sortRows(

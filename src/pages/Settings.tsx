@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ImportSheet } from '../components/ImportSheet';
 import { PremiumCard, usePremium } from '../lib/premium';
 import { NotificationSettings } from '../components/NotificationSettings';
+import { EncryptionSettings } from '../components/Encryption';
 import { unlockName } from '../lib/unlockName';
 import { LockSettings, PaydaySettings, ShortcutSettings } from './SettingsExtras';
 import { RulesSettings } from './RulesSettings';
@@ -123,6 +124,7 @@ export function Settings({ email, theme, setTheme, onPrivacy, onTerms }: { email
         <SettingsGroup id="security" icon="lock" title={t("Security")} sub={mfa.enrolled ? t('Two-factor on · {0} lock', [unlockName()]) : t('{0} lock, two-factor sign-in', [unlockName()])}>
           <LockSettings email={email} />
           <TwoFactorSettings mfa={mfa} />
+          <EncryptionSettings />
         </SettingsGroup>
 
         <SettingsGroup id="help" icon="bulb" title={t("Help & privacy")} sub={t("Contact us, share Kasa, privacy and terms")}>
