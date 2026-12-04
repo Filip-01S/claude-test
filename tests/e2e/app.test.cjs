@@ -31,10 +31,37 @@ async function test(name, fn) {
   const browser = await chromium.launch();
   const newCtx = (o = {}) => browser.newContext({ ...phone, ...o });
 
+  await test('website in front of the app', async () => {
+    const ctx = await newCtx();
+    const page = await ctx.newPage();
+    const errs = errorsOf(page);
+    await page.goto(BASE);
+    await page.waitForURL(/\/welcome\/$/);
+    await page.waitForSelector('.hero h1');
+    ok(await page.isVisible('h1:has-text("Know what’s left.")'), 'site: new visitor sees the website first');
+    ok(await page.isVisible('#pricing') && await page.isVisible('#account') && await page.isVisible('#contact'), 'site: pricing, account and contact sections');
+    ok(!(await page.isVisible('[lang="pl"].lead')), 'site: one language at a time');
+    await page.click('[data-set-lang="pl"]');
+    ok(await page.isVisible('h1:has-text("Wiesz, ile zostało.")'), 'site: switches to Polish');
+    ok((await page.getAttribute('.hero .btn-green', 'href')).includes('?app&signup&lang=pl'), 'site: sign-up link carries the language');
+    const imgs = await page.$$eval('.feature-shot img', (els) => els.filter((i) => i.offsetParent).map((i) => i.src));
+    ok(imgs.length === 6, 'site: six feature screenshots');
+    await page.click('.hero .btn-green');
+    await page.waitForSelector('.login-intro');
+    ok(await page.isVisible('.login-heading:has-text("Poproś o konto")'), 'site: get an account opens the sign-up form, in Polish');
+    ok(await page.isVisible('.login-foot a[href$="welcome/"]'), 'login: links back to the website');
+    // Having been in once, the root opens the app directly.
+    await page.goto(BASE);
+    await page.waitForSelector('input[type=email]');
+    ok(!page.url().includes('welcome'), 'site: returning visitor goes straight to the app');
+    ok(errs.length === 0, `site: no console errors (${errs.join('; ')})`);
+    await ctx.close();
+  });
+
   await test('logged out', async () => {
     const ctx = await newCtx();
     const signups = [];
-    await ctx.addInitScript(() => localStorage.setItem('storage-notice-ok', '1'));
+    await ctx.addInitScript(() => { localStorage.setItem('storage-notice-ok', '1'); localStorage.setItem('seen-site', '1'); });
     await ctx.route('**/auth/v1/signup**', (r) => {
       signups.push(JSON.parse(r.request().postData()));
       r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: 'n', email: 'sam@example.com', aud: 'authenticated' }) });
@@ -466,7 +493,7 @@ async function test(name, fn) {
 
   await test('add to home screen link', async () => {
     const iphone = await newCtx();
-    await iphone.addInitScript(() => localStorage.setItem('storage-notice-ok', '1'));
+    await iphone.addInitScript(() => { localStorage.setItem('storage-notice-ok', '1'); localStorage.setItem('seen-site', '1'); });
     const p = await iphone.newPage();
     await p.goto(BASE + '#install');
     await p.waitForSelector('.install-steps');
@@ -809,7 +836,7 @@ async function test(name, fn) {
     ok(errs.length === 0, `Polish: no console errors ${errs.join(' | ')}`);
     await ctx.close();
     const c2 = await newCtx();
-    await c2.addInitScript(() => localStorage.setItem('storage-notice-ok', '1'));
+    await c2.addInitScript(() => { localStorage.setItem('storage-notice-ok', '1'); localStorage.setItem('seen-site', '1'); });
     const p2 = await c2.newPage();
     await p2.goto(BASE);
     await p2.waitForSelector('.lang-compact');
@@ -829,7 +856,7 @@ async function test(name, fn) {
     ok(!overflow, 'desktop: no sideways scroll');
     await ctx.close();
     const c2 = await browser.newContext({ viewport: { width: 1280, height: 860 }, locale: 'en-GB' });
-    await c2.addInitScript(() => localStorage.setItem('storage-notice-ok', '1'));
+    await c2.addInitScript(() => { localStorage.setItem('storage-notice-ok', '1'); localStorage.setItem('seen-site', '1'); });
     const p2 = await c2.newPage();
     await p2.goto(BASE);
     await p2.waitForSelector('.login-points');
