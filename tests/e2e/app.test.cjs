@@ -363,6 +363,45 @@ async function test(name, fn) {
     await c2.close();
   });
 
+  await test('invoices', async () => {
+    const ctx = await newCtx({ acceptDownloads: true });
+    const mk = await mockSupabase(ctx, { meta: { onboarded: true } });
+    const page = await ctx.newPage();
+    const errs = errorsOf(page);
+    await page.goto(BASE + '#income');
+    await page.click('.income-tabs button:has-text("Invoices")');
+    await page.click('button:has-text("New invoice")');
+    await page.waitForSelector('.sheet:has-text("Your invoice details")');
+    await page.fill('.sheet label:has-text("Your name or business name") input', 'Łucja Wójcik Design');
+    await page.fill('.sheet label:has-text("How to pay you") textarea', 'Sort code 00-00-00, account 12345678');
+    await page.click('.sheet button:has-text("Save")');
+    await page.waitForSelector('.sheet', { state: 'detached' });
+    ok(mk.session.user.user_metadata.invoice_profile?.name === 'Łucja Wójcik Design', 'invoices: your details saved');
+    await page.click('button:has-text("New invoice")');
+    await page.waitForSelector('.invoice-form');
+    ok((await page.inputValue('.invoice-form label:has-text("Invoice no.") input')) === 'INV-001', 'invoices: numbered automatically');
+    await page.fill('.invoice-form label:has-text("Client") input >> nth=0', 'Żabka Studio Ltd');
+    await page.fill('.invoice-item .desc', 'Logo design – zażółć gęślą jaźń');
+    await page.fill('.invoice-item .qty', '2');
+    await page.fill('.invoice-item .unit', '250');
+    await page.click('.invoice-form label:has-text("Client email") input');
+    ok(/£500\.00/.test(await page.textContent('.invoice-total')), 'invoices: total worked out');
+    await page.click('.invoice-form button:has-text("Mark as sent")');
+    await page.waitForSelector('.invoice-row');
+    ok(mk.db.invoices.length === 1 && mk.db.invoices[0].status === 'sent', 'invoices: saved as sent');
+    await page.click('.invoice-row');
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.click('.invoice-form button:has-text("Download PDF")')]);
+    const bytes = require('fs').readFileSync(await dl.path());
+    ok(bytes.slice(0, 5).toString() === '%PDF-' && bytes.length > 5000, `invoices: PDF downloaded (${bytes.length} bytes, with Polish characters)`);
+    ok(/INV-001/.test(dl.suggestedFilename()), `invoices: PDF named after the invoice (${dl.suggestedFilename()})`);
+    await page.click('.invoice-form button:has-text("Mark paid")');
+    await page.waitForSelector('.sheet', { state: 'detached' });
+    ok(mk.db.income.some((i) => i.amount === 500 && /INV-001/.test(i.note)), 'invoices: marking paid logs the income');
+    ok(mk.db.invoices[0].status === 'paid' && !!mk.db.invoices[0].income_id, 'invoices: marked paid and linked to the income');
+    ok(errs.length === 0, `invoices: no console errors ${errs.join(' | ')}`);
+    await ctx.close();
+  });
+
   await test('onboarding', async () => {
     const ctx = await newCtx();
     const db = sampleDb();

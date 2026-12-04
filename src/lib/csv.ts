@@ -57,9 +57,23 @@ export function exportAllCSV(d: All): string {
 }
 
 /** Save a file. On iPhone (incl. home-screen app) the share sheet is the most reliable route. */
-export async function saveFile(filename: string, content: string, type = 'text/csv') {
-  // CSVs get a byte-order mark so Excel reads £ correctly.
-  const blob = new Blob([type === 'text/csv' ? '\uFEFF' + content : content], { type: `${type};charset=utf-8` });
+/** File names: plain letters only – some browsers drop names with accents (Ż, ł…) and save "download". */
+export const safeFileName = (name: string) =>
+  name
+    .replace(/[łŁ]/g, (c) => (c === 'ł' ? 'l' : 'L'))
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^\w .()-]+/g, '-')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+export async function saveFile(filename: string, content: string | Uint8Array, type = 'text/csv') {
+  filename = safeFileName(filename);
+  // CSVs get a byte-order mark so Excel reads £ correctly. Binary (e.g. PDF) is saved as-is.
+  const blob =
+    typeof content === 'string'
+      ? new Blob([type === 'text/csv' ? '\uFEFF' + content : content], { type: `${type};charset=utf-8` })
+      : new Blob([content as BlobPart], { type });
   const file = new File([blob], filename, { type });
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
   if (nav.canShare?.({ files: [file] }) && /iPhone|iPad|iPod/.test(navigator.userAgent)) {

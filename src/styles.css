@@ -1133,3 +1133,12 @@ html[lang='pl'] .tabbar span { font-size: 0.6rem; letter-spacing: -0.01em; white
 .feature-checks { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 12px; }
 .premium-admin-row { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--radius); background: var(--surface-2); }
 .premium-card .btn { margin-top: 8px; text-decoration: none; display: inline-flex; justify-content: center; }
+
+/* ---------- Invoices ---------- */
+.income-tabs { max-width: 420px; }
+.invoice-row { width: 100%; text-align: left; }
+.invoice-items { display: flex; flex-direction: column; gap: 8px; }
+.invoice-item { display: grid; grid-template-columns: minmax(0, 1fr) 56px 88px auto; gap: 6px; align-items: center; }
+.invoice-item input { min-height: 42px; padding: 8px 10px; }
+.invoice-total { display: flex; flex-direction: column; align-items: flex-end; justify-content: flex-end; gap: 2px; }
+.invoice-total strong { font-family: var(--figures); font-size: 1.4rem; letter-spacing: -0.02em; }

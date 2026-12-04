@@ -1,0 +1,1 @@
+Manrope by the Manrope Project Authors, SIL Open Font License 1.1 (https://openfontlicense.org). Used to draw invoice PDFs.

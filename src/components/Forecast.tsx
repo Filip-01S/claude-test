@@ -7,6 +7,7 @@ import { useMeta } from '../lib/meta';
 import { useMonths } from '../lib/months';
 import { canonicalName } from '../lib/defaults';
 import { sameMerchant } from '../lib/bankImport';
+import { totals as invoiceTotal, useInvoices } from '../lib/invoices';
 import { useAccounts } from './NetWorth';
 import { locale, t } from '../lib/i18n';
 import { PremiumTeaser, usePremium } from '../lib/premium';
@@ -18,6 +19,7 @@ export function useForecast(): (Forecast & { basis: 'accounts' | 'month'; dailyS
   const [paydays] = useMeta('payday', normalisePaydays);
   const [accounts] = useAccounts();
   const { summary } = useMonths();
+  const { invoices } = useInvoices();
   return useMemo(() => {
     const tday = today();
     const end = toISODate(addDays(fromISODate(tday), HORIZON));
@@ -31,6 +33,12 @@ export function useForecast(): (Forecast & { basis: 'accounts' | 'month'; dailyS
           if (d > tday && d <= end) events.push({ date: d, amount: p.amount, label: t('Pay') });
         }
       }
+    // Invoices you've sent and are waiting on (overdue ones count as tomorrow)
+    for (const inv of invoices) {
+      if (inv.status !== 'sent') continue;
+      const due = inv.due_date <= tday ? toISODate(addDays(fromISODate(tday), 1)) : inv.due_date;
+      if (due <= end) events.push({ date: due, amount: invoiceTotal(inv).total, label: t('Invoice {0}', [inv.number]) });
+    }
     // Bills (overdue ones count as due tomorrow)
     for (const b of bills) {
       let due = b.next_due < tday ? toISODate(addDays(fromISODate(tday), 1)) : b.next_due;
@@ -55,7 +63,7 @@ export function useForecast(): (Forecast & { basis: 'accounts' | 'month'; dailyS
     const start = current.length ? current.reduce((s, a) => s + a.balance, 0) : summary(currentMonth()).left;
     if (!events.length && !expenses.length) return null;
     return { ...forecast({ start, today: tday, days: HORIZON, dailySpend, events }), basis, dailySpend, events };
-  }, [bills, expenses, categories, paydays, accounts, summary]);
+  }, [bills, expenses, categories, paydays, accounts, summary, invoices]);
 }
 
 const fmtDay = () => new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short' });
