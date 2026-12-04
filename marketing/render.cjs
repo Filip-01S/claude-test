@@ -19,31 +19,40 @@ const WORD_INK = fs.readFileSync(path.join(DIR, 'brand/kasa-wordmark-ink.svg'), 
 const WORD_WHITE = fs.readFileSync(path.join(DIR, 'brand/kasa-wordmark-white.svg'), 'utf8');
 
 // ---------------------------------------------------------------- copy
+// Aimed at Poles living in the UK: pounds and złoty, UK paperwork, Polish and UK banks, both languages.
 const COPY = {
   en: {
+    hero: ['Made for Poles in the UK.', 'Pounds and złoty, UK bills and Polish banks – in English or Polish.'],
     home: ['Know what’s left.', 'What you can spend until payday – at a glance.'],
-    add: ['Type it. Tap it. Done.', 'Log spending in seconds, or import a statement – read on your phone, never uploaded.'],
+    pln: ['Pounds and złoty. One app.', 'Type an amount in zł – Kasa converts it at that day’s NBP rate.'],
+    ukdates: ['UK paperwork, on time.', 'Council tax, Self Assessment, TV licence, MOT – a heads-up before each one.'],
+    import: ['From PKO to Monzo.', 'Import statements from Polish and UK banks – read on your phone, never uploaded.'],
     bills: ['Bills, before they bite.', 'Every direct debit and renewal, with a heads-up before it’s due.'],
     months: ['Months that follow your payday.', 'See where it went, and how it compares with last month.'],
-    goals: ['Saving you can see.', 'Goals, net worth and ideas for finding a bit more each month.'],
+    goals: ['Saving for the trip home.', 'Flights to Poland, Christmas, a rainy-day fund – watch it grow.'],
     privacy: ['Never sees your bank login.', 'No ads. No tracking. Optional end‑to‑end encryption.'],
-    tagline: 'Budgeting that never sees your bank login.',
+    tagline: 'Budgeting for Poles in the UK.',
     cta: 'Add Kasa to your home screen',
-    madeFor: 'Made for life in the UK · English & Polski',
+    madeFor: 'For Poles in the UK · Polski & English',
   },
   pl: {
+    hero: ['Stworzona dla Polaków w UK.', 'Funty i złotówki, brytyjskie rachunki i polskie banki – po polsku.'],
     home: ['Wiesz, ile zostało.', 'Ile możesz wydać do wypłaty – na pierwszy rzut oka.'],
-    add: ['Wpisz. Stuknij. Gotowe.', 'Dodaj wydatek w kilka sekund albo zaimportuj wyciąg – czytany na telefonie, nigdzie nie wysyłany.'],
+    pln: ['Funty i złotówki. W jednej aplikacji.', 'Wpisz kwotę w zł – Kasa przeliczy ją po kursie NBP z tego dnia.'],
+    ukdates: ['Brytyjskie sprawy na czas.', 'Council tax, Self Assessment, TV licence, MOT – przypomnienie przed każdym terminem.'],
+    import: ['Od PKO po Monzo.', 'Wczytaj wyciąg z polskiego lub brytyjskiego banku – czytany na telefonie, nigdzie nie wysyłany.'],
     bills: ['Rachunki bez niespodzianek.', 'Każde polecenie zapłaty i odnowienie – z przypomnieniem przed terminem.'],
     months: ['Miesiąc od wypłaty do wypłaty.', 'Zobacz, na co poszły pieniądze i jak wypada to na tle zeszłego miesiąca.'],
-    goals: ['Oszczędności, które widać.', 'Cele, majątek netto i pomysły, gdzie znaleźć trochę więcej.'],
+    goals: ['Odkładaj na bilety do domu.', 'Loty do Polski, święta, poduszka finansowa – zobacz, jak rośnie.'],
     privacy: ['Nigdy nie widzi Twojego logowania do banku.', 'Bez reklam. Bez śledzenia. Opcjonalne szyfrowanie end‑to‑end.'],
-    tagline: 'Budżet, który nigdy nie widzi Twojego logowania do banku.',
+    tagline: 'Twój budżet w UK – po polsku.',
     cta: 'Dodaj Kasę do ekranu głównego',
-    madeFor: 'Stworzona do życia w UK · English & Polski',
+    madeFor: 'Dla Polaków w UK · Polski & English',
   },
 };
-const screen = (lang, scheme, name) => url(path.join(DIR, 'screens', `${lang}-${scheme}-${name}.png`));
+// Which screenshot illustrates each line.
+const SHOT = { home: 'home', pln: 'pln', ukdates: 'ukdates', import: 'spending', bills: 'bills', months: 'months', goals: 'goals' };
+const screen = (lang, scheme, name) => url(path.join(DIR, 'screens', `${lang}-${scheme}-${SHOT[name] ?? name}.png`));
 
 // ---------------------------------------------------------------- shared look
 const BASE_CSS = `
@@ -112,13 +121,13 @@ function images(lang) {
   // Link preview / Open Graph (1200×630)
   add('og-image', 1200, 630, page(1200, 630, 'dark', `
     <div style="position:absolute;left:80px;top:80px">${logo(56, 'dark')}</div>
-    <div style="position:absolute;left:80px;top:205px">${head(c.home[0], c.tagline, { size: 82, subSize: 30, width: 600 })}</div>
-    <div style="position:absolute;left:80px;bottom:70px" class="pill" ><i></i>${c.madeFor.split(' · ')[0]}</div>
-    ${phone({ src: screen(lang, 'light', 'home'), w: 300, x: 760, y: 70, rot: -4, z: 2 })}
-    ${phone({ src: screen(lang, 'dark', 'months'), w: 260, x: 960, y: 150, rot: 6 })}`));
+    <div style="position:absolute;left:80px;top:190px">${head(c.hero[0], c.hero[1], { size: 72, subSize: 28, width: 620 })}</div>
+    <div style="position:absolute;left:80px;bottom:70px;font-size:22px" class="pill" ><i></i>${c.madeFor}</div>
+    ${phone({ src: screen(lang, 'light', 'pln'), w: 300, x: 760, y: 70, rot: -4, z: 2 })}
+    ${phone({ src: screen(lang, 'dark', 'home'), w: 260, x: 960, y: 150, rot: 6 })}`));
 
   // Social squares (1080×1080), alternating dark/light
-  const squares = [['home', 'dark', 'light'], ['add', 'light', 'dark'], ['bills', 'dark', 'light'], ['months', 'light', 'dark'], ['goals', 'dark', 'light']];
+  const squares = [['home', 'dark', 'light'], ['pln', 'light', 'dark'], ['ukdates', 'dark', 'light'], ['import', 'light', 'dark'], ['goals', 'dark', 'light']];
   for (const [key, theme, shot] of squares) {
     add(`square-${key}`, 1080, 1080, page(1080, 1080, theme, `
       <div style="position:absolute;inset:84px 84px 0;display:flex;flex-direction:column">
@@ -139,23 +148,23 @@ function images(lang) {
   // Story (1080×1920)
   add('story', 1080, 1920, page(1080, 1920, 'dark', `
     <div style="position:absolute;left:90px;top:150px">${logo(64, 'dark')}</div>
-    <div style="position:absolute;left:90px;top:300px">${head(c.home[0], c.tagline, { size: 120, subSize: 40, width: 900 })}</div>
-    ${phone({ src: screen(lang, 'dark', 'bills'), w: 500, x: 90, y: 860, rot: -5 })}
+    <div style="position:absolute;left:90px;top:300px">${head(c.hero[0], c.hero[1], { size: 112, subSize: 40, width: 900 })}</div>
+    ${phone({ src: screen(lang, 'dark', 'pln'), w: 500, x: 90, y: 860, rot: -5 })}
     ${phone({ src: screen(lang, 'light', 'home'), w: 540, x: 470, y: 800, rot: 4, z: 2 })}
     <div style="position:absolute;left:0;right:0;bottom:90px;text-align:center;font-size:36px"><span class="pill"><i></i>${c.cta}</span></div>`));
 
   // Headers: X / Twitter (1500×500) and LinkedIn (1584×396)
   add('banner-x', 1500, 500, page(1500, 500, 'dark', `
-    <div style="position:absolute;left:80px;top:120px">${head(c.home[0], c.tagline, { size: 84, subSize: 28, width: 760 })}</div>
+    <div style="position:absolute;left:80px;top:120px">${head(c.hero[0], c.hero[1], { size: 72, subSize: 26, width: 800 })}</div>
     ${phone({ src: screen(lang, 'light', 'home'), w: 260, x: 960, y: 80, rot: -6, z: 2 })}
-    ${phone({ src: screen(lang, 'dark', 'bills'), w: 240, x: 1180, y: 150, rot: 7 })}`));
+    ${phone({ src: screen(lang, 'dark', 'pln'), w: 240, x: 1180, y: 150, rot: 7 })}`));
   add('banner-linkedin', 1584, 396, page(1584, 396, 'dark', `
-    <div style="position:absolute;left:520px;top:92px">${head(c.home[0], c.tagline, { size: 76, subSize: 26, width: 640 })}</div>
+    <div style="position:absolute;left:520px;top:92px">${head(c.hero[0], c.tagline, { size: 60, subSize: 26, width: 660 })}</div>
     ${phone({ src: screen(lang, 'light', 'home'), w: 220, x: 1200, y: 60, rot: -6, z: 2 })}
-    ${phone({ src: screen(lang, 'dark', 'months'), w: 200, x: 1380, y: 110, rot: 7 })}`));
+    ${phone({ src: screen(lang, 'dark', 'pln'), w: 200, x: 1380, y: 110, rot: 7 })}`));
 
   // App Store–style screenshots (1290×2796, iPhone 6.9")
-  const store = [['home', 'dark', 'light'], ['add', 'light', 'light'], ['bills', 'dark', 'dark'], ['months', 'light', 'dark'], ['goals', 'dark', 'light']];
+  const store = [['home', 'dark', 'light'], ['pln', 'light', 'light'], ['ukdates', 'dark', 'dark'], ['import', 'light', 'dark'], ['goals', 'dark', 'light']];
   store.forEach(([key, theme, shot], i) => {
     add(`appstore-${i + 1}-${key}`, 1290, 2796, page(1290, 2796, theme, `
       <div style="position:absolute;inset:210px 110px 0;display:flex;flex-direction:column">
@@ -172,13 +181,13 @@ function videoPage(lang, w, h) {
   const c = COPY[lang];
   const land = w > h;
   const scenes = [
-    ['home', 'light'], ['add', 'light'], ['bills', 'dark'], ['months', 'light'],
+    ['home', 'light'], ['pln', 'light'], ['ukdates', 'dark'], ['import', 'light'],
   ];
   const pw = land ? 430 : 640; // phone width
   const phones = scenes.map(([key, scheme], i) =>
     phone({ src: screen(lang, scheme, key), w: pw, x: land ? 1260 : (w - pw) / 2, y: land ? 120 : 760, cls: `ph ph${i}` })).join('');
   const heads = scenes.map(([key], i) => `<div class="hd hd${i}">${head(c[key][0], c[key][1], { size: land ? 104 : 112, subSize: land ? 34 : 40, width: land ? 1000 : 900 })}</div>`).join('');
-  const T = { intro: 2.4, scene: 3.4, privacy: 3.4, end: 3.6 };
+  const T = { intro: 2.4, scene: 3.4, privacy: 3.4, end: 4.0 }; // must match make-audio.py
   const total = T.intro + scenes.length * T.scene + T.privacy + T.end;
   return {
     total,
@@ -307,7 +316,7 @@ async function renderVideo(browser, lang, w, h, name) {
     console.log(`Images: marketing/out/${lang}/`);
     if (!noVideo) {
       await renderVideo(browser, lang, 1080, 1920, 'promo-vertical');
-      if (lang === 'en') await renderVideo(browser, lang, 1920, 1080, 'promo-landscape');
+      await renderVideo(browser, lang, 1920, 1080, 'promo-landscape');
     }
   }
   await browser.close();

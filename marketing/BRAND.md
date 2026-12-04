@@ -8,16 +8,32 @@ The promise behind it is trust: **Budgeting that never sees your bank login.** T
 
 *Kasa* is Polish for cash, or the till. Kasa is made for life in the UK, in English and Polish.
 
+## Audience
+
+The marketing speaks to **Poles living in the UK**: people paid in pounds who still send money home, fly back for Christmas and bank with both PKO and Monzo. They often deal with UK paperwork (council tax, Self Assessment, TV licence, MOT) in a second language. Lead with what no UK budgeting app offers them:
+
+1. **Pounds and złoty.** Enter amounts in zł, converted at that day's NBP rate.
+2. **UK paperwork, on time.** A reminder before each deadline, explained in Polish.
+3. **Polish and UK banks.** Statements from PKO BP, mBank, ING, Santander, Pekao and Millennium as well as Monzo, Revolut, Starling and the high-street banks.
+4. **In Polish.** The whole app, not just the adverts.
+
+Polish is the main language for this campaign, with English versions for bilingual and second-generation audiences. Keep UK terms such as *council tax* and *Self Assessment* in English inside Polish copy: that's what people see on their letters. Don't lean on stereotypes or flag-waving. The tone is a friend who has lived here a while.
+
 ## Lines
 
 | Use | English | Polski |
 |---|---|---|
+| Campaign | Made for Poles in the UK. | Stworzona dla Polaków w UK. |
+| Tagline | Budgeting for Poles in the UK. | Twój budżet w UK – po polsku. |
+| Złoty | Pounds and złoty. One app. | Funty i złotówki. W jednej aplikacji. |
+| UK paperwork | UK paperwork, on time. | Brytyjskie sprawy na czas. |
+| Banks | From PKO to Monzo. | Od PKO po Monzo. |
 | Headline | Know what's left. | Wiesz, ile zostało. |
 | Promise | Budgeting that never sees your bank login. | Budżet, który nigdy nie widzi Twojego logowania do banku. |
 | Logging | Type it. Tap it. Done. | Wpisz. Stuknij. Gotowe. |
 | Bills | Bills, before they bite. | Rachunki bez niespodzianek. |
 | Months | Months that follow your payday. | Miesiąc od wypłaty do wypłaty. |
-| Saving | Saving you can see. | Oszczędności, które widać. |
+| Saving | Saving for the trip home. | Odkładaj na bilety do domu. |
 | Privacy | Never sees your bank login. | Nigdy nie widzi Twojego logowania do banku. |
 | Call to action | Add Kasa to your home screen | Dodaj Kasę do ekranu głównego |
 
@@ -68,7 +84,7 @@ Most of the design is ink and paper. Green is the accent, not the background.
 
 ## Imagery
 
-- Show the real app with believable demo data (made up, never a real account). The screenshots come from `capture-screens.cjs`.
+- Show the real app with believable demo data (made up, never a real account). The screenshots come from `capture-screens.cjs`. The demo person is Kasia: she rents in the UK, sends money to her mum in złoty and is saving for Christmas in Poland.
 - Use phone frames on ink or paper, with a soft green glow. No stock photos of people holding cash.
 
 ## Files and how to rebuild them
@@ -81,12 +97,12 @@ npm run marketing -- --no-video
 ```
 
 - `out/<lang>/og-image.png` (1200×630) is the link preview. The English one is also `public/og-image.png`.
-- `square-*.png` (1080×1080) are Instagram and Facebook posts, one per feature, plus privacy.
+- `square-*.png` (1080×1080) are Instagram and Facebook posts: home, złoty (`pln`), UK dates, bank import, saving and privacy. Polish Facebook groups in the UK are a good place for them.
 - `story.png` (1080×1920) is for Instagram and TikTok stories.
 - `banner-x.png` (1500×500) and `banner-linkedin.png` (1584×396) are profile headers.
 - `appstore-*.png` (1290×2796) are App Store–style screenshots for the iPhone 6.9″ size.
-- `promo-vertical.mp4` (1080×1920, 23s, with sound) is for Reels, TikTok and Shorts.
-- `promo-landscape.mp4` (1920×1080, English) is for YouTube and the web.
+- `promo-vertical.mp4` (1080×1920, about 23s, with sound) is for Reels, TikTok and Shorts, in both languages.
+- `promo-landscape.mp4` (1920×1080) is for YouTube and the web, in both languages.
 
 ## Sound
 
@@ -94,6 +110,6 @@ The videos have a voiceover, music and sound effects, built by `make-audio.py` i
 
 - **Voiceover:** `audio/vo-en.mp3` and `audio/vo-pl.mp3`, made with ElevenLabs text-to-speech. `audio/vo-lines.json` says where each line starts and ends, so each one lands on its scene. If you re-record, update those timings. Check that your ElevenLabs plan allows commercial use before posting.
 - **Music:** an original track in F major (about 141 BPM, so each scene is two bars), synthesised from scratch in `make-audio.py`. It uses no samples, so there's nothing to license. It ducks under the voice.
-- **Sound effects** are also synthesised: a pop and sparkle for the logo, whooshes between scenes, taps and a soft till "ka-ching" on *Type it. Tap it. Done.*, a reminder ding on bills, a lock click on privacy, and a three-note sound logo on the end card.
+- **Sound effects** are also synthesised: a pop and sparkle for the logo, whooshes between scenes, two taps and a soft till "ka-ching" as złoty turn into pounds, a reminder ding on UK dates, a pop as a statement imports, a lock click on privacy, and a three-note sound logo on the end card.
 
 Turn the sound off by deleting the soundtrack WAVs before running `render.cjs`, or mute it where you post. Change the web address shown on the end card in `render.cjs` (`SITE`) once Kasa has its own domain.
