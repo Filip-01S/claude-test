@@ -27,6 +27,7 @@ import { useMeta } from '../lib/meta';
 import { NetWorthCard, useAccounts } from '../components/NetWorth';
 import { BackupNudge } from '../components/BackupNudge';
 import { MonthReviewCard } from '../components/MonthReview';
+import { noteTitle } from '../lib/tags';
 import { t, tx, tp } from '../lib/i18n';
 
 export function Dashboard({
@@ -269,9 +270,9 @@ function RecentList({ onOpenSpending }: { onOpenSpending: () => void }) {
                   {c?.emoji ?? '•'}
                 </span>
                 <span className="row-main">
-                  <span className="row-title">{e.note || c?.name || t("Uncategorised")}</span>
+                  <span className="row-title">{noteTitle(e.note) || c?.name || t("Uncategorised")}</span>
                   <span className="row-sub">
-                    {e.note ? `${c?.name ?? t("Uncategorised")} · ` : ''}
+                    {noteTitle(e.note) ? `${c?.name ?? t("Uncategorised")} · ` : ''}
                     {friendlyDate(e.date)}
                   </span>
                 </span>

@@ -89,4 +89,18 @@ export const plMore: Record<string, string | string[]> = {
   "Tomorrow: {0}": "Jutro: {0}",
   "In a week: {0}": "Za tydzień: {0}",
   "Due {0}. Open Kasa for what to do.": "Termin {0}. Otwórz Kasę, aby zobaczyć, co zrobić.",
+  // Złoty entries
+  "Pounds – switch to złoty": "Funty – przełącz na złote",
+  "Złoty – switch to pounds": "Złote – przełącz na funty",
+  "Amount in złoty": "Kwota w złotych",
+  "≈ {0} · £1 = {1} zł (NBP, {2})": "≈ {0} · 1 £ = {1} zł (NBP, {2})",
+  "Couldn’t get the NBP rate. Złoty per £1:": "Nie udało się pobrać kursu NBP. Złotych za 1 £:",
+  "Złoty per £1": "Złotych za 1 £",
+  "Getting the NBP rate…": "Pobieranie kursu NBP…",
+  "Entered as {0} at £1 = {1} zł": "Wpisano jako {0} po kursie 1 £ = {1} zł",
+  "Let me enter amounts in złoty": "Pozwól wpisywać kwoty w złotych",
+  "Converted to pounds at the NBP rate for the day.": "Przeliczane na funty po kursie NBP z danego dnia.",
+  "{0} publishes the exchange rates Kasa uses when you enter an amount in złoty. Your device asks the NBP's public website for the pound rate on a date – nothing about you or your money is sent, though like any website it sees your IP address.": "{0} publikuje kursy walut, których Kasa używa, gdy wpisujesz kwotę w złotych. Twoje urządzenie pyta publiczną stronę NBP o kurs funta z danego dnia – nie wysyła nic o Tobie ani o Twoich pieniądzach, choć jak każda strona internetowa NBP widzi Twój adres IP.",
+  "Narodowy Bank Polski (NBP)": "Narodowy Bank Polski (NBP)",
+  "In złoty: {0} ({1}) · {2}": "W złotych: {0} ({1}) · {2}",
 };

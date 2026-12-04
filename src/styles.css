@@ -1179,3 +1179,14 @@ html[lang='pl'] .tabbar span { font-size: 0.6rem; letter-spacing: -0.01em; white
 /* UK dates */
 .sheet-sub { margin: 8px 0 0; font-size: 0.95rem; }
 .uk-date-detail { margin: 0 0 10px; padding: 0 2px; color: var(--text-2); }
+
+/* Złoty entries */
+.cur-toggle { border: 0; background: var(--surface-2); border-radius: 12px; padding: 4px 10px; font: inherit; font-size: 2rem; font-weight: 700; color: var(--text-2); cursor: pointer; margin-right: 6px; }
+.fx-line { margin: -6px 0 4px; text-align: center; color: var(--text-2); }
+.fx-manual { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+.fx-manual input { width: 90px; min-height: 36px; padding: 6px 10px; }
+
+.pln-summary { margin: 0 4px 10px; }
+.pln-mini { background: var(--surface-2); }
+.pln-setting { margin-top: 12px; }
+.block { display: block; }

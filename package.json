@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "icons": "node scripts/make-icons.mjs",
     "test": "npm run test:unit && npm run test:e2e",
-    "test:unit": "tsx tests/unit/bankImport.test.ts && tsx tests/unit/priceRises.test.ts && tsx tests/unit/debt.test.ts && tsx tests/unit/forecast.test.ts && tsx tests/unit/deviceUnlock.test.ts && tsx tests/unit/invoices.test.ts && tsx tests/unit/reminders.test.ts && tsx tests/unit/e2e.test.ts && tsx tests/unit/review.test.ts && tsx tests/unit/tags.test.ts && tsx tests/unit/ious.test.ts && tsx tests/unit/ukDates.test.ts && tsx tests/unit/i18n.test.ts",
+    "test:unit": "tsx tests/unit/bankImport.test.ts && tsx tests/unit/priceRises.test.ts && tsx tests/unit/debt.test.ts && tsx tests/unit/forecast.test.ts && tsx tests/unit/deviceUnlock.test.ts && tsx tests/unit/invoices.test.ts && tsx tests/unit/reminders.test.ts && tsx tests/unit/e2e.test.ts && tsx tests/unit/review.test.ts && tsx tests/unit/tags.test.ts && tsx tests/unit/ious.test.ts && tsx tests/unit/ukDates.test.ts && tsx tests/unit/fx.test.ts && tsx tests/unit/i18n.test.ts",
     "test:e2e": "bash scripts/test-e2e.sh",
     "test:sql": "bash scripts/test-sql.sh"
   },

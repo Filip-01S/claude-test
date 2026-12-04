@@ -7,6 +7,7 @@ import { useData } from '../lib/data';
 import { addDays, fromISODate, money, monthLabel, monthShort, toISODate, today, ukDate } from '../lib/format';
 import { useMonths } from '../lib/months';
 import { useAnalysis } from './Savings';
+import { noteTitle } from '../lib/tags';
 import { t, tx, tp } from '../lib/i18n';
 
 /** A "Wrapped"-style look back over a year of your money. */
@@ -38,10 +39,11 @@ export function YearReview() {
 
     const shops = new Map<string, { name: string; total: number; count: number }>();
     for (const e of yearExp) {
-      if (!e.note) continue;
-      const k = merchantKey(e.note);
+      const shop = noteTitle(e.note);
+      if (!shop) continue;
+      const k = merchantKey(shop);
       if (!k) continue;
-      const cur = shops.get(k) ?? { name: e.note, total: 0, count: 0 };
+      const cur = shops.get(k) ?? { name: shop, total: 0, count: 0 };
       cur.total += e.amount;
       cur.count++;
       shops.set(k, cur);
@@ -140,7 +142,7 @@ export function YearReview() {
               <div className="wrap-tile">
                 <span className="wrap-k">{t("Biggest purchase")}</span>
                 <span className="wrap-v">{money(r.biggest.amount)}</span>
-                <span className="wrap-s">{r.biggest.note || categoryById.get(r.biggest.category_id ?? '')?.name || t("Uncategorised")} · {ukDate(r.biggest.date)}</span>
+                <span className="wrap-s">{noteTitle(r.biggest.note) || categoryById.get(r.biggest.category_id ?? '')?.name || t("Uncategorised")} · {ukDate(r.biggest.date)}</span>
               </div>
             )}
             {analysis.recurringMonthly > 0 && (

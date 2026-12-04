@@ -7,7 +7,9 @@ import { useData } from '../lib/data';
 import { useMonths } from '../lib/months';
 import { currentMonth, friendlyDate, money, monthShort, ukDate } from '../lib/format';
 import { t, tx, tp } from '../lib/i18n';
-import { stripTags, tagQuery, tagTotals, tagsOf } from '../lib/tags';
+import { noteTitle, tagQuery, tagTotals, tagsOf } from '../lib/tags';
+import { plnOf } from '../lib/fx';
+import { plnFmt } from '../components/EntrySheet';
 
 /** List of spending or income with month + category/source filters. Tap a row to edit. */
 export function Transactions({ kind, onEdit }: { kind: 'expense' | 'income'; onEdit: (t: EntryTarget) => void }) {
@@ -45,6 +47,15 @@ export function Transactions({ kind, onEdit }: { kind: 'expense' | 'income'; onE
   }, [isSpend, expenses, income, month, q, expenseMonth, incomeMonth]);
 
   const total = rows.reduce((s, r) => s + r.amount, 0);
+  // Entries typed in złoty: what they came to in zł and in £.
+  const pln = useMemo(() => {
+    let zl = 0, gbp = 0, n = 0;
+    for (const r of rows) {
+      const p = plnOf(r.note);
+      if (p) { zl += p.pln; gbp += r.amount; n++; }
+    }
+    return { zl, gbp, n };
+  }, [rows]);
 
   // Group by day
   const groups = useMemo(() => {
@@ -110,6 +121,12 @@ export function Transactions({ kind, onEdit }: { kind: 'expense' | 'income'; onE
         </div>
       </div>
 
+      {pln.n > 0 && (
+        <p className="muted small pln-summary">
+          {tx('In złoty: {0} ({1}) · {2}', [<strong key="z">{plnFmt(pln.zl)}</strong>, money(pln.gbp), tp(pln.n, '{n} entry', '{n} entries')])}
+        </p>
+      )}
+
       {groups.length === 0 ? (
         <section className="card">
           <Empty icon={isSpend ? '🧾' : '💷'}>
@@ -150,10 +167,11 @@ export function Transactions({ kind, onEdit }: { kind: 'expense' | 'income'; onE
                         {isSpend ? (cat?.emoji ?? '•') : '£'}
                       </span>
                       <span className="row-main">
-                        <span className="row-title">{stripTags(r.note) || name}</span>
+                        <span className="row-title">{noteTitle(r.note) || name}</span>
                         {(r.note || r.bm !== r.date.slice(0, 7)) && (
                           <span className="row-sub">
-                            {stripTags(r.note) ? name : ''}
+                            {noteTitle(r.note) ? name : ''}
+                            {plnOf(r.note) && <span className="tag-mini pln-mini">{plnFmt(plnOf(r.note)!.pln)}</span>}
                             {tagsOf(r.note).map((tg) => (
                               <span key={tg} className="tag-mini">#{tg}</span>
                             ))}

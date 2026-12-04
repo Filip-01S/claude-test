@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useData } from '../lib/data';
-import { monthLabel, money, parseAmount, today } from '../lib/format';
+import { monthLabel, money, parseAmount, today, ukDate } from '../lib/format';
 import { budgetMonth, useMonths } from '../lib/months';
 import type { Expense, Income } from '../lib/types';
 import { Icon, Sheet, errorText, useToast } from './ui';
 import { SplitForm } from './SplitSheet';
 import { addTag, tagTotals, tagsOf } from '../lib/tags';
-import { t, tx } from '../lib/i18n';
+import { lang, locale, t, tx } from '../lib/i18n';
+import { useMeta } from '../lib/meta';
+import { gbpRate, lastKnownRate, plnOf, plnToGbp, stripPln, withPln, type Rate } from '../lib/fx';
 
 export type EntryKind = 'expense' | 'income';
 
@@ -29,7 +31,14 @@ export function EntrySheet({ target, onClose }: { target: EntryTarget; onClose: 
   const prefill = target.existing ? undefined : target.prefill;
   const [amount, setAmount] = useState(target.existing ? target.existing.amount.toFixed(2) : (prefill?.amount ?? ''));
   const [date, setDate] = useState(target.existing?.date ?? today());
-  const [note, setNote] = useState(target.existing?.note ?? prefill?.note ?? '');
+  const existingPln = plnOf(target.existing?.note);
+  const [note, setNote] = useState(stripPln(target.existing?.note ?? prefill?.note ?? ''));
+  // Złoty entries: type the amount in zł, saved in £ at the NBP rate for that day.
+  const [plnOn] = useMeta('pln_entries', plnPref);
+  const [currency, setCurrency] = useState<'GBP' | 'PLN'>('GBP');
+  const [rate, setRate] = useState<Rate | null>(null);
+  const [rateFailed, setRateFailed] = useState(false);
+  const [manualRate, setManualRate] = useState('');
   const [pick, setPick] = useState<string | null>(
     target.existing ? (target.kind === 'expense' ? target.existing.category_id : target.existing.source_id) : (prefill?.refId ?? null),
   );
@@ -43,13 +52,33 @@ export function EntrySheet({ target, onClose }: { target: EntryTarget; onClose: 
     if (!editing) amountRef.current?.focus();
   }, [editing]);
 
+  useEffect(() => {
+    if (currency !== 'PLN') return;
+    let live = true;
+    setRate(null);
+    setRateFailed(false);
+    gbpRate(date, today())
+      .then((r) => live && setRate(r))
+      .catch(() => {
+        if (!live) return;
+        setRateFailed(true);
+        const last = lastKnownRate();
+        setManualRate((m) => m || (last ? String(last) : ''));
+      });
+    return () => {
+      live = false;
+    };
+  }, [currency, date]);
+  const effRate = currency === 'PLN' ? (rate?.rate ?? (Number(manualRate.replace(',', '.')) || 0)) : 0;
+
   const options =
     kind === 'expense'
       ? categories.map((c) => ({ id: c.id, label: c.name, emoji: c.emoji ?? '•', color: categoryColor(c.id) }))
       : income_sources.map((s) => ({ id: s.id, label: s.name, emoji: '£', color: 'var(--income)' }));
 
   async function save(chosen: string | null) {
-    const value = parseAmount(amount);
+    const typed = parseAmount(amount);
+    const value = currency === 'PLN' ? plnToGbp(typed, effRate) : typed;
     if (!(value > 0)) {
       setShake(true);
       setTimeout(() => setShake(false), 400);
@@ -57,7 +86,9 @@ export function EntrySheet({ target, onClose }: { target: EntryTarget; onClose: 
       return;
     }
     setBusy(true);
-    const base = { amount: value, date, note: note.trim() || null };
+    const keepPln = currency === 'GBP' && existingPln && target.existing && value === target.existing.amount;
+    const finalNote = currency === 'PLN' ? withPln(note, typed, effRate) : keepPln ? withPln(note, existingPln.pln, existingPln.rate) : note.trim();
+    const base = { amount: value, date, note: finalNote || null };
     try {
       if (kind === 'expense') {
         const row = { ...base, category_id: chosen };
@@ -132,19 +163,48 @@ export function EntrySheet({ target, onClose }: { target: EntryTarget; onClose: 
           </div>
         )}
 
-        <label className={`amount-field ${kind === 'expense' ? 'spend' : 'income'}${shake ? ' shake' : ''}`}>
-          <span className="currency">£</span>
+        <div className={`amount-field ${kind === 'expense' ? 'spend' : 'income'}${shake ? ' shake' : ''}`}>
+          {plnOn && !editing ? (
+            <button
+              type="button"
+              className="currency cur-toggle"
+              aria-label={currency === 'GBP' ? t('Pounds – switch to złoty') : t('Złoty – switch to pounds')}
+              onClick={() => setCurrency((c) => (c === 'GBP' ? 'PLN' : 'GBP'))}
+            >
+              {currency === 'GBP' ? '£' : 'zł'}
+            </button>
+          ) : (
+            <span className="currency">£</span>
+          )}
           <input
             ref={amountRef}
             inputMode="decimal"
             enterKeyHint="done"
             autoComplete="off"
             placeholder="0.00"
-            aria-label={t("Amount in pounds")}
+            aria-label={currency === 'PLN' ? t('Amount in złoty') : t("Amount in pounds")}
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
           />
-        </label>
+        </div>
+        {currency === 'PLN' && (
+          <div className="fx-line small">
+            {rate ? (
+              <span>
+                {t('≈ {0} · £1 = {1} zł (NBP, {2})', [money(plnToGbp(parseAmount(amount) || 0, rate.rate)), rate.rate.toLocaleString(locale(), { maximumFractionDigits: 4 }), ukDate(rate.date)])}
+              </span>
+            ) : rateFailed ? (
+              <label className="fx-manual">
+                <span>{t('Couldn’t get the NBP rate. Złoty per £1:')}</span>
+                <input inputMode="decimal" value={manualRate} onChange={(e) => setManualRate(e.target.value)} aria-label={t('Złoty per £1')} />
+                {effRate > 0 && <span>≈ {money(plnToGbp(parseAmount(amount) || 0, effRate))}</span>}
+              </label>
+            ) : (
+              <span className="muted">{t('Getting the NBP rate…')}</span>
+            )}
+          </div>
+        )}
+        {editing && existingPln && <p className="muted small fx-line">{t('Entered as {0} at £1 = {1} zł', [plnFmt(existingPln.pln), existingPln.rate])}</p>}
 
         <div className="row-2">
           <input type="date" aria-label={t("Date")} value={date} onChange={(e) => setDate(e.target.value || today())} />
@@ -223,3 +283,7 @@ export function EntrySheet({ target, onClose }: { target: EntryTarget; onClose: 
     </Sheet>
   );
 }
+
+/** Show the złoty option? On by default in Polish; can be switched in Settings. */
+export const plnPref = (raw: unknown) => (typeof raw === 'boolean' ? raw : lang() === 'pl');
+export const plnFmt = (n: number) => new Intl.NumberFormat(locale(), { style: 'currency', currency: 'PLN' }).format(n);

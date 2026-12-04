@@ -1,3 +1,5 @@
+import { stripPln } from './fx';
+
 /**
  * Tags are #words in an entry's note ("Flights #holiday"). They're read on the
  * device, so they work across categories and with end-to-end encryption.
@@ -14,6 +16,9 @@ export function tagsOf(note: string | null | undefined): string[] {
   }
   return out;
 }
+
+/** The note as a row title: no tags, no złoty marker. */
+export const noteTitle = (note: string | null | undefined) => stripTags(stripPln(note));
 
 /** The note without its tags (for the row title). */
 export function stripTags(note: string | null | undefined): string {
