@@ -31,6 +31,9 @@
 - **CSV export**, **delete all data** and **delete my account**.
 - **Contact & complaints** – messages to the owner with replies in the app; the admin inbox tracks the 30-day acknowledgement deadline.
 - **Two-factor sign-in** with an authenticator app (required for admins).
+- **Invoices** – create numbered invoices with line items and VAT, download them as PDFs, track unpaid and overdue ones, and mark them paid to log the income. Expected payments show in the forecast.
+- **Cash-flow forecast, price-rise alerts, a yearly bills pot and a debt planner.**
+- **Kasa Premium** – optional paid tier (Stripe); the admin decides which features are Premium. See [`docs/stripe-setup.md`](docs/stripe-setup.md).
 - **English and Polish** – switch in Settings or on the sign-in page (Polish is picked automatically on Polish phones). Text lives in `src/lib/i18n/`; `npm run test:unit` fails if any string lacks a translation.
 - UK formats throughout (£, DD/MM/YYYY), light and dark mode.
 

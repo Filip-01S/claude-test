@@ -25,6 +25,8 @@ import { Admin, usePendingCount } from './pages/Admin';
 import { AccessGate } from './pages/AccessGate';
 import { ProfileProvider, useProfile } from './lib/profile';
 import { PremiumProvider } from './lib/premium';
+import { InvoicesProvider } from './lib/invoices';
+import { IncomePage } from './pages/IncomePage';
 import { StorageNotice } from './components/StorageNotice';
 import { Months } from './pages/Months';
 import { Settings, type Theme } from './pages/Settings';
@@ -143,6 +145,7 @@ export default function App() {
       <AccessGate email={session.user.email ?? ''} onTerms={openTerms} onPrivacy={openPrivacy}>
       <PremiumProvider>
       <DataProvider key={session.user.id}>
+      <InvoicesProvider>
         <MonthsProvider userMeta={session.user.user_metadata}>
           <TargetsProvider userMeta={session.user.user_metadata}>
             <MetaProvider userMeta={session.user.user_metadata}>
@@ -152,6 +155,7 @@ export default function App() {
             </MetaProvider>
           </TargetsProvider>
         </MonthsProvider>
+      </InvoicesProvider>
       </DataProvider>
       </PremiumProvider>
       </AccessGate>
@@ -305,11 +309,19 @@ function Shell({ email, theme, setTheme, onPrivacy, onTerms }: { email: string; 
                 onOpenSpending={() => setTab('spending')}
                 onOpenSavings={() => setTab('goals')}
                 onOpenSettings={() => setTab('settings')}
+                onOpenInvoices={() => {
+                  try {
+                    sessionStorage.setItem('income-view', 'invoices');
+                  } catch {
+                    /* ignore */
+                  }
+                  setTab('income');
+                }}
               />
             )}
             {tab === 'months' && <Months />}
             {tab === 'spending' && <Transactions kind="expense" onEdit={setEntry} />}
-            {tab === 'income' && <Transactions kind="income" onEdit={setEntry} />}
+            {tab === 'income' && <IncomePage onEdit={setEntry} />}
             {tab === 'bills' && <Bills />}
             {tab === 'goals' && <Savings />}
             {tab === 'settings' && (

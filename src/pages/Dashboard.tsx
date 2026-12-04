@@ -21,6 +21,7 @@ import { useSafeToSpend } from '../lib/safeSpend';
 import { CategoryBars } from '../components/CategoryBars';
 import { PriceRiseAlerts } from '../components/PriceRises';
 import { ForecastCard } from '../components/Forecast';
+import { InvoiceAlert } from './Invoices';
 import { daysBetween, normalisePaydays, upcomingPaydays } from '../lib/features';
 import { useMeta } from '../lib/meta';
 import { NetWorthCard, useAccounts } from '../components/NetWorth';
@@ -32,11 +33,13 @@ export function Dashboard({
   onOpenSpending,
   onOpenSavings,
   onOpenSettings,
+  onOpenInvoices,
 }: {
   onOpenBills: () => void;
   onOpenSpending: () => void;
   onOpenSavings: () => void;
   onOpenSettings: () => void;
+  onOpenInvoices: () => void;
 }) {
   const savings = useAnalysis();
   const [paydays] = useMeta('payday', normalisePaydays);
@@ -175,6 +178,7 @@ export function Dashboard({
           <div className="a-payday">
             <ExpectedPay />
             <PriceRiseAlerts />
+            <InvoiceAlert onOpen={onOpenInvoices} />
           </div>
 
           <div className="a-backup">

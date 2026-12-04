@@ -1,8 +1,10 @@
 import { createClient } from '@supabase/supabase-js';
 
-const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+// import.meta.env is filled in by Vite; it's missing when code runs in plain Node (unit tests).
+const env = (import.meta.env ?? {}) as Record<string, string | undefined>;
+const url = env.VITE_SUPABASE_URL;
 // Publishable key only (sb_publishable_…). Never a secret / service_role key.
-const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
+const publishableKey = env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
 export const configError =
   !url || !publishableKey
