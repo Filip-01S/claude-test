@@ -512,6 +512,38 @@ async function test(name, fn) {
     await ctx.close();
   });
 
+  await test('tags', async () => {
+    const ctx = await newCtx();
+    const db = sampleDb();
+    db.expenses[0].note = 'Tesco #holiday';
+    db.expenses[1].note = 'Lunch #holiday #work';
+    const { db: live } = await mockSupabase(ctx, { db, meta: { onboarded: true } });
+    const page = await ctx.newPage();
+    const errs = errorsOf(page);
+    await page.goto(BASE + '#spending');
+    await page.reload();
+    await page.waitForSelector('.tag-strip');
+    const strip = await page.textContent('.tag-strip');
+    ok(/#holiday/.test(strip) && /£50\.68/.test(strip) && /#work/.test(strip), 'tags: chips with totals for the month');
+    await page.click('.tag-chip:has-text("#holiday")');
+    await page.waitForFunction(() => document.querySelectorAll('.day-group li').length === 2);
+    ok((await page.textContent('.total-pill')).includes('£50.68'), 'tags: tapping a tag filters the list and totals it');
+    ok(await page.isVisible('.row-title:text-is("Tesco")') && await page.isVisible('.tag-mini:has-text("#holiday")'), 'tags: shown as chips, not in the title');
+    await page.click('.tag-chip:has-text("#holiday")');
+    await page.waitForFunction(() => document.querySelectorAll('.day-group li').length > 2);
+    await page.click('.fab');
+    await page.waitForSelector('.sheet');
+    await page.fill('.amount-field input', '12');
+    await page.fill('input[aria-label="Note"]', 'Sun cream');
+    await page.click('.sheet .tag-chip:has-text("#holiday")');
+    ok((await page.inputValue('input[aria-label="Note"]')) === 'Sun cream #holiday', 'tags: quick-add chip adds the tag to the note');
+    await page.click('.sheet .tile >> nth=0');
+    await page.waitForSelector('.sheet', { state: 'detached' });
+    ok(live.expenses.some((e) => e.note === 'Sun cream #holiday' && e.amount === 12), 'tags: saved with the entry');
+    ok(errs.length === 0, 'tags: no console errors ' + errs.join(' | '));
+    await ctx.close();
+  });
+
   await test('month review', async () => {
     const ctx = await newCtx();
     const { authPuts } = await mockSupabase(ctx, { meta: { onboarded: true } });
@@ -571,6 +603,7 @@ async function test(name, fn) {
     ok(await page.evaluate(() => !!document.activeElement?.closest('.sheet')), 'accessibility: focus moves into an opened sheet');
     for (let i = 0; i < 40; i++) await page.keyboard.press('Tab');
     ok(await page.evaluate(() => !!document.activeElement?.closest('.sheet')), 'accessibility: Tab stays inside the sheet');
+    await page.waitForFunction(() => document.getAnimations().every((an) => an.playState !== 'running'));
     const p = await problems(page);
     ok(p.length === 0, 'accessibility: add-entry sheet passes ' + p.join(' | '));
     await page.keyboard.press('Escape');

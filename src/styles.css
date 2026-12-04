@@ -1155,3 +1155,12 @@ html[lang='pl'] .tabbar span { font-size: 0.6rem; letter-spacing: -0.01em; white
 .review-top li { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--line, rgba(0, 0, 0, 0.06)); }
 .review-tip { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: 12px; background: var(--surface-2); }
 .review-tip p { margin: 0; font-size: 0.92rem; }
+
+/* Tags */
+.tag-strip { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 6px; scrollbar-width: none; }
+.tag-strip::-webkit-scrollbar { display: none; }
+.tag-strip.compact { margin-top: -4px; }
+.tag-chip { flex: none; border: 0; border-radius: 999px; padding: 6px 12px; min-height: 32px; font: inherit; font-size: 0.85rem; font-weight: 600; background: var(--surface-2); color: var(--text); cursor: pointer; }
+.tag-chip.on { background: var(--accent); color: var(--accent-text); }
+.tag-chip.on .muted { color: inherit; opacity: 0.8; }
+.tag-mini { margin-left: 6px; font-weight: 600; color: var(--text-2); }
