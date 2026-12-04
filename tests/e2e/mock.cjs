@@ -107,8 +107,10 @@ async function mockSupabase(ctx, { db = sampleDb(), meta = {}, profile, adminToo
     if (meth === 'HEAD') { const n = db[table].filter(match).length; return route.fulfill({ status: 200, headers: { 'content-range': `*/${n}`, 'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-range' }, body: '' }); }
     if (meth === 'GET') return table === 'profiles' || table === 'messages' || table === 'app_settings' ? send(db[table].filter(match)) : send(db[table]);
     if (meth === 'POST') { let body = JSON.parse(req.postData()); if (!Array.isArray(body)) body = [body];
+      if ((req.headers()['prefer'] || '').includes('merge-duplicates')) { const out = body.map((b) => { const ex = db[table].find((x) => x.id === b.id); if (ex) return Object.assign(ex, b); const c = { id: `id${++n}`, created_at: new Date().toISOString(), ...b }; db[table].push(c); return c; }); return send(out, 201); }
       if (body.some((b) => b.id && db[table].some((x) => x.id === b.id))) return route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ code: '23505', message: 'duplicate key value violates unique constraint' }) }); const created = body.map((b) => ({ id: `id${++n}`, created_at: new Date().toISOString(), sort_order: 0, note: null, emoji: null, ...(table === 'messages' ? { user_id: 'u1', status: 'open', reply: null, acknowledged_at: null, resolved_at: null } : {}), ...b })); db[table].push(...created); return send(created, 201); }
     if (meth === 'PATCH') { const row = db[table].find((x) => x.id === idEq); Object.assign(row, JSON.parse(req.postData())); return send([row]); }
+    if (meth === 'DELETE' && url.searchParams.get('enc') === 'not.is.null') { db[table] = db[table].filter((x) => !x.enc); return send([]); }
     if (meth === 'DELETE') { db[table] = idEq === 'not.is.null' ? [] : db[table].filter((x) => x.id !== idEq); return send([]); }
     return route.fulfill({ status: 405 });
   });
