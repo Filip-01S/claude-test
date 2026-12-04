@@ -1,5 +1,5 @@
 import type { Frequency } from './types';
-import { t, locale } from './i18n';
+import { t, locale, lang } from './i18n';
 
 const gbp = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' });
 const gbpShort = new Intl.NumberFormat('en-GB', {
@@ -128,6 +128,20 @@ const monthShortFmt = new Intl.DateTimeFormat(locale(), { month: 'short' });
 const cap = (s: string) => s.charAt(0).toLocaleUpperCase(locale()) + s.slice(1);
 // Polish month names are lower-case mid-sentence but start our labels, so capitalise them.
 export const monthLabel = (ym: string) => cap(monthLong.format(fromISODate(`${ym}-01`)));
+// Month names inside sentences. English just uses "December 2026"; Polish needs the right case and lower case:
+//   monthName → "grudzień 2026" (Jak minął grudzień?), monthIn → "grudniu 2026" (Zostało w grudniu),
+//   monthOf → "grudnia 2026" (do grudnia). Pass false to leave the year off.
+const PL_GEN = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
+const PL_LOC = ['styczniu', 'lutym', 'marcu', 'kwietniu', 'maju', 'czerwcu', 'lipcu', 'sierpniu', 'wrześniu', 'październiku', 'listopadzie', 'grudniu'];
+const monthOnly = new Intl.DateTimeFormat(locale(), { month: 'long' });
+function monthIn_(ym: string, withYear: boolean, pl: (m: number) => string) {
+  const [y, m] = ym.split('-').map(Number);
+  if (lang() !== 'pl') return withYear ? monthLabel(ym) : cap(monthOnly.format(fromISODate(`${ym}-01`)));
+  return withYear ? `${pl(m)} ${y}` : pl(m);
+}
+export const monthName = (ym: string, withYear = true) => monthIn_(ym, withYear, (m) => monthOnly.format(new Date(2000, m - 1, 1)));
+export const monthIn = (ym: string, withYear = true) => monthIn_(ym, withYear, (m) => PL_LOC[m - 1]);
+export const monthOf = (ym: string, withYear = true) => monthIn_(ym, withYear, (m) => PL_GEN[m - 1]);
 export const monthShort = (ym: string) => cap(monthShortFmt.format(fromISODate(`${ym}-01`)).replace(/\.$/, ''));
 export const inMonth = (iso: string, ym: string) => iso.startsWith(ym);
 

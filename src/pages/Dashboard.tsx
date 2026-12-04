@@ -8,6 +8,7 @@ import {
   friendlyDate,
   lastDayOfMonth,
   money,
+  monthIn,
   monthLabel,
   monthShort,
   nextDueDate,
@@ -117,7 +118,7 @@ export function Dashboard({
         <div className="dash-col dash-left">
           <section className="hero a-hero">
             <div className="hero-top">
-              <span className="label">{isCurrent ? t("Left this month") : t("Left in {0}", [monthLabel(month)])}</span>
+              <span className="label">{isCurrent ? t("Left this month") : t("Left in {0}", [monthIn(month)])}</span>
               <div className="month-switch">
                 <button type="button" className="arrow" aria-label={t("Previous month")} onClick={() => setMonth(shiftMonth(month, -1))}>
                   <Icon name="left" size={18} />

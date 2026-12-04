@@ -112,7 +112,7 @@ export function Terms({ onBack, onPrivacy }: { onBack: () => void; onPrivacy?: (
           {onPrivacy && (
             <p>
               {tx("How your data is handled is explained in the {0}.", [<button type="button" className="link-btn" onClick={onPrivacy}>
-                {t("privacy notice")}
+                {t("Privacy notice")}
               </button>])}
             </p>
           )}

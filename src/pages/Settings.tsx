@@ -18,7 +18,7 @@ import { ShareKasa } from './Install';
 import { LanguagePicker } from '../components/LanguagePicker';
 import { useProfile } from '../lib/profile';
 import { PlnSetting } from '../components/PlnSetting';
-import { t, tx, tp } from '../lib/i18n';
+import { lang, t, tx, tp } from '../lib/i18n';
 
 export type Theme = 'system' | 'light' | 'dark';
 
@@ -419,7 +419,8 @@ function MonthSettings() {
       () => toast({ text: t("Saved") }),
       (e) => toast({ text: errorText(e), error: true }),
     );
-  const ord = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`;
+  // English ordinals (25th); Polish strings add their own full stop (25.).
+  const ord = (n: number) => lang() === 'pl' ? String(n) : `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`;
 
   return (
     <section className="card">

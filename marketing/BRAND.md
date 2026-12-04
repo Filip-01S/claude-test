@@ -23,19 +23,19 @@ Polish is the main language for this campaign, with English versions for bilingu
 
 | Use | English | Polski |
 |---|---|---|
-| Campaign | Made for Poles in the UK. | Stworzona dla Polaków w UK. |
+| Campaign | Made for Poles in the UK. | Stworzona z myślą o Polakach w UK. |
 | Tagline | Budgeting for Poles in the UK. | Twój budżet w UK – po polsku. |
 | Złoty | Pounds and złoty. One app. | Funty i złotówki. W jednej aplikacji. |
-| UK paperwork | UK paperwork, on time. | Brytyjskie sprawy na czas. |
+| UK paperwork | UK paperwork, on time. | Brytyjskie terminy pod kontrolą. |
 | Banks | From PKO to Monzo. | Od PKO po Monzo. |
 | Headline | Know what's left. | Wiesz, ile zostało. |
-| Promise | Budgeting that never sees your bank login. | Budżet, który nigdy nie widzi Twojego logowania do banku. |
+| Promise | Budgeting that never sees your bank login. | Budżet domowy, który nigdy nie zna Twojego loginu do banku. |
 | Logging | Type it. Tap it. Done. | Wpisz. Stuknij. Gotowe. |
 | Bills | Bills, before they bite. | Rachunki bez niespodzianek. |
 | Months | Months that follow your payday. | Miesiąc od wypłaty do wypłaty. |
 | Saving | Saving for the trip home. | Odkładaj na bilety do domu. |
-| Privacy | Never sees your bank login. | Nigdy nie widzi Twojego logowania do banku. |
-| Call to action | Add Kasa to your home screen | Dodaj Kasę do ekranu głównego |
+| Privacy | Never sees your bank login. | Nigdy nie zna Twojego loginu do banku. |
+| Call to action | Add Kasa to your home screen | Dodaj Kasę do ekranu początkowego |
 
 Headlines are short and end with a **green full stop**, which echoes the wordmark.
 
@@ -108,7 +108,7 @@ npm run marketing -- --no-video
 
 The videos have a voiceover, music and sound effects, built by `make-audio.py` into `audio/soundtrack-<lang>.wav` and added by `render.cjs`.
 
-- **Voiceover:** `audio/vo-en.mp3` and `audio/vo-pl.mp3`, made with ElevenLabs text-to-speech. `audio/vo-lines.json` says where each line starts and ends, so each one lands on its scene. If you re-record, update those timings. Check that your ElevenLabs plan allows commercial use before posting.
+- **Voiceover:** `audio/vo-en.mp3` and `audio/vo-pl.mp3`, made with ElevenLabs text-to-speech. `audio/vo-lines.json` says where each line starts and ends, so each one lands on its scene. If you re-record, update those timings. In the Polish script, English terms are spelt the way a Pole says them (*kałnsil taks*, *self asesment*), so the Polish voice reads them with a natural Polish accent instead of switching to an English one; "UK" is said as *na Wyspach*. Check that your ElevenLabs plan allows commercial use before posting.
 - **Music:** an original track in F major (about 141 BPM, so each scene is two bars), synthesised from scratch in `make-audio.py`. It uses no samples, so there's nothing to license. It ducks under the voice.
 - **Sound effects** are also synthesised: a pop and sparkle for the logo, whooshes between scenes, two taps and a soft till "ka-ching" as złoty turn into pounds, a reminder ding on UK dates, a pop as a statement imports, a lock click on privacy, and a three-note sound logo on the end card.
 

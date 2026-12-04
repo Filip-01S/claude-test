@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { exportAllCSV, saveFile } from '../lib/csv';
 import { useData } from '../lib/data';
-import { currentMonth, monthLabel, shiftMonth, today } from '../lib/format';
+import { currentMonth, monthName, shiftMonth, today } from '../lib/format';
 import { useMonths } from '../lib/months';
 import { Icon, errorText, useToast } from './ui';
 import { t, tx } from '../lib/i18n';
@@ -46,7 +46,7 @@ export function BackupNudge() {
     <section className="card slim-row">
       <span className="slim-icon" aria-hidden="true"><Icon name="box" size={17} /></span>
       <span className="row-main">
-        <span className="row-title">{tx("Back up {0}", [monthLabel(prev).split(' ')[0]])}</span>
+        <span className="row-title">{tx("Back up {0}", [monthName(prev, false)])}</span>
         <span className="row-sub">{t("Everything as a CSV file")}</span>
       </span>
       <button type="button" className="btn soft small" onClick={() => void backup()}>

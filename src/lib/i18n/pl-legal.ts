@@ -95,7 +95,7 @@ export const plLegal: Record<string, string | string[]> = {
   "object to, or ask us to restrict, how we use it;": "wnieść sprzeciw wobec przetwarzania lub żądać jego ograniczenia;",
   "complain about how we handle your data.": "złożyć skargę na to, jak przetwarzamy Twoje dane.",
   "{0} please tell us first (see contact details above). We'll acknowledge your complaint within 30 days, look into it, keep you updated and tell you the outcome. You can also complain to the Information Commissioner's Office at any time: {1} or 0303 123 1113.":
-    "{0} najpierw daj znać nam (dane kontaktowe powyżej). Potwierdzimy otrzymanie skargi w ciągu 30 dni, rozpatrzymy ją, będziemy Cię informować i przekażemy wynik. W każdej chwili możesz też złożyć skargę do brytyjskiego urzędu ochrony danych (Information Commissioner's Office): {1} lub +44 303 123 1113.",
+    "{0} najpierw daj nam znać (dane kontaktowe powyżej). Potwierdzimy otrzymanie skargi w ciągu 30 dni, rozpatrzymy ją, będziemy Cię informować i przekażemy wynik. W każdej chwili możesz też złożyć skargę do brytyjskiego urzędu ochrony danych (Information Commissioner's Office): {1} lub +44 303 123 1113.",
   "Complaints:": "Skargi:",
   "ico.org.uk/make-a-complaint": "ico.org.uk/make-a-complaint",
   "Cookies and storage on your device": "Pliki cookie i dane na Twoim urządzeniu",
