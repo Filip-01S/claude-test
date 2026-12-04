@@ -70,7 +70,7 @@ export default defineConfig({
       manifest: {
         name: 'Kasa',
         short_name: 'Kasa',
-        description: 'Kasa – personal finance, kept simple',
+        description: 'Know what’s left – budgeting that never sees your bank login.',
         lang: 'en-GB',
         start_url: base,
         scope: base,

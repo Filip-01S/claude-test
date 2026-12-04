@@ -167,6 +167,16 @@ export function errorText(e: unknown): string {
 
 // ---------- Empty state ----------
 
+/** The Kasa wordmark: lower-case "kasa" with a green full stop. */
+export function Wordmark({ className = '' }: { className?: string }) {
+  return (
+    <span className={`wordmark ${className}`} role="img" aria-label="Kasa">
+      <span aria-hidden="true">kasa</span>
+      <span className="wordmark-dot" aria-hidden="true" />
+    </span>
+  );
+}
+
 export function Empty({ children }: { children: ReactNode; icon?: string }) {
   return (
     <div className="empty">

@@ -5,6 +5,7 @@ import { TERMS_VERSION } from '../lib/legal';
 import { isStandalone } from './Install';
 import { LanguagePicker } from '../components/LanguagePicker';
 import { Captcha, TURNSTILE_SITE_KEY, type CaptchaHandle } from '../components/Captcha';
+import { Wordmark } from '../components/ui';
 import { t, tx } from '../lib/i18n';
 
 type Mode = 'password' | 'link' | 'request';
@@ -105,7 +106,8 @@ export function Login({ onPrivacy, onTerms, onInstall }: { onPrivacy: () => void
     <div className="login">
       <section className="login-intro" aria-label={t("About Kasa")}>
         <img src={`${import.meta.env.BASE_URL}pwa-192.png`} alt="" width={64} height={64} className="login-logo" />
-        <h1>{t("Kasa")}</h1>
+        <h1><Wordmark /></h1>
+        <p className="login-headline">{t("Know what's left.").replace(/\.$/, '')}<span className="brand-dot">.</span></p>
         <p className="login-tagline">{t("Budgeting that never sees your bank login.")}</p>
         <ul className="login-points">
           <li>{tx("{0}, not the calendar.", [<strong>{t("Months that follow your payday")}</strong>])}</li>
