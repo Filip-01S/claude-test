@@ -23,6 +23,7 @@ import {
 } from '../lib/format';
 import type { Bill, Frequency } from '../lib/types';
 import { t, tx, locale, tp } from '../lib/i18n';
+import { UkDatesCard } from '../components/UkDates';
 import { canonicalName } from '../lib/defaults';
 
 export const DUE_SOON_DAYS = 7;
@@ -132,6 +133,7 @@ export function Bills() {
           <Empty icon="🧾">{t("No bills yet. Add rent, your phone contract, insurance instalments or subscriptions.")}</Empty>
         </section>
       )}
+      <UkDatesCard />
       <BillsPotCard />
 
       <SpottedRepeats />

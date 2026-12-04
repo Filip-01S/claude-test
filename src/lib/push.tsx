@@ -7,7 +7,9 @@ import { supabase } from './supabase';
 import { bool, num, useMeta } from './meta';
 import { useData } from './data';
 import { normalisePaydays, paydayIn } from './features';
-import { addDays, currentMonth, fromISODate, money, nextDueDate, shiftMonth, toISODate } from './format';
+import { addDays, currentMonth, fromISODate, money, nextDueDate, shiftMonth, toISODate, ukDate } from './format';
+import { allUkDates, normaliseUkDates } from './ukDates';
+import { ukDateText } from '../components/UkDates';
 import { useInvoices, totals } from './invoices';
 import { usePremium } from './premium';
 import { e2eOn } from './e2eHooks';
@@ -21,11 +23,12 @@ export interface NotifyPrefs {
   bills: boolean;
   payday: boolean;
   invoices: boolean;
+  dates: boolean; // UK paperwork dates
   hour: number; // local hour to send day-before reminders
 }
 export const normaliseNotify = (raw: unknown): NotifyPrefs => {
   const r = (raw ?? {}) as Record<string, unknown>;
-  return { enabled: bool(r.enabled, false), bills: bool(r.bills, true), payday: bool(r.payday, true), invoices: bool(r.invoices, true), hour: num(r.hour, 9, 6, 21) };
+  return { enabled: bool(r.enabled, false), bills: bool(r.bills, true), payday: bool(r.payday, true), invoices: bool(r.invoices, true), dates: bool(r.dates, true), hour: num(r.hour, 9, 6, 21) };
 };
 
 export type PushSupport = 'ok' | 'install-first' | 'unsupported' | 'not-configured';
@@ -93,6 +96,7 @@ export function buildReminders(a: {
   invoices: { id: string; number: string; client_name: string; due_date: string; status: string; items: { description: string; qty: number; unit: number }[]; vat_rate: number }[];
   now: Date;
   privateText: boolean;
+  ukDates?: { id: string; date: string; title: string }[];
 }): Reminder[] {
   const out: Reminder[] = [];
   const tday = toISODate(a.now);
@@ -137,6 +141,16 @@ export function buildReminders(a: {
         tag: `inv:${inv.id}:${inv.due_date}`,
       });
     }
+  if (a.prefs.dates)
+    for (const d of a.ukDates ?? [])
+      for (const before of [7, 1]) {
+        push(at(toISODate(addDays(fromISODate(d.date), -before)), a.prefs.hour), {
+          title: before === 1 ? t('Tomorrow: {0}', [d.title]) : t('In a week: {0}', [d.title]),
+          body: t('Due {0}. Open Kasa for what to do.', [ukDate(d.date)]),
+          url: '#bills',
+          tag: `uk:${d.id}:${d.date}:${before}`,
+        });
+      }
   return out.slice(0, 150);
 }
 
@@ -144,6 +158,7 @@ export function buildReminders(a: {
 export function useReminderSync() {
   const [prefs] = useMeta('notify_prefs', normaliseNotify);
   const [paydays] = useMeta('payday', normalisePaydays);
+  const [ukPrefs] = useMeta('uk_dates', normaliseUkDates);
   const { bills, sourceById, loading } = useData();
   const { invoices, loading: invLoading } = useInvoices();
   const { locked, ready } = usePremium();
@@ -158,6 +173,7 @@ export function useReminderSync() {
       invoices,
       now: new Date(),
       privateText: e2eOn(),
+      ukDates: allUkDates(ukPrefs, toISODate(new Date())).map((d) => ({ id: d.id, date: d.date, title: ukDateText(d.id).title })),
     });
     const key = JSON.stringify(reminders.map((r) => r.tag + r.send_at + r.body));
     if (key === last.current) return;
@@ -169,5 +185,5 @@ export function useReminderSync() {
       if (reminders.length) await supabase.from('scheduled_notifications').upsert(reminders, { onConflict: 'user_id,tag', ignoreDuplicates: true });
     }, 1500);
     return () => clearTimeout(timer);
-  }, [prefs, paydays, bills, sourceById, invoices, loading, invLoading, ready, locked]);
+  }, [prefs, paydays, ukPrefs, bills, sourceById, invoices, loading, invLoading, ready, locked]);
 }

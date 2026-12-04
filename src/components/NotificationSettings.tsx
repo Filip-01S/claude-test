@@ -72,6 +72,10 @@ export function NotificationSettings() {
             <input type="checkbox" checked={prefs.invoices} onChange={(e) => set({ invoices: e.target.checked })} />
             <span>{t('Invoices that go overdue')}</span>
           </label>
+          <label className="check-row">
+            <input type="checkbox" checked={prefs.dates} onChange={(e) => set({ dates: e.target.checked })} />
+            <span>{t('UK dates – a week before and the day before')}</span>
+          </label>
           <label className="field">
             <span>{t('Time of day')}</span>
             <select value={prefs.hour} onChange={(e) => set({ hour: Number(e.target.value) })}>
