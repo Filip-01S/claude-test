@@ -587,6 +587,35 @@ async function test(name, fn) {
     await ctx.close();
   });
 
+  await test('UK dates', async () => {
+    const ctx = await newCtx();
+    const { authPuts } = await mockSupabase(ctx, { meta: { onboarded: true } });
+    const page = await ctx.newPage();
+    const errs = errorsOf(page);
+    await page.goto(BASE + '#bills');
+    await page.reload();
+    await page.waitForSelector('.uk-dates');
+    await page.click('.uk-dates button:has-text("Set up")');
+    await page.waitForSelector('.sheet');
+    await page.check('.sheet label:has-text("I do Self Assessment") input');
+    await page.fill('.sheet label:has-text("MOT due") input', d(10));
+    await page.fill('.sheet label:has-text("Passport expiry") input', d(400));
+    await page.waitForFunction(() => document.getAnimations().every((an) => an.playState !== 'running'));
+    const a11y = (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0].target.join(' ')}`);
+    ok(a11y.length === 0, 'UK dates: setup sheet passes accessibility checks ' + a11y.join(' | '));
+    await page.click('.sheet button:has-text("Save")');
+    await page.waitForSelector('.sheet', { state: 'detached' });
+    const saved = authPuts.find((x) => x.uk_dates)?.uk_dates;
+    ok(saved && saved.selfAssessment === true && saved.mot === d(10), 'UK dates: saved to your account');
+    const card = await page.textContent('.uk-dates');
+    ok(/MOT due/.test(card) && /in 10 days/.test(card), 'UK dates: MOT shows with days left');
+    ok(!/Passport/.test(card), 'UK dates: far-off dates stay hidden until they matter');
+    await page.click('.uk-dates .row:has-text("MOT due")');
+    ok((await page.getAttribute('.uk-date-detail a', 'href')).startsWith('https://www.gov.uk/'), 'UK dates: links to official guidance');
+    ok(errs.length === 0, 'UK dates: no console errors ' + errs.join(' | '));
+    await ctx.close();
+  });
+
   await test('month review', async () => {
     const ctx = await newCtx();
     const { authPuts } = await mockSupabase(ctx, { meta: { onboarded: true } });

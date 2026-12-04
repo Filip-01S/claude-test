@@ -46,6 +46,7 @@
 - Bank statements are parsed in the browser; only the rows you choose are saved.
 - Versioned **terms of use** (`#terms`) agreed at sign-up (with 18+ confirmation) and again when they change; a full UK GDPR **privacy notice** (`#privacy`). [`004_public_launch.sql`](supabase/migrations/004_public_launch.sql) adds terms acceptance, self-service account deletion, messages/complaints and two-factor for admin actions.
 - **IOUs** (Income → IOUs): who owes you and what you owe, per-person balances, even bill splitting and settling up. Needs [`009_ious.sql`](supabase/migrations/009_ious.sql).
+- **UK dates** (Bills page): Self Assessment, tax-year/ISA and council tax deadlines, plus your MOT, car tax, TV licence, passport and photocard renewals – shown as they get close, with links to official guidance, and included in push reminders.
 - **Tags**: `#words` in notes group spending across categories, with totals and one-tap filters.
 - Optional **end-to-end encryption** (Settings → Security): amounts, names and notes are sealed on the device with AES-GCM, using a key derived from a passphrase (PBKDF2, 600,000 rounds), before they're saved. The key stays on the device; dates, categories and invoice numbers stay readable for sorting. Needs [`008_encryption.sql`](supabase/migrations/008_encryption.sql).
 - Optional Cloudflare Turnstile **CAPTCHA** on sign-in and sign-up (set `VITE_TURNSTILE_SITE_KEY`).

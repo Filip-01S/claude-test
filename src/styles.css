@@ -1175,3 +1175,7 @@ html[lang='pl'] .tabbar span { font-size: 0.6rem; letter-spacing: -0.01em; white
 .iou-detail li, .iou-settled li { display: flex; align-items: center; gap: 10px; }
 .iou-detail .iou-what, .iou-settled li > span:first-child { flex: 1; min-width: 0; }
 .iou-settled { margin-top: 10px; }
+
+/* UK dates */
+.sheet-sub { margin: 8px 0 0; font-size: 0.95rem; }
+.uk-date-detail { margin: 0 0 10px; padding: 0 2px; color: var(--text-2); }
