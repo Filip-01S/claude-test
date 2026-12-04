@@ -1191,3 +1191,22 @@ html[lang='pl'] .tabbar span { font-size: 0.6rem; letter-spacing: -0.01em; white
 .pln-setting { margin-top: 12px; }
 .block { display: block; }
 .imp-amount .block { text-align: right; font-weight: 400; }
+
+/* Calmer pages: fewer things at once */
+.nudge-stack > :nth-child(n + 3) { display: none; }
+.kpi-line { margin: 10px 0 0; }
+.cat-bar-top .delta { margin-left: auto; font-size: 0.78rem; }
+.cat-bar-top .delta + .cat-amount { margin-left: 10px; }
+.show-more { margin-top: 10px; }
+details.fold > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary h3 { margin: 0; }
+details.fold > summary svg { transition: transform 0.2s; color: var(--muted); }
+details.fold[open] > summary svg { transform: rotate(90deg); }
+details.fold[open] > summary { margin-bottom: 12px; }
+.table-fold > summary { margin-top: 12px; font-weight: 600; font-size: 0.92rem; color: var(--text-2); }
+.lang-row { flex-wrap: wrap; row-gap: 12px; }
+.lang-row .pln-setting { flex-basis: 100%; margin-top: 0; }
+.help-fold { margin: 4px 4px 0; }
+.help-fold > summary { justify-content: center; gap: 6px; }
+.help-fold p { margin: 8px 0 0; text-align: center; }

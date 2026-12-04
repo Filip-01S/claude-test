@@ -79,7 +79,7 @@ export function BillRow({ bill, compact, onEdit }: { bill: Bill; compact?: boole
       <button type="button" className="row-main as-btn" onClick={() => onEdit?.(bill)} disabled={!onEdit} style={{ cursor: onEdit ? 'pointer' : 'default' }}>
         <span className="row-title">{bill.name}</span>
         <span className="row-sub">
-          {ukDate(bill.next_due)} · {FREQUENCY_LABEL[bill.frequency]}
+          {FREQUENCY_LABEL[bill.frequency]}
           {isAuto ? t(" · logs itself") : ''}
           {!compact && catName ? ` · ${catName}` : ''}
         </span>
@@ -143,9 +143,13 @@ export function Bills() {
           <button type="button" className="btn ghost wide" onClick={() => void saveFile('kasa-bills.ics', billsToICS(bills), 'text/calendar')}>
             {t("Add bills to Calendar")}
           </button>
-          <p className="muted small center">
-            {t("Tap ✓ when you've paid a bill – it logs the spending and moves the due date on. Or tick “Log it automatically” on a bill for direct debits. Calendar events repeat and remind you the day before; re-add them if you change a bill.")}
-          </p>
+          <details className="fold help-fold muted small">
+            <summary>
+              <span>{t("How bills work")}</span>
+              <Icon name="right" size={16} />
+            </summary>
+            <p>{t("Tap ✓ when you've paid a bill – it logs the spending and moves the due date on. Or tick “Log it automatically” on a bill for direct debits. Calendar events repeat and remind you the day before; re-add them if you change a bill.")}</p>
+          </details>
         </>
       )}
 
@@ -182,7 +186,7 @@ function SpottedRepeats() {
     <section className="card">
       <h3>{t("Spotted regular payments")}</h3>
       <p className="muted small" style={{ marginTop: -4 }}>
-        {tx("These look like subscriptions or memberships – about {0} a month ({1} a year). Add them as bills to track them, or cancel any you don't use.", [money(total), money(total * 12)])}
+        {tx("About {0} a month ({1} a year).", [money(total), money(total * 12)])}
       </p>
       <ul className="list">
         {spotted.map((r) => (

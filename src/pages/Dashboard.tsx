@@ -108,7 +108,7 @@ export function Dashboard({
     return { inc, out, carried: sum.carriedIn, left: sum.left, byCat: [...byCat.values()], bars, billsLeft };
   }, [summary, expenses, expenseMonth, bills, month, categories, categoryById, categoryColor]);
 
-  const upcoming = bills.filter((b) => daysUntil(b.next_due) <= 30).slice(0, 5);
+  const upcoming = bills.filter((b) => daysUntil(b.next_due) <= 14).slice(0, 3);
   const spentPct = stats.inc > 0 ? (stats.out / stats.inc) * 100 : stats.out > 0 ? 100 : 0;
 
   return (
@@ -131,15 +131,15 @@ export function Dashboard({
               </div>
             </div>
             <span className="hero-amount">{money(stats.left)}</span>
-            <span className="hero-sub">
-              {stats.inc === 0 && stats.out === 0
-                ? t("Nothing in yet – tap + to add something")
-                : prefs.carryOver && Math.abs(stats.carried) >= 0.005
-                  ? stats.carried >= 0
+            {(stats.inc === 0 && stats.out === 0) || (prefs.carryOver && Math.abs(stats.carried) >= 0.005) ? (
+              <span className="hero-sub">
+                {stats.inc === 0 && stats.out === 0
+                  ? t("Nothing in yet – tap + to add something")
+                  : stats.carried >= 0
                     ? t('Includes {0} carried over', [money(stats.carried)])
-                    : t('After {0} overspent before', [money(-stats.carried)])
-                  : t("Spent {0} of {1}", [money(stats.out), money(stats.inc)])}
-            </span>
+                    : t('After {0} overspent before', [money(-stats.carried)])}
+              </span>
+            ) : null}
             <div className="hero-bar">
               <div className="track">
                 <div className={`fill${spentPct > 100 ? ' over' : ''}`} style={{ width: `${Math.min(100, spentPct)}%` }} />
@@ -177,31 +177,28 @@ export function Dashboard({
             )}
           </section>
 
-          <div className="a-payday">
-            <MonthReviewCard />
-            <ExpectedPay />
-            <PriceRiseAlerts />
+          {/* Reminders and tips: most urgent first, never more than two at once (see .nudge-stack). */}
+          <div className="a-payday nudge-stack">
             <InvoiceAlert onOpen={onOpenInvoices} />
-          </div>
-
-          <div className="a-backup">
+            <ExpectedPay />
+            <MonthReviewCard />
+            <PriceRiseAlerts />
             <BackupNudge />
+            {savings.potentialMonthly >= 5 && expenses.length >= 3 && (
+              <button type="button" className="card save-nudge" onClick={onOpenSavings}>
+                <span className="idea-icon" aria-hidden="true"><Icon name="bulb" size={19} /></span>
+                <span className="row-main">
+                  <span className="row-title">{tx("About {0} a month to be found", [money(savings.potentialMonthly)])}</span>
+                  <span className="row-sub">{savings.suggestions[0]?.title ?? t("Have a look")}</span>
+                </span>
+                <Icon name="right" size={18} />
+              </button>
+            )}
           </div>
 
           <div className="a-forecast">
             <ForecastCard />
           </div>
-
-          {savings.potentialMonthly >= 5 && expenses.length >= 3 && (
-            <button type="button" className="card save-nudge a-nudge" onClick={onOpenSavings}>
-              <span className="idea-icon" aria-hidden="true"><Icon name="bulb" size={19} /></span>
-              <span className="row-main">
-                <span className="row-title">{tx("About {0} a month to be found", [money(savings.potentialMonthly)])}</span>
-                <span className="row-sub">{savings.suggestions[0]?.title ?? t("Have a look")}</span>
-              </span>
-              <Icon name="right" size={18} />
-            </button>
-          )}
 
           <section className="card a-bills">
             <div className="card-head">
@@ -217,7 +214,7 @@ export function Dashboard({
                 ))}
               </ul>
             ) : (
-              <Empty icon="🗓️">{t("Nothing due in the next 30 days.")}</Empty>
+              <Empty icon="🗓️">{t("Nothing due in the next two weeks.")}</Empty>
             )}
           </section>
         </div>
@@ -234,7 +231,7 @@ export function Dashboard({
               <span className="muted small">{isCurrent ? t("This month") : monthLabel(month)}</span>
             </div>
             {stats.byCat.some((c) => c.value > 0) ? (
-              <CategoryBars data={stats.byCat.filter((c) => c.value > 0)} onMore={onOpenSpending} />
+              <CategoryBars data={stats.byCat.filter((c) => c.value > 0)} onMore={onOpenSpending} top={4} />
             ) : (
               <Empty icon="🍩">{tx("No spending logged {0}.", [isCurrent ? t("this month yet") : t("in this month")])}</Empty>
             )}
@@ -249,7 +246,7 @@ export function Dashboard({
 
 function RecentList({ onOpenSpending }: { onOpenSpending: () => void }) {
   const { expenses, categoryById, categoryColor } = useData();
-  const recent = expenses.slice(0, 5);
+  const recent = expenses.slice(0, 3);
   return (
     <section className="card a-recent">
       <div className="card-head">

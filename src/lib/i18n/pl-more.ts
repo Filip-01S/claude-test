@@ -113,4 +113,15 @@ export const plMore: Record<string, string | string[]> = {
   // Set password
   "Temporary password": "Hasło tymczasowe",
   "That temporary password isn't right. Use the one you signed in with.": "To hasło tymczasowe jest nieprawidłowe. Użyj tego, którym się zalogowałeś(-aś).",
+  // Calmer pages
+  "Nothing due in the next two weeks.": "Nic do zapłaty w ciągu dwóch tygodni.",
+  "You kept {0}% of income · {1} a day on average": "Zostało Ci {0}% dochodu · średnio {1} dziennie",
+  "{0} a day on average": "Średnio {0} dziennie",
+  "Show fewer": "Pokaż mniej",
+  "Show all {0}": "Pokaż wszystkie ({0})",
+  "{0}% {1} than last month": "{0}% {1} niż w zeszłym miesiącu",
+  "more": "więcej",
+  "less": "mniej",
+  "How bills work": "Jak działają rachunki",
+  "About {0} a month ({1} a year).": "Około {0} miesięcznie ({1} rocznie).",
 };

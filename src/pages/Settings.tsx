@@ -70,7 +70,7 @@ export function Settings({ email, theme, setTheme, onPrivacy, onTerms }: { email
             ))}
           </div>
         </section>
-        <section className="card appearance-row">
+        <section className="card appearance-row lang-row">
           <h3>{t("Language")}</h3>
           <LanguagePicker />
           <PlnSetting />
