@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { MonthReviewButton } from '../components/MonthReview';
 import { IncomeSpendBars } from '../components/Charts';
 import { Empty, MonthPicker } from '../components/ui';
 import { useData } from '../lib/data';
@@ -174,6 +175,8 @@ export function Months() {
               </p>
             )}
           </section>
+
+          <MonthReviewButton month={month} />
 
           <section className="card m-cats">
             <h3>{t("By category")}</h3>
