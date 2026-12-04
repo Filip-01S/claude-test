@@ -5,6 +5,7 @@ import { addDays, currentMonth, fromISODate, nextDueDate, toISODate, today } fro
 import { useMeta } from './meta';
 import { useMonths } from './months';
 import { useTargets } from './targets';
+import { isBigBill, normaliseBillsPot, potStatus } from './billsPot';
 import type { Bill } from './types';
 
 /** Total of bills due from now (including overdue ones) up to and including `end`, counting repeats. */
@@ -50,10 +51,12 @@ export function calcSafeToSpend(a: {
   todayIso: string;
   until: string; // exclusive end
   byPayday: boolean;
+  /** Fixed amount to set aside on top of the keep percentage (e.g. the yearly bills pot). */
+  extraKeep?: number;
 }): SafeToSpend {
   const lastDay = toISODate(addDays(fromISODate(a.until), -1));
   const billsDue = billsDueBy(a.bills, lastDay);
-  const keep = Math.max(0, (a.income * a.keepPct) / 100);
+  const keep = Math.max(0, (a.income * a.keepPct) / 100) + (a.extraKeep ?? 0);
   const days = Math.max(1, daysBetween(a.todayIso, a.until));
   const pot = a.left - billsDue - keep;
   const startOfDay = pot + a.spentToday;
@@ -76,6 +79,7 @@ export function useSafeToSpend(): SafeToSpend {
   const { summary, spendingRange } = useMonths();
   const { targets } = useTargets();
   const [paydays] = useMeta('payday', normalisePaydays);
+  const [pot] = useMeta('bills_pot', normaliseBillsPot);
   return useMemo(() => {
     const t = today();
     const sum = summary(currentMonth());
@@ -90,6 +94,11 @@ export function useSafeToSpend(): SafeToSpend {
     } else {
       until = toISODate(addDays(fromISODate(spendingRange(currentMonth()).end), 1));
     }
-    return calcSafeToSpend({ left: sum.left, income: sum.income, keepPct: targets.keepPct, bills, spentToday, todayIso: t, until, byPayday });
-  }, [bills, expenses, summary, spendingRange, targets.keepPct, paydays]);
+    // Yearly/quarterly bills are covered by the pot, so leave them out of "bills due"
+    // and set this month's pot contribution aside instead.
+    const potOn = pot.enabled;
+    const due = potOn ? bills.filter((b) => !isBigBill(b)) : bills;
+    const extraKeep = potOn ? potStatus(bills, pot, t).monthly : 0;
+    return calcSafeToSpend({ left: sum.left, income: sum.income, keepPct: targets.keepPct, bills: due, spentToday, todayIso: t, until, byPayday, extraKeep });
+  }, [bills, expenses, summary, spendingRange, targets.keepPct, paydays, pot]);
 }

@@ -10,12 +10,11 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "icons": "node scripts/make-icons.mjs",
     "test": "npm run test:unit && npm run test:e2e",
-    "test:unit": "tsx tests/unit/bankImport.test.ts && tsx tests/unit/i18n.test.ts",
+    "test:unit": "tsx tests/unit/bankImport.test.ts && tsx tests/unit/priceRises.test.ts && tsx tests/unit/debt.test.ts && tsx tests/unit/forecast.test.ts && tsx tests/unit/i18n.test.ts",
     "test:e2e": "bash scripts/test-e2e.sh",
     "test:sql": "bash scripts/test-sql.sh"
   },
   "dependencies": {
-    "@fontsource-variable/fraunces": "^5.3.0",
     "@fontsource-variable/manrope": "^5.3.0",
     "@supabase/supabase-js": "^2.120.0",
     "pdfjs-dist": "^6.5.438",

@@ -29,6 +29,44 @@ export const plApp: Record<string, string | string[]> = {
   "Accounts, messages and access": "Konta, wiadomości i dostęp",
   "Add spending or income": "Dodaj wydatek lub przychód",
 
+  // PriceRises
+  "Bill updated to {0}": "Rachunek zaktualizowany na {0}",
+  "{0} went up": "{0} – podwyżka",
+  "{0} → {1} · {2} more a year": "{0} → {1} · o {2} więcej rocznie",
+  "Update bill": "Zmień rachunek",
+  "Dismiss": "Ukryj",
+
+  // BillsPot
+  "Yearly bills pot": "Skarbonka na roczne rachunki",
+  "Spread once-a-year and quarterly bills over the year: put {0} a month aside and the money is there when they’re due.": "Rozłóż roczne i kwartalne rachunki na cały rok: odkładaj {0} miesięcznie, a pieniądze będą gotowe w terminie.",
+  "Yearly bills pot started": "Skarbonka utworzona",
+  "Start a yearly bills pot": "Utwórz skarbonkę na roczne rachunki",
+  "Added {0} to the pot": "Dodano {0} do skarbonki",
+  "On track": "Zgodnie z planem",
+  "{0} behind": "Brakuje {0}",
+  "In the pot": "W skarbonce",
+  "Put aside monthly": "Odkładaj miesięcznie",
+  "By now there should be {0} in it for the bills below.": "Na rachunki poniżej powinno być w niej już {0}.",
+  "in {n} day|in {n} days": ["za {n} dzień", "za {n} dni", "za {n} dni"],
+  "{0}/mo": "{0}/mies.",
+  "Amount added to the pot": "Kwota dodana do skarbonki",
+  "When you tick one of these bills as paid, its amount comes out of the pot automatically.": "Gdy oznaczysz któryś z tych rachunków jako zapłacony, jego kwota zostanie automatycznie pobrana ze skarbonki.",
+  "History": "Historia",
+  "Yearly bills pot turned off": "Skarbonka wyłączona",
+  "Turn off the pot": "Wyłącz skarbonkę",
+
+  // Forecast
+  "Pay": "Wypłata",
+  "Expected balance over the next 3 months": "Przewidywane saldo na najbliższe 3 miesiące",
+  "Next 3 months": "Najbliższe 3 miesiące",
+  "Ends around {0}": "Na koniec ok. {0}",
+  "Heads up: you could go overdrawn around {0} (about {1}). Move a bill, trim spending or add money before then.": "Uwaga: około {0} możesz wejść w debet (ok. {1}). Przesuń rachunek, ogranicz wydatki albo dołóż pieniędzy przed tym terminem.",
+  "Lowest point: {0} around {1}.": "Najniższy punkt: {0} około {1}.",
+  "Hide details": "Ukryj szczegóły",
+  "How this is worked out": "Jak to jest liczone",
+  "Starts from your current-account balances, adds expected pay, takes off bills on their due dates and everyday spending of about {0} a day.": "Zaczyna od sald kont osobistych, dodaje spodziewane wypłaty, odejmuje rachunki w terminach płatności oraz codzienne wydatki ok. {0} dziennie.",
+  "Starts from what’s left this month (add your current account under Net worth for a truer start), adds expected pay, takes off bills on their due dates and everyday spending of about {0} a day.": "Zaczyna od kwoty, która została w tym miesiącu (dodaj konto osobiste w Majątku netto, by start był dokładniejszy), dodaje spodziewane wypłaty, odejmuje rachunki w terminach płatności oraz codzienne wydatki ok. {0} dziennie.",
+
   // AppLock
   "Not unlocked – try again.": "Nie odblokowano – spróbuj ponownie.",
   "Kasa is locked": "Kasa jest zablokowana",

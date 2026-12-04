@@ -7,15 +7,16 @@ import { analyseSavings, type SavingsAnalysis } from '../lib/savings';
 import { useTargets } from '../lib/targets';
 import { Goals } from './Goals';
 import { Tax } from './Tax';
+import { DebtPlanner } from './Debt';
 import { t, tx, tp } from '../lib/i18n';
 
-type View = 'potential' | 'targets' | 'goals' | 'tax';
+type View = 'potential' | 'targets' | 'goals' | 'debt' | 'tax';
 
 export function Savings() {
   const [view, setView] = useState<View>(() => {
     try {
       const v = localStorage.getItem('savings-view');
-      return v === 'targets' || v === 'goals' || v === 'tax' ? v : 'potential';
+      return v === 'targets' || v === 'goals' || v === 'debt' || v === 'tax' ? v : 'potential';
     } catch {
       return 'potential';
     }
@@ -42,6 +43,9 @@ export function Savings() {
         <button type="button" role="tab" className={view === 'goals' ? 'on' : ''} onClick={() => pick('goals')}>
           {t("Goals")}
         </button>
+        <button type="button" role="tab" className={view === 'debt' ? 'on' : ''} onClick={() => pick('debt')}>
+          {t("Debt")}
+        </button>
         <button type="button" role="tab" className={view === 'tax' ? 'on' : ''} onClick={() => pick('tax')}>
           {t("Tax")}
         </button>
@@ -49,6 +53,7 @@ export function Savings() {
       {view === 'potential' && <Potential a={analysis} onTargets={() => pick('targets')} />}
       {view === 'targets' && <TargetsView a={analysis} />}
       {view === 'goals' && <Goals embedded />}
+      {view === 'debt' && <DebtPlanner onAddAccounts={() => pick('goals')} />}
       {view === 'tax' && <Tax />}
     </div>
   );

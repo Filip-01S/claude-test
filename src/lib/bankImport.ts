@@ -234,6 +234,13 @@ export function merchantKey(s: string) {
   return s.toLowerCase().replace(/\d+/g, '').replace(/[^a-z]+/g, ' ').trim().split(' ').slice(0, 3).join(' ');
 }
 
+/** Same merchant? "Netflix" (a bill name) matches "NETFLIX.COM" (a bank description). */
+export function sameMerchant(a: string, b: string): boolean {
+  const x = merchantKey(a).split(' ')[0], y = merchantKey(b).split(' ')[0];
+  if (!x || !y) return false;
+  return x === y || (Math.min(x.length, y.length) >= 4 && (x.startsWith(y) || y.startsWith(x)));
+}
+
 /** A rule you set: if the description contains `match`, use `categoryId`. */
 export interface CategoryRule {
   id: string;

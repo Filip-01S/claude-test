@@ -5,8 +5,10 @@ import { billsToICS } from '../lib/ics';
 import { useData } from '../lib/data';
 import { useMeta } from '../lib/meta';
 import { normaliseAutoBills } from '../lib/autoLog';
-import { merchantKey } from '../lib/bankImport';
+import { merchantKey, sameMerchant } from '../lib/bankImport';
 import { useAnalysis } from './Savings';
+import { BillsPotCard, useBillsPot } from '../components/BillsPot';
+import { isBigBill } from '../lib/billsPot';
 import {
   FREQUENCY_LABEL,
   daysUntil,
@@ -37,6 +39,7 @@ export function BillRow({ bill, compact, onEdit }: { bill: Bill; compact?: boole
   const { update, remove, insert, categories, categoryById } = useData();
   const [autoBills] = useMeta('auto_bills', normaliseAutoBills);
   const isAuto = autoBills.includes(bill.id);
+  const [pot, setPot] = useBillsPot();
   const toast = useToast();
   const days = daysUntil(bill.next_due);
   const status = days < 0 ? 'overdue' : days <= DUE_SOON_DAYS ? 'soon' : '';
@@ -53,6 +56,9 @@ export function BillRow({ bill, compact, onEdit }: { bill: Bill; compact?: boole
       await insert('expenses', { amount: bill.amount, date: today(), category_id: billsCat, note: bill.name });
       if (bill.frequency === 'once') await remove('bills', bill.id);
       else await update('bills', bill.id, { next_due: next });
+      // Yearly/quarterly bills are paid from the yearly bills pot.
+      if (pot.enabled && isBigBill(bill))
+        await setPot({ ...pot, moves: [...pot.moves, { id: `m-${Date.now().toString(36)}`, date: today(), amount: -bill.amount, note: bill.name }] });
       toast({ text: t("Paid {0}", [bill.name]) });
     } catch (e) {
       toast({ text: errorText(e), error: true });
@@ -125,6 +131,8 @@ export function Bills() {
           <Empty icon="🧾">{t("No bills yet. Add rent, your phone contract, insurance instalments or subscriptions.")}</Empty>
         </section>
       )}
+      <BillsPotCard />
+
       <SpottedRepeats />
 
       {bills.length > 0 && (
@@ -149,8 +157,7 @@ function SpottedRepeats() {
   const analysis = useAnalysis();
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
-  const known = new Set(bills.map((b) => merchantKey(b.name)).filter(Boolean));
-  const spotted = analysis.recurring.filter((r) => !known.has(r.key)).slice(0, 8);
+  const spotted = analysis.recurring.filter((r) => !bills.some((b) => sameMerchant(b.name, r.name))).slice(0, 8);
   if (!spotted.length) return null;
 
   async function add(r: (typeof spotted)[number]) {

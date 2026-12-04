@@ -1,7 +1,7 @@
 // End-to-end tests against a production build with Supabase mocked (see mock.cjs).
 // Run with scripts/test-e2e.sh, or: TEST_BASE=http://localhost:4173/claude-test/ node tests/e2e/app.test.cjs
 const { chromium, devices } = require('playwright');
-const { mockSupabase, sampleDb, d } = require('./mock.cjs');
+const { mockSupabase, sampleDb, d, m } = require('./mock.cjs');
 
 const BASE = process.env.TEST_BASE || 'http://localhost:4173/claude-test/';
 let failures = 0;
@@ -250,6 +250,51 @@ async function test(name, fn) {
     await page.click('#settings-pay .sgroup-head');
     ok(await page.isVisible('#payday-settings'), 'settings: a group opens on tap');
     ok(errs.length === 0, `money: no console errors ${errs.join(' | ')}`);
+    await ctx.close();
+  });
+
+  await test('planning features', async () => {
+    const ctx = await newCtx();
+    const db = sampleDb();
+    [[3, 10.99], [2, 10.99], [1, 10.99]].forEach(([mo, a], i) => db.expenses.push({ id: 'nf' + i, amount: a, category_id: 'c6', date: m(mo, 5), note: 'NETFLIX.COM', created_at: 'x' }));
+    db.expenses.push({ id: 'nf9', amount: 12.99, category_id: 'c6', date: d(-3), note: 'NETFLIX.COM', created_at: 'x' });
+    db.bills.push({ id: 'b-nf', name: 'Netflix', amount: 10.99, frequency: 'monthly', next_due: d(27), category_id: 'c6', note: null });
+    db.bills.push({ id: 'b-tv', name: 'TV licence', amount: 174.5, frequency: 'yearly', next_due: d(40), category_id: 'c4', note: null });
+    const meta = {
+      onboarded: true,
+      accounts: [
+        { id: 'cur', name: 'Current', type: 'current', balance: 300, updated: d(0) },
+        { id: 'cc', name: 'Barclaycard', type: 'credit', balance: 1800, updated: d(0), apr: 24.9, minPayment: 45 },
+        { id: 'st', name: 'Store card', type: 'credit', balance: 300, updated: d(0), apr: 9.9, minPayment: 20 },
+      ],
+      debt_plan: { monthly: 300 },
+    };
+    const mk = await mockSupabase(ctx, { db, meta });
+    const page = await ctx.newPage();
+    const errs = errorsOf(page);
+    await page.goto(BASE);
+    await page.waitForSelector('.forecast');
+    ok(await page.isVisible('.forecast-chart'), 'forecast: chart on Home');
+    ok(/Lowest point|overdrawn/.test(await page.textContent('.forecast')), 'forecast: lowest point or overdraft warning');
+    const rise = await page.textContent('.price-rise');
+    ok(/NETFLIX\.COM went up/.test(rise) && /£10\.99 → £12\.99/.test(rise) && /£24\.00 more a year/.test(rise), 'price rise: spotted with yearly cost');
+    await page.click('.price-rise button:has-text("Update bill")');
+    await page.waitForSelector('.price-rise', { state: 'detached' });
+    ok(mk.db.bills.find((b) => b.id === 'b-nf').amount === 12.99, 'price rise: bill updated in one tap');
+
+    await page.click('.tabbar button:has-text("Bills")');
+    await page.click('.pot button:has-text("Start a yearly bills pot")');
+    await page.waitForSelector('.pot-figures');
+    ok(/£14\.54/.test(await page.textContent('.pot')), 'bills pot: monthly set-aside for a yearly bill');
+    ok(!/NETFLIX/.test(await page.textContent('.page')) || !(await page.isVisible('li:has-text("NETFLIX.COM") button:has-text("Add as bill")')), 'spotted payments: an existing bill is recognised');
+
+    await page.click('.tabbar button:has-text("Savings")');
+    await page.click('.savings-tabs button:has-text("Debt")');
+    await page.waitForSelector('.debt-compare');
+    const debt = await page.textContent('.debt-compare');
+    ok(/Highest interest first/.test(debt) && /Smallest first/.test(debt) && /\d{4}/.test(debt), 'debt planner: both orders with a debt-free date');
+    ok(await page.isVisible('.debt-result.best'), 'debt planner: cheaper order highlighted');
+    ok(errs.length === 0, `planning: no console errors ${errs.join(' | ')}`);
     await ctx.close();
   });
 
