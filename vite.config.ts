@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -76,7 +77,17 @@ const base = process.env.VITE_BASE ?? '/claude-test/';
 export default defineConfig({
   base,
   build: {
-    rollupOptions: { input: { main: 'index.html', welcome: 'welcome/index.html', admin: 'admin/index.html' } },
+    rollupOptions: {
+      input: {
+        main: 'index.html',
+        welcome: 'welcome/index.html',
+        admin: 'admin/index.html',
+        // Polish help pages, made by poradniki/make.cjs
+        ...Object.fromEntries(
+          ['', ...readdirSync('poradniki', { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name)].map((slug) => [`poradniki${slug ? `-${slug}` : ''}`, `poradniki/${slug ? `${slug}/` : ''}index.html`]),
+        ),
+      },
+    },
   },
   plugins: [
     react(),
@@ -106,9 +117,9 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         importScripts: ['push-sw.js'],
-        globIgnores: ['**/pdf.worker*', '**/pdf-*.js', '**/pdfImport-*.js', '**/invoicePdf-*.js', '**/splash/**', '**/push-sw.js', '**/welcome/**', '**/admin/**', '**/assets/admin-*', '**/assets/phone-*', '**/assets/welcome-*', '**/assets/site-*'],
+        globIgnores: ['**/pdf.worker*', '**/pdf-*.js', '**/pdfImport-*.js', '**/invoicePdf-*.js', '**/splash/**', '**/push-sw.js', '**/welcome/**', '**/poradniki/**', '**/admin/**', '**/assets/admin-*', '**/assets/phone-*', '**/assets/welcome-*', '**/assets/site-*', '**/assets/guide-*', '**/assets/poradniki*'],
         navigateFallback: `${base}index.html`,
-        navigateFallbackDenylist: [/^\/rest\//, /^\/auth\//, /\/reminders\//, /\.ics$/, /\/welcome\//, /\/admin\//],
+        navigateFallbackDenylist: [/^\/rest\//, /^\/auth\//, /\/reminders\//, /\.ics$/, /\/welcome\//, /\/poradniki\//, /\/admin\//],
       },
     }),
   ],

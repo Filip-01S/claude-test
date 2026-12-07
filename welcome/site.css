@@ -151,3 +151,10 @@ details p { color: var(--text-2); }
 :root[data-signups='closed'] .if-open, :root:not([data-signups='closed']) .if-closed { display: none !important; }
 .plans.three { grid-template-columns: repeat(3, 1fr); }
 @media (max-width: 900px) { .plans.three { grid-template-columns: 1fr; } }
+
+/* Polish guides */
+.guides { padding: 56px 0 8px; }
+.guides h2 { font-size: clamp(26px, 4vw, 36px); margin-bottom: 8px; }
+.guide-links { list-style: none; padding: 0; margin: 18px 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.guide-links a { display: inline-block; padding: 10px 16px; border-radius: 999px; background: var(--bg-2); border: 1px solid var(--line); text-decoration: none; font-weight: 650; }
+.guide-links a:hover { border-color: var(--brand); }
