@@ -1,4 +1,27 @@
-# Emails (Resend)
+# Emails
+
+## Quick setup with Gmail (no domain needed)
+
+The `send-email` function can send through the same Gmail account you use for Supabase's sign-in emails.
+
+1. In Supabase, open **Edge Functions → send-email** and deploy the latest `supabase/functions/send-email/index.ts` (keep **Verify JWT** on).
+2. **Edge Functions → Secrets**, add:
+   - `SMTP_HOST` = `smtp.gmail.com`
+   - `SMTP_PORT` = `465`
+   - `SMTP_USER` = the Gmail address
+   - `SMTP_PASS` = a Gmail **app password** (make a new one at myaccount.google.com/apppasswords; never your normal password)
+   - `EMAIL_FROM` = `Kasa Finance <the same Gmail address>`
+3. In GitHub → Settings → Secrets and variables → Actions → **Variables**, check `VITE_EMAILS` = `1`.
+4. In Admin, press **Send test email**.
+
+If the `SMTP_` secrets are set, they're used. Otherwise the function falls back to Resend (below).
+
+Emails it sends:
+- **Welcome**, once, the first time a new account gets in, with three tips
+- **Account approved**, when you approve someone (not used while sign-ups are open)
+- **Reply**, when you reply to a message in Admin → Messages
+
+# Emails with Resend (your own domain)
 
 Kasa Finance can email people when an admin:
 - **approves their account** ("Your Kasa Finance account is ready"), and
@@ -32,7 +55,8 @@ Test it: in Admin, press **Send test email** (in the Emails card). It sends to y
 
 | What Admin shows | Fix |
 | --- | --- |
-| "Emails are not set up" | `RESEND_API_KEY` is missing from the function's secrets (step 4) |
+| "Emails are not set up" | Neither the `SMTP_` secrets nor `RESEND_API_KEY` are set on the function |
+| "Invalid login" / "535" / "Username and Password not accepted" | `SMTP_PASS` must be a Gmail app password, and `SMTP_USER` the full address |
 | "You can only send testing emails to your own email address" | Resend is still in test mode: verify a domain (step 2) and set `EMAIL_FROM` to an address on it |
 | "The … domain is not verified" | `EMAIL_FROM` uses a domain that isn't verified in Resend yet; wait for the DNS records to go green |
 | "API key is invalid" | Make a new key and replace the secret |

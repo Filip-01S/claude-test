@@ -66,6 +66,22 @@ export function Login({ onPrivacy, onTerms, onInstall }: { onPrivacy: () => void
     return t("Could not send a sign-in email to that address.") + (m ? ` (${m})` : '');
   }
 
+  async function sendReset() {
+    const addr = email.trim();
+    if (!addr) return setMsg({ text: t("Type your email first, then tap Forgot password."), error: true });
+    if (needsCaptcha && !captchaToken) return setMsg({ text: t("Please complete the security check first."), error: true });
+    setBusy(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(addr, {
+      redirectTo: window.location.origin + import.meta.env.BASE_URL,
+      captchaToken: captchaToken ?? undefined,
+    });
+    if (needsCaptcha) captcha.current?.reset();
+    setBusy(false);
+    // Say the same thing whether or not the address has an account, so this can't be used to check who's signed up.
+    if (error && !/not found|no user/i.test(error.message)) setMsg({ text: linkError(error), error: true });
+    else setMsg({ text: t("If {0} has an account, we've emailed a link to reset the password. It can take a minute – check spam too.", [addr]) });
+  }
+
   async function sendLink() {
     const addr = email.trim();
     const { error } = await supabase.auth.signInWithOtp({
@@ -190,6 +206,13 @@ export function Login({ onPrivacy, onTerms, onInstall }: { onPrivacy: () => void
           <button type="button" className="link-btn" disabled={busy} onClick={() => { setSentTo(null); setCode(''); setMsg(null); }}>
             {t("Send another email")}
           </button>
+        )}
+        {mode === 'password' && (
+          <div>
+            <button type="button" className="link-btn" disabled={busy} onClick={() => void sendReset()}>
+              {t("Forgot password?")}
+            </button>
+          </div>
         )}
         {mode !== 'request' && (
           <div>

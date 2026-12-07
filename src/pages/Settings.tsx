@@ -1,3 +1,4 @@
+import { ChangePasswordCard } from '../components/Password';
 import { AccountantPack } from '../components/AccountantPack';
 import { GiftCard, ReferralCard } from '../components/Growth';
 import { removeAllReceipts } from '../lib/receipts';
@@ -134,6 +135,7 @@ export function Settings({ email, theme, setTheme, onPrivacy, onTerms }: { email
         </SettingsGroup>
 
         <SettingsGroup id="security" icon="lock" title={t("Security")} sub={mfa.enrolled ? t('Two-factor on · {0} lock', [unlockName()]) : t('{0} lock, two-factor sign-in', [unlockName()])}>
+          <ChangePasswordCard />
           <LockSettings email={email} />
           <TwoFactorSettings mfa={mfa} />
           <EncryptionSettings />

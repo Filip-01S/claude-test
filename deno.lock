@@ -9,6 +9,7 @@
     "npm:@types/react-dom@^19.3.0": "19.3.0_@types+react@19.3.3",
     "npm:@types/react@^19.3.3": "19.3.3",
     "npm:@vitejs/plugin-react@^6.3.1": "6.3.1_vite@8.4.1_tsx@4.23.15",
+    "npm:nodemailer@6.9.16": "6.9.16",
     "npm:pdf-lib@^1.17.1": "1.17.1",
     "npm:pdfjs-dist@^6.5.438": "6.5.438",
     "npm:playwright@^1.63.0": "1.65.2",
@@ -2545,6 +2546,9 @@
     },
     "node-releases@2.0.67": {
       "integrity": "sha512-qgSZT38oj+YV4qyFmdPQEGRFQRP1l8a0wccOECrcrdGl9KldZlCXrEz7uOviThiOWR1KyqiQYeLrf7M9xRi1bg=="
+    },
+    "nodemailer@6.9.16": {
+      "integrity": "sha512-psAuZdTIRN08HKVd/E8ObdV6NO7NTBY3KsC30F7M4H1OnmLCUNaS56FpYxyb26zWLSyYF9Ozch9KYHhHegsiOQ=="
     },
     "object-inspect@1.14.0": {
       "integrity": "sha512-IVgHNlp/jwQX271+Xzoq9LZNTWXxZK+cEOrGBOBxXNbn7fapnZ+Ts6TVMgNOuAezwG2wdtnMX97tTPK6VEnuOQ=="

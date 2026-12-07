@@ -96,6 +96,15 @@ async function test(name, fn) {
     await page.click('.legal-back');
     await page.waitForSelector('input[type=email]');
 
+    const recovers = [];
+    await ctx.route('**/auth/v1/recover**', (r) => { recovers.push(JSON.parse(r.request().postData())); r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }); });
+    await page.click('button:has-text("Forgot password?")');
+    ok((await page.textContent('.error-text')).includes('Type your email first'), 'forgot password: asks for the email first');
+    await page.fill('input[type=email]', 'sam@example.com');
+    await page.click('button:has-text("Forgot password?")');
+    await page.waitForSelector('.ok-text');
+    ok(recovers[0]?.email === 'sam@example.com' && (await page.textContent('.ok-text')).includes('reset the password'), 'forgot password: reset email requested');
+
     await page.click('button:has-text("Request access")');
     await page.fill('input[aria-label="Your name"]', 'Sam');
     await page.fill('input[type=email]', 'sam@example.com');
@@ -242,6 +251,16 @@ async function test(name, fn) {
     await page.click('#settings-security .sgroup-head');
     ok((await page.textContent('#two-factor')).includes('On'), 'settings: two-factor shows on');
     ok((await page.textContent('#settings-security .row-sub')).includes('Two-factor on'), 'settings: group summary shows two-factor on');
+    const pwPuts = [];
+    page.on('request', (r) => r.method() === 'PUT' && r.url().includes('/auth/v1/user') && JSON.parse(r.postData()).password && pwPuts.push(JSON.parse(r.postData())));
+    await page.click('#change-password button:has-text("Change password")');
+    await page.fill('#change-password input[aria-label="New password"]', 'another-long-pass');
+    await page.fill('#change-password input[aria-label="Confirm new password"]', 'another-long-pas');
+    ok(await page.isDisabled('#change-password button:has-text("Save new password")'), 'change password: needs both to match');
+    await page.fill('#change-password input[aria-label="Confirm new password"]', 'another-long-pass');
+    await page.click('#change-password button:has-text("Save new password")');
+    await page.waitForSelector('#change-password button:has-text("Change password")');
+    ok(pwPuts[0]?.password === 'another-long-pass', 'change password: saved');
     await page.click('#settings-help .sgroup-head');
     await page.waitForSelector('#contact');
     await page.click('#contact button:has-text("Write a message")');

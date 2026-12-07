@@ -476,7 +476,7 @@ async function invokeEmail(body: EmailBody): Promise<EmailResult> {
 
 export function emailProblem(r: EmailResult): string | null {
   if (r.ok) return null;
-  if (r.error === 'not_configured') return t('Emails are not set up: add RESEND_API_KEY to the send-email function secrets in Supabase.');
+  if (r.error === 'not_configured') return t('Emails are not set up: add the SMTP_ secrets (or RESEND_API_KEY) to the send-email function in Supabase.');
   if (r.error === 'send_failed') return t('The email provider refused it: {0}', [r.detail || t('unknown reason')]);
   if (r.error === 'network') return t('Could not reach the send-email function. Is it deployed?');
   return t('Email not sent ({0})', [r.error ?? '?']);

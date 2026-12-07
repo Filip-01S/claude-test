@@ -5,7 +5,7 @@ import { MfaChallenge, useMfa } from '../components/TwoFactor';
 import { useProfile } from '../lib/profile';
 import { TERMS_VERSION } from '../lib/legal';
 import { supabase } from '../lib/supabase';
-import { t, tx } from '../lib/i18n';
+import { lang, t, tx } from '../lib/i18n';
 
 export function AccessGate({ email, children, onTerms, onPrivacy }: { email: string; children: ReactNode; onTerms: () => void; onPrivacy: () => void }) {
   const { profile, loading, error, legacy, refresh } = useProfile();
@@ -18,6 +18,15 @@ export function AccessGate({ email, children, onTerms, onPrivacy }: { email: str
     await supabase.rpc('join_if_open').then(() => undefined, () => undefined);
     await refresh();
   }
+  // One welcome email per account, the first time it gets in. Only when the server has the
+  // welcome_sent_at column (migration 019): before that the field is missing, not null.
+  const welcomeDue = !!profile && profile.approved && !profile.rejected && profile.welcome_sent_at === null;
+  const welcomed = useRef(false);
+  useEffect(() => {
+    if (!welcomeDue || welcomed.current || !import.meta.env?.VITE_EMAILS) return;
+    welcomed.current = true;
+    void supabase.functions.invoke('send-email', { body: { kind: 'welcome', lang: lang() } }).then(() => undefined, () => undefined);
+  }, [welcomeDue]);
   useEffect(() => {
     if (waiting && !tried.current) {
       tried.current = true;
