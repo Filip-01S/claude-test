@@ -52,4 +52,4 @@ With these measures, the residual risk is **low to medium** and acceptable. You 
 - Pay the ICO data protection fee.
 - Move to a plan with backups.
 
-**Sign-off:** _[name, date]_
+**Sign-off:** Filip Sochal, 07/12/2026
