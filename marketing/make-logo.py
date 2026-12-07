@@ -9,25 +9,30 @@ from fontTools.pens.boundsPen import BoundsPen
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'marketing' / 'brand'
 OUT.mkdir(parents=True, exist_ok=True)
-font = TTFont(ROOT / 'node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2')
-font = instantiateVariableFont(font, {'wght': 800})
+SRC = ROOT / 'node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2'
+font = instantiateVariableFont(TTFont(SRC), {'wght': 800})
+light = instantiateVariableFont(TTFont(SRC), {'wght': 500})
 gs, cmap, upm = font.getGlyphSet(), font.getBestCmap(), font['head'].unitsPerEm
+gs_light = light.getGlyphSet()
 TRACK = -0.05 * upm
 INK, PAPER, GREEN = '#0b0b0c', '#ffffff', '#12b76a'
 
-def word(text):
-    """SVG path data for text (y down, baseline at 0) and its advance width."""
-    x, parts = 0.0, []
+def word(text, x0=0.0, glyphs=None, track=None):
+    glyphs = glyphs or gs
+    track = TRACK if track is None else track
+    x, parts = x0, []
     for ch in text:
-        g = gs[cmap[ord(ch)]]
-        pen = SVGPathPen(gs)
+        g = glyphs[cmap[ord(ch)]]
+        pen = SVGPathPen(glyphs)
         from fontTools.pens.transformPen import TransformPen
         g.draw(TransformPen(pen, (1, 0, 0, -1, x, 0)))
         parts.append(pen.getCommands())
-        x += g.width + TRACK
-    return ' '.join(parts), x - TRACK
+        x += g.width + track
+    return ' '.join(parts), x - track
 
-d, width = word('kasa')
+d1, w1 = word('kasa')
+d2, width = word('finance', x0=w1 + 0.24 * upm, glyphs=gs_light, track=-0.03 * upm)
+d = d1 + ' ' + d2
 bp = BoundsPen(gs); gs[cmap[ord('k')]].draw(bp)
 cap = bp.bounds[3]  # height of the k's ascender
 xh = font['OS/2'].sxHeight

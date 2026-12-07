@@ -6,7 +6,7 @@
 
 The promise behind it is trust: **Budgeting that never sees your bank login.** There are no ads, no tracking and no bank connections. Statements are read on your phone, and end-to-end encryption is available if you want it.
 
-*Kasa Finance* is Polish for cash, or the till. Kasa Finance is made for life in the UK, in English and Polish.
+*Kasa* is Polish for cash, or the till. Kasa Finance is made for life in the UK, in English and Polish.
 
 ## Audience
 
