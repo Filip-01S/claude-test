@@ -17,11 +17,11 @@ export const plPremium: Record<string, string | string[]> = {
 
   "Premium": "Premium",
   "Unlock with Premium · {0}": "Odblokuj w Premium · {0}",
-  "Kasa Premium": "Kasa Premium",
+  "Kasa Finance Premium": "Kasa Finance Premium",
   "{0} is part of Premium.": "{0} – funkcja Premium.",
   "Cancel any time": "Anulujesz w każdej chwili",
-  "Everything else in Kasa stays free. Payment is handled securely by Stripe – Kasa never sees your card. The subscription renews monthly until you cancel; cancel any time from Settings → Premium and keep Premium until the end of the month you’ve paid for. Prices include any VAT.":
-    "Wszystko inne w Kasie pozostaje bezpłatne. Płatność bezpiecznie obsługuje Stripe – Kasa nigdy nie widzi Twojej karty. Subskrypcja odnawia się co miesiąc, dopóki jej nie anulujesz; anulujesz ją w każdej chwili w Ustawienia → Premium i zachowasz Premium do końca opłaconego miesiąca. Ceny zawierają ewentualny VAT.",
+  "Everything else in Kasa Finance stays free. Payment is handled securely by Stripe – Kasa Finance never sees your card. The subscription renews monthly until you cancel; cancel any time from Settings → Premium and keep Premium until the end of the month you’ve paid for. Prices include any VAT.":
+    "Wszystko inne w Kasie Finance pozostaje bezpłatne. Płatność bezpiecznie obsługuje Stripe – Kasa Finance nigdy nie widzi Twojej karty. Subskrypcja odnawia się co miesiąc, dopóki jej nie anulujesz; anulujesz ją w każdej chwili w Ustawienia → Premium i zachowasz Premium do końca opłaconego miesiąca. Ceny zawierają ewentualny VAT.",
   "I want Premium to start straight away. I understand I can cancel within 14 days for a refund of the part I haven’t used, and I agree to the terms of use.":
     "Chcę, aby Premium zaczęło działać od razu. Rozumiem, że mogę zrezygnować w ciągu 14 dni i otrzymać zwrot za niewykorzystaną część, oraz akceptuję regulamin.",
   "Continue to secure payment": "Przejdź do bezpiecznej płatności",
@@ -68,16 +68,16 @@ export const plPremium: Record<string, string | string[]> = {
   "Stripe": "Stripe",
 
   "6. The service and Premium": "6. Usługa i Premium",
-  "Kasa's core features are free. Some extra features are part of Kasa Premium, a monthly subscription. The price and what's included are shown before you pay.":
-    "Podstawowe funkcje Kasy są bezpłatne. Niektóre dodatkowe funkcje należą do Kasa Premium – miesięcznej subskrypcji. Cenę i zakres zobaczysz przed zapłatą.",
+  "Kasa Finance's core features are free. Some extra features are part of Kasa Finance Premium, a monthly subscription. The price and what's included are shown before you pay.":
+    "Podstawowe funkcje Kasy Finance są bezpłatne. Niektóre dodatkowe funkcje należą do Kasa Finance Premium – miesięcznej subskrypcji. Cenę i zakres zobaczysz przed zapłatą.",
   "Premium renews every month and is charged to your card through Stripe until you cancel. You can cancel any time from Settings → Premium; you keep Premium until the end of the month you've already paid for, and you won't be charged again.":
     "Premium odnawia się co miesiąc i jest pobierane z Twojej karty przez Stripe do czasu anulowania. Możesz je anulować w każdej chwili w Ustawienia → Premium; zachowasz Premium do końca opłaconego miesiąca i nie zostaniesz ponownie obciążony(-a).",
   "You have 14 days from subscribing to cancel and get a refund. Because Premium starts straight away at your request, the refund is reduced by the part of the month you've already had. To use this right, cancel in Settings or contact us.":
     "Masz 14 dni od wykupienia subskrypcji na odstąpienie i zwrot pieniędzy. Ponieważ na Twoją prośbę Premium zaczyna działać od razu, zwrot jest pomniejszany o już wykorzystaną część miesiąca. Aby skorzystać z tego prawa, anuluj w Ustawieniach lub skontaktuj się z nami.",
   "If we change the price, we'll tell you at least 30 days before it applies to you, so you can cancel first. Features that are free today won't start charging without your agreement.":
     "Jeśli zmienimy cenę, poinformujemy Cię co najmniej 30 dni wcześniej, abyś mógł(-a) najpierw zrezygnować. Funkcje, które dziś są bezpłatne, nie staną się płatne bez Twojej zgody.",
-  "If we ever close Kasa entirely, we'll give you at least 30 days' notice so you can export your data, and refund any Premium you've paid for but not used.":
-    "Jeśli kiedykolwiek całkowicie zamkniemy Kasę, uprzedzimy Cię co najmniej 30 dni wcześniej, abyś mógł(-a) wyeksportować dane, i zwrócimy pieniądze za opłacone, a niewykorzystane Premium.",
+  "If we ever close Kasa Finance entirely, we'll give you at least 30 days' notice so you can export your data, and refund any Premium you've paid for but not used.":
+    "Jeśli kiedykolwiek całkowicie zamkniemy Kasę Finance, uprzedzimy Cię co najmniej 30 dni wcześniej, abyś mógł(-a) wyeksportować dane, i zwrócimy pieniądze za opłacone, a niewykorzystane Premium.",
 
   "Unlock with {0}": "Odblokuj: {0}",
   "Can't use {0}? Log out and sign in with your password": "Nie możesz użyć opcji {0}? Wyloguj się i zaloguj hasłem",
@@ -95,7 +95,7 @@ export const plPremium: Record<string, string | string[]> = {
   "{0} lock on": "Blokada ({0}) włączona",
   "Lock setup was cancelled": "Konfiguracja blokady została anulowana",
   "Lock with {0}": "Blokada: {0}",
-  "Asks for {0} when you open Kasa, and again after a minute in the background.": "Prosi o {0} przy otwieraniu Kasy i ponownie po minucie w tle.",
+  "Asks for {0} when you open Kasa Finance, and again after a minute in the background.": "Prosi o {0} przy otwieraniu Kasy Finance i ponownie po minucie w tle.",
   "Opening secure payment…": "Otwieranie bezpiecznej płatności…",
   "You already have a Premium subscription. Manage it in Settings → Premium.": "Masz już subskrypcję Premium. Zarządzaj nią w Ustawieniach → Premium.",
   "Couldn’t open the payment page. Please try again.": "Nie udało się otworzyć strony płatności. Spróbuj ponownie.",
@@ -103,21 +103,21 @@ export const plPremium: Record<string, string | string[]> = {
   "Your last Premium payment didn’t go through. Update your card to keep Premium.": "Ostatnia płatność za Premium nie przeszła. Zaktualizuj kartę, żeby zachować Premium.",
   "Update card": "Zaktualizuj kartę",
   "Go Premium": "Przejdź na Premium",
-  "Get more out of Kasa": "Wyciśnij więcej z Kasy",
+  "Get more out of Kasa Finance": "Wyciśnij więcej z Kasy Finance",
   "Welcome to Premium": "Witaj w Premium",
-  "Thank you for supporting Kasa!": "Dziękujemy za wsparcie Kasy!",
+  "Thank you for supporting Kasa Finance!": "Dziękujemy za wsparcie Kasy Finance!",
   "Everything below is now unlocked.": "Wszystko poniżej jest już odblokowane.",
   "Start exploring": "Zaczynajmy",
   "Off": "Wyłączone",
   "The paywall is off, so nobody sees Premium or locked features. Turn it on in Admin → Premium.": "Paywall jest wyłączony, więc nikt nie widzi Premium ani zablokowanych funkcji. Włącz go w Admin → Premium.",
   "optional": "opcjonalnie",
-  "Leave both links empty when the stripe-billing function is set up. Kasa then makes a checkout page for each person and opens their own portal. The links are only used as a backup.": "Zostaw oba linki puste, jeśli funkcja stripe-billing jest skonfigurowana. Kasa sama utworzy stronę płatności dla każdej osoby i otworzy jej własny portal. Linki służą tylko jako zapasowe.",
+  "Leave both links empty when the stripe-billing function is set up. Kasa Finance then makes a checkout page for each person and opens their own portal. The links are only used as a backup.": "Zostaw oba linki puste, jeśli funkcja stripe-billing jest skonfigurowana. Kasa Finance sama utworzy stronę płatności dla każdej osoby i otworzy jej własny portal. Linki służą tylko jako zapasowe.",
   "Preview the app as a free user": "Podgląd aplikacji jako użytkownik bezpłatny",
   "Only in this browser, for your own account: Premium is treated as off and every Premium feature is locked, even while the paywall is off. Open tabs of the app update straight away. Nobody else is affected.": "Tylko w tej przeglądarce i dla Twojego konta: Premium jest traktowane jako wyłączone, a wszystkie funkcje Premium są zablokowane, nawet gdy paywall jest wyłączony. Otwarte karty aplikacji zmieniają się od razu. Nie dotyczy to nikogo innego.",
   "Previewing as a free user": "Podgląd jako użytkownik bezpłatny",
   "Stop preview": "Zakończ podgląd",
   "Preview": "Podgląd",
-  "You’re previewing Kasa as a free user, on this device only.": "Oglądasz Kasę jako użytkownik bezpłatny, tylko na tym urządzeniu.",
+  "You’re previewing Kasa Finance as a free user, on this device only.": "Oglądasz Kasę Finance jako użytkownik bezpłatny, tylko na tym urządzeniu.",
   "Admin page": "Strona administratora",
   "Has its own sign-in, so you can stay signed in as admin there while you try the app with a test account here.": "Ma osobne logowanie, więc możesz być tam zalogowany jako administrator, a tutaj testować aplikację na koncie testowym.",
   "Open": "Otwórz",
@@ -127,6 +127,6 @@ export const plPremium: Record<string, string | string[]> = {
   "Signing in…": "Logowanie…",
   "Open the app": "Otwórz aplikację",
   "Enter your two-factor code": "Wpisz kod logowania dwuetapowego",
-  "Open your authenticator app and type the 6-digit code for Kasa.": "Otwórz aplikację uwierzytelniającą i wpisz 6-cyfrowy kod dla Kasy.",
-  "Kasa website": "Strona Kasy",
+  "Open your authenticator app and type the 6-digit code for Kasa Finance.": "Otwórz aplikację uwierzytelniającą i wpisz 6-cyfrowy kod dla Kasy Finance.",
+  "Kasa Finance website": "Strona Kasy Finance",
 };

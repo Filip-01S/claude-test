@@ -57,7 +57,7 @@ async function rewardReferral(referred: string) {
   if (r?.reward === 'credit' && r.customer && Number(r.amount) > 0) {
     await stripe.customers.createBalanceTransaction(
       r.customer,
-      { amount: -Math.round(Number(r.amount) * 100), currency: 'gbp', description: 'Kasa: thanks for inviting a friend' },
+      { amount: -Math.round(Number(r.amount) * 100), currency: 'gbp', description: 'Kasa Finance: thanks for inviting a friend' },
       { idempotencyKey: `kasa-referral-${referred}` },
     );
   }

@@ -1,11 +1,11 @@
 # Setting up push notifications
 
-Kasa can remind people on their phone when a bill is due tomorrow, on payday, and when an invoice goes overdue.
+Kasa Finance can remind people on their phone when a bill is due tomorrow, on payday, and when an invoice goes overdue.
 
 - The app works out the reminders on the person's own device and saves only the short message and when to send it.
 - A small server function delivers whatever is due. It never reads anyone's finances.
 
-On iPhone this needs iOS 16.4 or later, and Kasa must be added to the Home Screen. The app explains this to people.
+On iPhone this needs iOS 16.4 or later, and Kasa Finance must be added to the Home Screen. The app explains this to people.
 
 ## 1. Run the database update
 
@@ -75,7 +75,7 @@ select cron.unschedule('kasa-push-send');
 
 ## 6. Turn it on
 
-1. On an iPhone, open Kasa from the Home Screen.
+1. On an iPhone, open Kasa Finance from the Home Screen.
 2. Go to **Settings → Reminders & Siri → Notifications**, switch it on and allow notifications.
 3. To test, add a bill due tomorrow. The reminder is scheduled for the time you chose, the day before.
 4. If nothing arrives, check **Supabase → Edge Functions → push-send → Logs** and the `scheduled_notifications` table.

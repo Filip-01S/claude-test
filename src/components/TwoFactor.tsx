@@ -99,7 +99,7 @@ export function TwoFactorSettings({ mfa, intro }: { mfa: MfaState; intro?: strin
     try {
       const { data: list } = await supabase.auth.mfa.listFactors();
       for (const f of list?.all ?? []) if (f.status !== 'verified') await supabase.auth.mfa.unenroll({ factorId: f.id });
-      const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: `Kasa ${new Date().toISOString().slice(0, 10)}`, issuer: 'Kasa' });
+      const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: `Kasa Finance ${new Date().toISOString().slice(0, 10)}`, issuer: 'Kasa Finance' });
       if (error) throw error;
       setSetup({ id: data.id, qr: safeSvgDataUri(data.totp.qr_code), secret: data.totp.secret });
     } catch (e) {
@@ -147,7 +147,7 @@ export function TwoFactorSettings({ mfa, intro }: { mfa: MfaState; intro?: strin
       ) : mfa.enrolled ? (
         <>
           <p className="muted small" style={{ marginTop: -4 }}>
-            {tx("{0} After your password or email link, Kasa asks for a code from your authenticator app.", [<span className="pill ok">{t("On")}</span>])}
+            {tx("{0} After your password or email link, Kasa Finance asks for a code from your authenticator app.", [<span className="pill ok">{t("On")}</span>])}
           </p>
           <button type="button" className="btn ghost wide" disabled={busy} onClick={() => void turnOff()}>
             {t("Turn off")}

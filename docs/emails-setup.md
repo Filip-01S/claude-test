@@ -1,7 +1,7 @@
 # Emails (Resend)
 
-Kasa can email people when an admin:
-- **approves their account** ("Your Kasa account is ready"), and
+Kasa Finance can email people when an admin:
+- **approves their account** ("Your Kasa Finance account is ready"), and
 - **replies to their message** in Admin → Messages.
 
 Emails go only to the account's own address and never contain financial data. Until this is set up nothing is sent and the app works as before. Sign-in emails (confirm address, reset password) are separate: Supabase sends those, and you can point them at Resend too (step 5).
@@ -22,7 +22,7 @@ Sign up at resend.com (the free plan covers 3,000 emails a month).
 
 1. **Edge Functions → Secrets**:
    - `RESEND_API_KEY` – the key from step 3
-   - `EMAIL_FROM` – e.g. `Kasa <hello@your-domain.co.uk>`, on the domain from step 2
+   - `EMAIL_FROM` – e.g. `Kasa Finance <hello@your-domain.co.uk>`, on the domain from step 2
 2. **Edge Functions → Deploy a new function** → name `send-email`, paste `supabase/functions/send-email/index.ts`, keep **Verify JWT** on.
 3. In GitHub → Settings → Secrets and variables → Actions → **Variables**, add `VITE_EMAILS` = `1`, then re-run the deploy. Admin only calls the function once this is set.
 

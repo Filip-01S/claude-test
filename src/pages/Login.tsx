@@ -112,7 +112,7 @@ export function Login({ onPrivacy, onTerms, onInstall }: { onPrivacy: () => void
 
   return (
     <div className="login">
-      <section className="login-intro" aria-label={t("About Kasa")}>
+      <section className="login-intro" aria-label={t("About Kasa Finance")}>
         <img src={`${import.meta.env.BASE_URL}pwa-192.png`} alt="" width={64} height={64} className="login-logo" />
         <h1><Wordmark /></h1>
         <p className="login-headline">{t("Know what's left.").replace(/\.$/, '')}<span className="brand-dot">.</span></p>
@@ -125,7 +125,7 @@ export function Login({ onPrivacy, onTerms, onInstall }: { onPrivacy: () => void
       </section>
       <div className="login-card">
         <h2 className="login-heading">{mode === 'request' ? (open ? t("Create an account") : t("Request an account")) : t("Sign in")}</h2>
-        <p className="muted">{mode === 'request' ? (open ? t("Free to start – no card needed.") : t("Accounts are approved by hand while Kasa is in beta.")) : t("Welcome back.")}</p>
+        <p className="muted">{mode === 'request' ? (open ? t("Free to start – no card needed.") : t("Accounts are approved by hand while Kasa Finance is in beta.")) : t("Welcome back.")}</p>
         <form onSubmit={submit}>
           {mode === 'request' && (
             <input autoComplete="name" placeholder={t("Your name")} aria-label={t("Your name")} required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
@@ -206,12 +206,12 @@ export function Login({ onPrivacy, onTerms, onInstall }: { onPrivacy: () => void
           </button>])}
         </p>
         <p className="login-foot">
-          <a className="link-btn" href={`${import.meta.env.BASE_URL}welcome/`}>{t('About Kasa – features and pricing')}</a>
+          <a className="link-btn" href={`${import.meta.env.BASE_URL}welcome/`}>{t('About Kasa Finance – features and pricing')}</a>
         </p>
         <LanguagePicker compact />
         {!isStandalone() && (
           <button type="button" className="link-btn install-link" onClick={onInstall}>
-            {t("📲 Add Kasa to your home screen")}
+            {t("📲 Add Kasa Finance to your home screen")}
           </button>
         )}
       </div>

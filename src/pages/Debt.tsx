@@ -58,7 +58,7 @@ export function DebtPlanner({ onAddAccounts }: { onAddAccounts?: () => void }) {
     return (
       <section className="card">
         <h3>{t('Debt payoff planner')}</h3>
-        <Empty>{t('Add your credit cards and loans as accounts (with what you owe) and Kasa will plan the fastest, cheapest way to clear them.')}</Empty>
+        <Empty>{t('Add your credit cards and loans as accounts (with what you owe) and Kasa Finance will plan the fastest, cheapest way to clear them.')}</Empty>
         {onAddAccounts && (
           <button type="button" className="btn soft wide" onClick={onAddAccounts} style={{ marginTop: 10 }}>
             {t('Add accounts')}

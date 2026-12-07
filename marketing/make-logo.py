@@ -1,4 +1,4 @@
-"""Builds the Kasa logo SVGs (wordmark outlined from Manrope ExtraBold, so they need no font).
+"""Builds the Kasa Finance logo SVGs (wordmark outlined from Manrope ExtraBold, so they need no font).
 Run: pip install fonttools brotli && python3 marketing/make-logo.py"""
 from pathlib import Path
 from fontTools.ttLib import TTFont
@@ -37,7 +37,7 @@ total_w = dot_cx + dot_r
 
 def wordmark_svg(fill, dot=GREEN, pad=0.08 * upm):
     w, h = total_w + 2 * pad, cap + 2 * pad
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w:.0f} {h:.0f}" role="img" aria-label="Kasa">'
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w:.0f} {h:.0f}" role="img" aria-label="Kasa Finance">'
             f'<g transform="translate({pad:.0f} {cap + pad:.0f})"><path fill="{fill}" d="{d}"/>'
             f'<circle cx="{dot_cx:.0f}" cy="{-dot_r:.0f}" r="{dot_r:.0f}" fill="{dot}"/></g></svg>\n')
 
@@ -51,7 +51,7 @@ def lockup_svg(fill):
     w, h = m + gap + total_w, m
     s = m / 512
     base = (m + xh * 0) / 2 + cap / 2  # vertically centre the ascender height on the mark
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w:.0f} {h:.0f}" role="img" aria-label="Kasa">'
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w:.0f} {h:.0f}" role="img" aria-label="Kasa Finance">'
             f'<g transform="scale({s:.5f})">{mark_inner}</g>'
             f'<g transform="translate({m + gap:.0f} {base:.0f})"><path fill="{fill}" d="{d}"/>'
             f'<circle cx="{dot_cx:.0f}" cy="{-dot_r:.0f}" r="{dot_r:.0f}" fill="{GREEN}"/></g></svg>\n')

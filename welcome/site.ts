@@ -22,7 +22,7 @@ function setLang(lang: Lang, save: boolean) {
   root.dataset.lang = lang;
   root.lang = lang === 'pl' ? 'pl' : 'en-GB';
   if (save) store.set('lang', lang);
-  document.title = lang === 'pl' ? 'Kasa – wiesz, ile zostało do wypłaty' : 'Kasa – know what’s left until payday';
+  document.title = lang === 'pl' ? 'Kasa Finance – wiesz, ile zostało do wypłaty' : 'Kasa Finance – know what’s left until payday';
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-set-lang]')) b.setAttribute('aria-pressed', String(b.dataset.setLang === lang));
   for (const a of document.querySelectorAll<HTMLAnchorElement>('a[data-app]')) {
     const u = new URL(appBase);

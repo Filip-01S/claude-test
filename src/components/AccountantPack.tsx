@@ -89,7 +89,7 @@ export function AccountantPack() {
                 { kind: 'text', text: t('Paid: {0}. Still owed: {1}.', [gbp.format(paid), gbp.format(invTotal - paid)]) },
               ] as Block[])
             : []),
-          { kind: 'text', muted: true, text: t('Everything you recorded in Kasa between these dates. It isn’t tax advice: your accountant decides which costs are allowable. The CSV files have every entry.') },
+          { kind: 'text', muted: true, text: t('Everything you recorded in Kasa Finance between these dates. It isn’t tax advice: your accountant decides which costs are allowable. The CSV files have every entry.') },
         ],
       });
       await saveFile(file('accountant-pack', 'pdf'), bytes, 'application/pdf');

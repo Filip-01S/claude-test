@@ -47,7 +47,7 @@ export function Privacy({ onBack, onTerms }: { onBack: () => void; onTerms?: () 
           <h2>{t("The short version")}</h2>
           <ul>
             <li>{tx("{0} and no third-party scripts.", [<strong>{t("No cookies, no analytics, no advertising, no tracking")}</strong>])}</li>
-            <li>{t("Kasa never asks for your bank login. You type entries in, or import a statement that is read on your device.")}</li>
+            <li>{t("Kasa Finance never asks for your bank login. You type entries in, or import a statement that is read on your device.")}</li>
             <li>{t("Your data is used only to run the app for you. It is never sold or shared for marketing.")}</li>
             <li>{t("You can export everything, or delete your account and all its data, at any time from Settings.")}</li>
           </ul>
@@ -56,7 +56,7 @@ export function Privacy({ onBack, onTerms }: { onBack: () => void; onTerms?: () 
         <section>
           <h2>{t("Who is responsible for your data")}</h2>
           <p>
-            {tx("Kasa is run by {0}, who is the data controller for the personal data described here (“we” below). To ask anything about your data or to make a complaint:", [OPERATOR_NAME ? <strong>{OPERATOR_NAME}</strong> : operatorLabel()])}
+            {tx("Kasa Finance is run by {0}, who is the data controller for the personal data described here (“we” below). To ask anything about your data or to make a complaint:", [OPERATOR_NAME ? <strong>{OPERATOR_NAME}</strong> : operatorLabel()])}
           </p>
           <ContactLines />
         </section>
@@ -118,7 +118,7 @@ export function Privacy({ onBack, onTerms }: { onBack: () => void; onTerms?: () 
             <li>{tx("{0} (GitHub, Inc.) serves the app's files. Like any web host, it logs technical information such as IP addresses.", [<strong>{t("GitHub Pages")}</strong>])}</li>
             <li>{tx("{0} (Stripe Payments Europe / Stripe, Inc.) takes payment if you subscribe to Premium. Stripe handles your card details – we never see them – and is itself responsible for the payment data it must keep by law. We receive your Stripe customer and subscription ids and whether your subscription is active.", [<strong>{t("Stripe")}</strong>])}</li>
             {import.meta.env.VITE_EMAILS && <li>{tx("{0} (Resend, Inc.) sends our emails, such as telling you your account is ready or that we replied to your message. It sees your email address and the email's text, never your entries.", [<strong>{t("Resend")}</strong>])}</li>}
-            <li>{tx("{0} publishes the exchange rates Kasa uses when you enter an amount in złoty. Your device asks the NBP's public website for the pound rate on a date – nothing about you or your money is sent, though like any website it sees your IP address.", [<strong>{t("Narodowy Bank Polski (NBP)")}</strong>])}</li>
+            <li>{tx("{0} publishes the exchange rates Kasa Finance uses when you enter an amount in złoty. Your device asks the NBP's public website for the pound rate on a date – nothing about you or your money is sent, though like any website it sees your IP address.", [<strong>{t("Narodowy Bank Polski (NBP)")}</strong>])}</li>
           </ul>
           <p>
             {t("They act on our instructions under data processing terms and may not use your data for their own purposes. These providers are based in the United States and may process data outside the UK. Where they do, the transfer is protected by the UK's data adequacy arrangements for the US (the UK–US data bridge) or by the UK International Data Transfer Addendum to the providers' standard contractual clauses.")}
@@ -154,7 +154,7 @@ export function Privacy({ onBack, onTerms }: { onBack: () => void; onTerms?: () 
         <section>
           <h2>{t("Cookies and storage on your device")}</h2>
           <p>
-            {t("Kasa sets no cookies. It uses your browser's local storage only for the things below, each needed for a feature you use. Because this storage is strictly necessary to provide the service you ask for, consent is not required under the Privacy and Electronic Communications Regulations (PECR) – but you're told about it here.")}
+            {t("Kasa Finance sets no cookies. It uses your browser's local storage only for the things below, each needed for a feature you use. Because this storage is strictly necessary to provide the service you ask for, consent is not required under the Privacy and Electronic Communications Regulations (PECR) – but you're told about it here.")}
           </p>
           <table className="legal-table">
             <thead>
@@ -178,7 +178,7 @@ export function Privacy({ onBack, onTerms }: { onBack: () => void; onTerms?: () 
 
         <section>
           <h2>{t("Age")}</h2>
-          <p>{t("Kasa is for adults. You must be 18 or over to use it, and we don't knowingly hold data about children.")}</p>
+          <p>{t("Kasa Finance is for adults. You must be 18 or over to use it, and we don't knowingly hold data about children.")}</p>
         </section>
 
         <section>

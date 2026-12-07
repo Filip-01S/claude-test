@@ -1,6 +1,6 @@
 # Setting up Premium payments (Stripe)
 
-Kasa Premium is sold through Stripe. Kasa never handles card details. When someone taps **Continue to secure payment**, a small server function (`stripe-billing`) creates a Stripe Checkout page just for them. Stripe then tells Kasa (`stripe-webhook`) when they've paid, renewed, failed a payment or cancelled.
+Kasa Finance Premium is sold through Stripe. Kasa Finance never handles card details. When someone taps **Continue to secure payment**, a small server function (`stripe-billing`) creates a Stripe Checkout page just for them. Stripe then tells Kasa Finance (`stripe-webhook`) when they've paid, renewed, failed a payment or cancelled.
 
 Do these steps in **test mode** first (the toggle at the top of the Stripe dashboard), try a payment with Stripe's test card `4242 4242 4242 4242`, then repeat them in live mode.
 
@@ -8,11 +8,11 @@ Do these steps in **test mode** first (the toggle at the top of the Stripe dashb
 
 1. Sign up at <https://dashboard.stripe.com/register>.
 2. Complete **Activate payments**. Stripe asks whether you're an individual / sole trader or a company, for your address, date of birth and the bank account payouts go to, and for some identity checks. Only you can do this.
-3. Under **Settings → Business → Public details**, set the business name customers see, e.g. "Kasa", and a support email.
+3. Under **Settings → Business → Public details**, set the business name customers see, e.g. "Kasa Finance", and a support email.
 
 ## 2. Create the plans (products and prices)
 
-Kasa sells two plans, **Plus** and **Pro**, each billed monthly or yearly. Every feature needs Free, Plus or Pro; you choose which in **Admin → Plans**. Pro includes everything in Plus.
+Kasa Finance sells two plans, **Plus** and **Pro**, each billed monthly or yearly. Every feature needs Free, Plus or Pro; you choose which in **Admin → Plans**. Pro includes everything in Plus.
 
 > **Already done in your test sandbox ("Kasa – Finance sandbox"):**
 >
@@ -25,7 +25,7 @@ Kasa sells two plans, **Plus** and **Pro**, each billed monthly or yearly. Every
 
 For each plan:
 
-1. Go to **Product catalogue → Add product** and name it, e.g. `Kasa Plus`.
+1. Go to **Product catalogue → Add product** and name it, e.g. `Kasa Finance Plus`.
 2. Set **Tax category** to *Software as a service (SaaS) – personal use*.
 3. Add a *Recurring* **monthly** price (e.g. **£2.99**) and a **yearly** one (e.g. **£29.99**). Set **Include tax in price** to *Yes* on both.
 4. On each price, add the metadata `kasa_tier` with the value `plus` (or `pro`). This tells the webhook which plan someone bought.
@@ -35,10 +35,10 @@ For each plan:
 
 1. Go to **Settings → Billing → Customer portal**.
 2. Allow customers to **cancel subscriptions** *at end of billing period*, **update payment methods** and **view invoice history**.
-3. Turn on **Customers can switch plans**, with *Prorate charges and credits*, and add both products with all four prices. This is how people move from Plus to Pro, or from monthly to yearly: Kasa opens the portal on a page that shows the new price and asks them to confirm.
+3. Turn on **Customers can switch plans**, with *Prorate charges and credits*, and add both products with all four prices. This is how people move from Plus to Pro, or from monthly to yearly: Kasa Finance opens the portal on a page that shows the new price and asks them to confirm.
 4. Add links to your privacy notice (`…/#privacy`) and terms (`…/#terms`), then save.
 
-Kasa signs people straight into their own portal from **Settings → Premium**. They don't need an email link.
+Kasa Finance signs people straight into their own portal from **Settings → Premium**. They don't need an email link.
 
 ## 4. Failed payments and tax (Stripe dashboard)
 
@@ -47,7 +47,7 @@ Kasa signs people straight into their own portal from **Settings → Premium**. 
 3. **Settings → Billing → Automatic card updates**: leave on.
 4. **Tax → Registrations → Monitor thresholds**: turn on threshold monitoring. It's free and warns you before you have to register for VAT anywhere. You don't collect tax yet.
 
-While a payment is failing, Kasa shows a warning with an **Update card** button and keeps Premium on while Stripe retries.
+While a payment is failing, Kasa Finance shows a warning with an **Update card** button and keeps Premium on while Stripe retries.
 
 ## 5. Create the restricted key
 
@@ -93,31 +93,31 @@ Copy the `stripe-webhook` URL, e.g. `https://<project>.supabase.co/functions/v1/
 | `STRIPE_WEBHOOK_SECRET` | the signing secret (`whsec_…`) |
 | `STRIPE_PRICE_ID` | optional: the Plus monthly price, used only when Admin → Plans has none |
 | `STRIPE_PORTAL_CONFIGURATION` | optional: a portal configuration ID (`bpc_…`); leave out to use the dashboard's |
-| `APP_URL` | optional: only when Kasa moves to its own domain, e.g. `https://kasa.app/` |
+| `APP_URL` | optional: only when Kasa Finance moves to its own domain, e.g. `https://kasa.app/` |
 
 The two secrets live only in Supabase. Never put them in the app, in GitHub or in a chat.
 
-## 9. Switch it on in Kasa
+## 9. Switch it on in Kasa Finance
 
 1. Run `supabase/migrations/005_premium.sql` in the Supabase SQL editor, if you haven't already, then `010_server_function_grants.sql`, `011_tiers_and_admin.sql` and `012_promo_and_new_features.sql`. Without 010, newer Supabase projects block the functions with "permission denied" (42501). 011 adds the plans; 012 adds promotion codes and the plans for the accountant pack, monthly report and savings challenges.
-2. In Kasa, go to **Admin → Plans and Premium**:
-   - name the plans and enter their monthly and yearly prices (what Kasa shows; keep them the same as in Stripe);
+2. In Kasa Finance, go to **Admin → Plans and Premium**:
+   - name the plans and enter their monthly and yearly prices (what Kasa Finance shows; keep them the same as in Stripe);
    - under **Stripe price ids**, paste the four price IDs from step 2;
    - choose **Free, Plus or Pro** for each feature;
    - optionally set a **free trial** (for people who have never subscribed) and how often free users are reminded;
    - turn **Paywall** on and save.
 3. Turn **Plan 2** off to sell a single plan. Its features are then sold as part of Plan 1.
-4. The backup payment links are optional. Kasa only uses them if the `stripe-billing` function isn't deployed.
+4. The backup payment links are optional. Kasa Finance only uses them if the `stripe-billing` function isn't deployed.
 5. Use **Admins always have Premium** to choose whether you keep everything, or **Preview the app as a free user** to see it as a free user would, on your device only.
 
 ## 10. Test (in the sandbox)
 
 1. Sign in as a non-admin test account, tap **Go Premium**, pick **Plus**, monthly, and continue. Pay with `4242 4242 4242 4242`, any future date and any CVC.
-2. You're sent back to Kasa, and Plus switches on within a few seconds. Pro features still show a Pro lock.
-3. Tap **Go Pro** in the top bar and choose Pro, yearly: Stripe's portal shows the change and any credit, then switches the plan. Kasa shows *Pro, yearly – renews …*.
+2. You're sent back to Kasa Finance, and Plus switches on within a few seconds. Pro features still show a Pro lock.
+3. Tap **Go Pro** in the top bar and choose Pro, yearly: Stripe's portal shows the change and any credit, then switches the plan. Kasa Finance shows *Pro, yearly – renews …*.
 4. Choosing the plan you already have says so instead of charging twice.
-5. **Settings → Premium → Manage or cancel subscription** opens your own portal. Cancel: Kasa shows *Premium until … (cancelled)*.
-6. To test a failed renewal: in the portal, change the card to `4000 0000 0000 0341` (it can be saved but every charge is declined). Then use a [test clock](https://docs.stripe.com/billing/testing/test-clocks), or wait for the renewal: Kasa shows the *payment didn't go through* warning.
+5. **Settings → Premium → Manage or cancel subscription** opens your own portal. Cancel: Kasa Finance shows *Premium until … (cancelled)*.
+6. To test a failed renewal: in the portal, change the card to `4000 0000 0000 0341` (it can be saved but every charge is declined). Then use a [test clock](https://docs.stripe.com/billing/testing/test-clocks), or wait for the renewal: Kasa Finance shows the *payment didn't go through* warning.
 7. If something doesn't switch on, look at **Stripe → Developers → Webhooks → your endpoint → Event deliveries**, and at **Supabase → Edge Functions → Logs**.
 
 ## Family plan (shared household)
@@ -136,7 +136,7 @@ Nothing extra to set up in Stripe – the same restricted key and webhook work:
 
 1. In **Stripe → Product catalogue → Coupons**, create a coupon, e.g. *50% off, repeating, 3 months*.
 2. Open the coupon and add a **promotion code** – the word people type, e.g. `LAUNCH50`. Tick *Only eligible for first-time orders* if it's for new subscribers only, and set an expiry date or a limit if you want one.
-3. In **Kasa → Admin → Plans**, switch on **Promotion codes** and save. The payment page now shows *Add promotion code*.
+3. In **Kasa Finance → Admin → Plans**, switch on **Promotion codes** and save. The payment page now shows *Add promotion code*.
 
 The sandbox already has `LAUNCH50` (50% off the first 3 months, first-time subscribers only) for testing. In live mode, create the coupon again – sandbox coupons don't carry over.
 

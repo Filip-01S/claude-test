@@ -1,12 +1,12 @@
-# Kasa brand guide
+# Kasa Finance brand guide
 
 ## The idea
 
-**Know what's left.** Kasa answers one question better than anything else: how much is left until payday, after the bills. Everything else (bills, months, savings) supports that answer.
+**Know what's left.** Kasa Finance answers one question better than anything else: how much is left until payday, after the bills. Everything else (bills, months, savings) supports that answer.
 
 The promise behind it is trust: **Budgeting that never sees your bank login.** There are no ads, no tracking and no bank connections. Statements are read on your phone, and end-to-end encryption is available if you want it.
 
-*Kasa* is Polish for cash, or the till. Kasa is made for life in the UK, in English and Polish.
+*Kasa Finance* is Polish for cash, or the till. Kasa Finance is made for life in the UK, in English and Polish.
 
 ## Audience
 
@@ -35,7 +35,7 @@ Polish is the main language for this campaign, with English versions for bilingu
 | Months | Months that follow your payday. | Miesiąc od wypłaty do wypłaty. |
 | Saving | Saving for the trip home. | Odkładaj na bilety do domu. |
 | Privacy | Never sees your bank login. | Nigdy nie zna Twojego loginu do banku. |
-| Call to action | Add Kasa to your home screen | Dodaj Kasę do ekranu początkowego |
+| Call to action | Add Kasa Finance to your home screen | Dodaj Kasę Finance do ekranu początkowego |
 
 Headlines are short and end with a **green full stop**, which echoes the wordmark.
 
@@ -44,14 +44,14 @@ Headlines are short and end with a **green full stop**, which echoes the wordmar
 - Plain, calm and friendly. Talk like a sensible friend, not a bank.
 - Use short sentences and UK spelling (organise, colour). Write money as £1,234.56, and dates as 4 Dec or 04/12/2026.
 - Be specific rather than hype-y: "a heads-up before it's due" beats "never worry about money again".
-- Don't promise financial outcomes or give advice. Kasa shows your numbers; it isn't a financial adviser.
+- Don't promise financial outcomes or give advice. Kasa Finance shows your numbers; it isn't a financial adviser.
 - Polish copy is written natively, not translated word for word. Address the reader as *Ty* and capitalise *Twój*.
 
 ## Logo
 
 Files are in [`brand/`](brand/). The wordmark is outlined, so it needs no font.
 
-- `kasa-mark.svg` is the app icon: a white K whose leg is Kasa green, on ink.
+- `kasa-mark.svg` is the app icon: a white K whose leg is Kasa Finance green, on ink.
 - `kasa-wordmark-ink.svg` / `-white.svg` is the lowercase **kasa** followed by a green dot.
 - `kasa-lockup-ink.svg` / `-white.svg` is the mark plus the wordmark.
 
@@ -60,7 +60,7 @@ Rules:
 - Keep clear space around the logo equal to the height of the "k".
 - Don't recolour the dot; it's always green.
 - Don't stretch, outline, add shadows or put the logo on busy photos.
-- In running text, write **Kasa** with a capital K. The lowercase form is only for the logo.
+- In running text, write **Kasa Finance** with a capital K. The lowercase form is only for the logo.
 
 ## Colour
 
@@ -68,7 +68,7 @@ Rules:
 |---|---|---|
 | Ink | `#0B0B0C` | Backgrounds, text, the mark |
 | Paper | `#F6F6F7` | Light backgrounds |
-| Kasa green | `#12B76A` | The dot, progress and money-in; use sparingly |
+| Kasa Finance green | `#12B76A` | The dot, progress and money-in; use sparingly |
 | Bright green | `#32D583` | Green on dark backgrounds |
 | Spend red | `#CD2B31` | Only for money out and overspending in the app |
 
@@ -112,7 +112,7 @@ The videos have a voiceover, music and sound effects, built by `make-audio.py` i
 - **Music:** an original track in F major (about 141 BPM, so each scene is two bars), synthesised from scratch in `make-audio.py`. It uses no samples, so there's nothing to license. It ducks under the voice.
 - **Sound effects** are also synthesised: a pop and sparkle for the logo, whooshes between scenes, two taps and a soft till "ka-ching" as złoty turn into pounds, a reminder ding on UK dates, a pop as a statement imports, a lock click on privacy, and a three-note sound logo on the end card.
 
-Turn the sound off by deleting the soundtrack WAVs before running `render.cjs`, or mute it where you post. Change the web address shown on the end card in `render.cjs` (`SITE`) once Kasa has its own domain.
+Turn the sound off by deleting the soundtrack WAVs before running `render.cjs`, or mute it where you post. Change the web address shown on the end card in `render.cjs` (`SITE`) once Kasa Finance has its own domain.
 
 ## Website
 

@@ -43,7 +43,7 @@ const b64ToBytes = (b64: string) => {
 
 export async function enablePush(): Promise<void> {
   const perm = await Notification.requestPermission();
-  if (perm !== 'granted') throw new Error(t('Notifications are blocked – allow them for Kasa in your device settings.'));
+  if (perm !== 'granted') throw new Error(t('Notifications are blocked – allow them for Kasa Finance in your device settings.'));
   const reg = await navigator.serviceWorker.ready;
   const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC_KEY) }));
   const j = sub.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } };
@@ -103,7 +103,7 @@ export function buildReminders(a: {
         if (due > tday)
           push(at(toISODate(addDays(fromISODate(due), -1)), a.prefs.hour), {
             title: t('Bill due tomorrow'),
-            body: a.privateText ? t('A bill is due tomorrow – open Kasa to see it.') : t('{0} – {1}', [b.name, money(b.amount)]),
+            body: a.privateText ? t('A bill is due tomorrow – open Kasa Finance to see it.') : t('{0} – {1}', [b.name, money(b.amount)]),
             url: '#bills',
             tag: `bill:${b.id}:${due}`,
           });
@@ -117,7 +117,7 @@ export function buildReminders(a: {
         const d = paydayIn(shiftMonth(currentMonth(), m), p);
         push(at(d, Math.max(7, a.prefs.hour - 1)), {
           title: t('Payday 💷'),
-          body: a.privateText || !(p.amount > 0) ? t('It’s payday – log your pay in Kasa.') : t('Expecting {0} from {1} today.', [money(p.amount), a.sourceName(p.sourceId)]),
+          body: a.privateText || !(p.amount > 0) ? t('It’s payday – log your pay in Kasa Finance.') : t('Expecting {0} from {1} today.', [money(p.amount), a.sourceName(p.sourceId)]),
           url: '',
           tag: `pay:${p.id}:${d}`,
         });
@@ -138,7 +138,7 @@ export function buildReminders(a: {
       for (const before of [7, 1]) {
         push(at(toISODate(addDays(fromISODate(d.date), -before)), a.prefs.hour), {
           title: before === 1 ? t('Tomorrow: {0}', [d.title]) : t('In a week: {0}', [d.title]),
-          body: t('Due {0}. Open Kasa for what to do.', [ukDate(d.date)]),
+          body: t('Due {0}. Open Kasa Finance for what to do.', [ukDate(d.date)]),
           url: '#bills',
           tag: `uk:${d.id}:${d.date}:${before}`,
         });

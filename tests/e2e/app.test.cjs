@@ -405,7 +405,7 @@ async function test(name, fn) {
     await page.goto('about:blank');
     await page.goto(BASE);
     await page.waitForSelector('.upgrade', { timeout: 8000 });
-    ok(/Get more out of Kasa/.test(await page.textContent('.upgrade')), 'premium: occasional reminder pops up for free users');
+    ok(/Get more out of Kasa Finance/.test(await page.textContent('.upgrade')), 'premium: occasional reminder pops up for free users');
     await page.click('.upgrade button:has-text("Not now")');
     await page.goto('about:blank');
     await page.goto(BASE);
@@ -422,7 +422,7 @@ async function test(name, fn) {
     await page.goto('about:blank');
     await page.goto(BASE + '#premium-thanks');
     await page.waitForSelector('.upgrade-star.celebrate');
-    ok(/Thank you for supporting Kasa/.test(await page.textContent('.sheet, [role=dialog]')), 'premium: welcome pop-up after paying');
+    ok(/Thank you for supporting Kasa Finance/.test(await page.textContent('.sheet, [role=dialog]')), 'premium: welcome pop-up after paying');
     await page.click('button:has-text("Start exploring")');
     Object.assign(mk.db.profiles[0], { premium_source: 'stripe', stripe_status: 'past_due', stripe_customer_id: 'cus_test' });
     await ctx.route('https://billing.stripe.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<h1>Stripe portal</h1>' }));
@@ -687,7 +687,7 @@ async function test(name, fn) {
     await page.click('.keep-options button:has-text("15%")');
     ok((await page.textContent('.onboarding')).includes('£300.00'), 'onboarding: shows the monthly amount kept');
     await page.click('.onboarding button:has-text("Next")');
-    await page.click('button:has-text("Start using Kasa")');
+    await page.click('button:has-text("Start using Kasa Finance")');
     await page.waitForSelector('.onboarding', { state: 'detached' });
     const meta = m.session.user.user_metadata;
     ok(meta.payday?.items?.[0]?.day === 25 && meta.payday.items[0].amount === 2000 && meta.payday.items[0].auto === true, 'onboarding: payday saved (auto-log on)');
@@ -1140,7 +1140,7 @@ async function test(name, fn) {
     const inv = await page.textContent('#invite-friends');
     ok(/\?signup&ref=MYC0DE23/.test(inv) && /2 friends joined · 1 reward earned/.test(inv), 'referral: link and progress shown');
     ok(/MYGI FT23 4567/.test(await page.textContent('#gifts')), 'gifts: my unused code shown to share');
-    await page.click('#gifts button:has-text("Give Kasa Premium as a gift")');
+    await page.click('#gifts button:has-text("Give Kasa Finance Premium as a gift")');
     await page.click('.sheet button[role=radio]:has-text("Pro")');
     await page.click('.sheet button[role=radio]:has-text("12 months")');
     ok(/£59\.99/.test(await page.textContent('.gift-price')), 'gifts: 12 months of Pro priced at the yearly price');

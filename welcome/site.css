@@ -23,6 +23,7 @@ html[data-lang='en'] [lang='pl'], html[data-lang='pl'] [lang='en'] { display: no
 .muted { color: var(--text-2); }
 .small { font-size: 0.88rem; }
 .dot { color: var(--brand); font-style: normal; }
+.brand-sub { font-weight: 500; }
 .skip { position: absolute; left: -999px; top: 8px; background: var(--brand); color: var(--brand-ink); padding: 8px 12px; border-radius: 8px; z-index: 99; }
 .skip:focus { left: 8px; }
 

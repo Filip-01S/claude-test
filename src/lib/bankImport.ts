@@ -255,7 +255,7 @@ export function parseBankCSV(text: string): ParseResult {
   const polish = ['PKO BP', 'ING Bank Śląski', 'mBank', 'Pekao', 'Millennium', t("Polish bank CSV")].includes(format);
   if (currencies.size > 1) throw new Error(t('This statement mixes currencies. Export one account at a time.'));
   const currency = currencies.has('PLN') || (polish && !currencies.size) ? 'PLN' : undefined;
-  if (currencies.size === 1 && !currencies.has('PLN') && !currencies.has('GBP')) throw new Error(t('Kasa can import statements in pounds or złoty.'));
+  if (currencies.size === 1 && !currencies.has('PLN') && !currencies.has('GBP')) throw new Error(t('Kasa Finance can import statements in pounds or złoty.'));
   return { txns, format, skipped, closingBalance: currency ? undefined : closingBalance, currency };
 }
 

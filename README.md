@@ -1,6 +1,6 @@
-# Kasa
+# Kasa Finance
 
-Kasa is a money tracker I built for myself and opened up to other people. It's a web app you add to your phone's home screen, made for UK users (pounds, UK dates, UK tax year), with a Polish translation.
+Kasa Finance is a money tracker I built for myself and opened up to other people. It's a web app you add to your phone's home screen, made for UK users (pounds, UK dates, UK tax year), with a Polish translation.
 
 Live at https://filip-01s.github.io/claude-test/
 

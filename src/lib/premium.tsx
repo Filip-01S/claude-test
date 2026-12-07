@@ -19,7 +19,7 @@ export const PREMIUM_FEATURES = [
   { id: 'tax', label: () => t('Company tax pot'), pitch: () => t('How much of this tax year’s company income to keep aside, and how much you have.') },
   { id: 'net_worth', label: () => t('Net worth'), pitch: () => t('Everything you own minus everything you owe, in one number.') },
   { id: 'uk_dates', label: () => t('UK money dates'), pitch: () => t('Tax return, MOT, TV licence and other UK deadlines, so nothing sneaks up on you.') },
-  { id: 'themes', label: () => t('Colour themes'), pitch: () => t('Make Kasa yours with a choice of colours.') },
+  { id: 'themes', label: () => t('Colour themes'), pitch: () => t('Make Kasa Finance yours with a choice of colours.') },
   { id: 'tax_pack', label: () => t('Accountant pack'), pitch: () => t('A tax-year summary PDF plus every entry and invoice as spreadsheets, ready for your accountant.') },
   { id: 'month_report', label: () => t('Monthly PDF report'), pitch: () => t('A tidy one-page report of each month to keep or share.') },
   { id: 'receipts', label: () => t('Receipt photos'), pitch: () => t('Snap the receipt and keep it with the spending – handy for returns, warranties and expenses.') },
@@ -394,7 +394,7 @@ function UpgradeSheet({ settings, tier, feature, onClose }: { settings: AppSetti
   const chosen = plans[plan];
   const chosenPrice = priceText(chosen, interval);
   return (
-    <Sheet title={t('Kasa Premium')} onClose={onClose}>
+    <Sheet title={t('Kasa Finance Premium')} onClose={onClose}>
       <div className="stack upgrade">
         <div className="upgrade-hero">
           <span className="upgrade-star"><Icon name="star" size={26} /></span>
@@ -403,7 +403,7 @@ function UpgradeSheet({ settings, tier, feature, onClose }: { settings: AppSetti
               ? t('{0} is part of {1}.', [first.label(), settings.plans ? plans[need].name : t('Premium')])
               : tier === 'plus'
                 ? t('Get everything with {0}', [plans.pro.name])
-                : t('Get more out of Kasa')}
+                : t('Get more out of Kasa Finance')}
           </strong>
         </div>
         {yearly && monthly && (
@@ -460,8 +460,8 @@ function UpgradeSheet({ settings, tier, feature, onClose }: { settings: AppSetti
         {trial > 0 && chosenPrice && <p className="trial-note">{t('Free for {0} days, then {1}. Cancel before then and you won’t pay anything.', [trial, chosenPrice])}</p>}
         <p className="muted small" style={{ margin: 0 }}>
           {interval === 'year'
-            ? t('Everything else in Kasa stays free. Payment is handled securely by Stripe – Kasa never sees your card. The subscription renews every year until you cancel; cancel any time from Settings → Premium and keep your plan until the end of the year you’ve paid for. Prices include any VAT.')
-            : t('Everything else in Kasa stays free. Payment is handled securely by Stripe – Kasa never sees your card. The subscription renews monthly until you cancel; cancel any time from Settings → Premium and keep Premium until the end of the month you’ve paid for. Prices include any VAT.')}
+            ? t('Everything else in Kasa Finance stays free. Payment is handled securely by Stripe – Kasa Finance never sees your card. The subscription renews every year until you cancel; cancel any time from Settings → Premium and keep your plan until the end of the year you’ve paid for. Prices include any VAT.')
+            : t('Everything else in Kasa Finance stays free. Payment is handled securely by Stripe – Kasa Finance never sees your card. The subscription renews monthly until you cancel; cancel any time from Settings → Premium and keep Premium until the end of the month you’ve paid for. Prices include any VAT.')}
         </p>
         {tier === 'plus' && <p className="muted small" style={{ margin: 0 }}>{t('Stripe shows the new price and any credit for the time left on your current plan before you confirm.')}</p>}
         <label className="check-row">
@@ -488,7 +488,7 @@ function WelcomeSheet({ settings, tier, onClose }: { settings: AppSettings; tier
       <div className="stack upgrade">
         <div className="upgrade-hero">
           <span className="upgrade-star celebrate"><Icon name="star" size={30} /></span>
-          <strong>{t('Thank you for supporting Kasa!')}</strong>
+          <strong>{t('Thank you for supporting Kasa Finance!')}</strong>
           <span className="muted small">{t('Everything below is now unlocked.')}</span>
         </div>
         <ul className="upgrade-list">
@@ -528,10 +528,10 @@ export function PremiumCard() {
     return (
       <section className="card premium-card">
         <div className="card-head">
-          <h3>{t('Kasa Premium')}</h3>
+          <h3>{t('Kasa Finance Premium')}</h3>
           <span className="pill">{t('Preview')}</span>
         </div>
-        <p className="muted small">{t('You’re previewing Kasa as a free user, on this device only.')}</p>
+        <p className="muted small">{t('You’re previewing Kasa Finance as a free user, on this device only.')}</p>
         <button type="button" className="btn ghost wide" onClick={() => setPreviewFree(false)}>
           {t('Stop preview')}
         </button>
@@ -541,7 +541,7 @@ export function PremiumCard() {
     return (
       <section className="card premium-card">
         <div className="card-head">
-          <h3>{t('Kasa Premium')}</h3>
+          <h3>{t('Kasa Finance Premium')}</h3>
           <span className="pill">{t('Off')}</span>
         </div>
         <p className="muted small">{t('The paywall is off, so nobody sees Premium or locked features. Turn it on in Admin → Premium.')}</p>
@@ -573,7 +573,7 @@ export function PremiumCard() {
   return (
     <section className="card premium-card">
       <div className="card-head">
-        <h3>{t('Kasa Premium')}</h3>
+        <h3>{t('Kasa Finance Premium')}</h3>
         <span className={`pill ${isPremium ? 'ok' : ''}`}>{isPremium ? (settings.plans ? planName : t('Active')) : t('Free')}</span>
       </div>
       <p className="muted small" style={{ marginTop: -2 }}>{status}</p>

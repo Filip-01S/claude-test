@@ -67,14 +67,14 @@ export function Install({ onDone }: { onDone: () => void }) {
     <div className="legal install">
       <div className="legal-inner install-inner">
         <img src={`${import.meta.env.BASE_URL}pwa-192.png`} alt="" width={72} height={72} className="login-logo" />
-        <h1>{t("Add Kasa to your home screen")}</h1>
+        <h1>{t("Add Kasa Finance to your home screen")}</h1>
         <p className="muted">{t("It opens full-screen like any other app – no App Store needed, and nothing to update.")}</p>
 
         {installed ? (
-          <p className="ok-text">{t("Kasa is already on your home screen. 🎉")}</p>
+          <p className="ok-text">{t("Kasa Finance is already on your home screen. 🎉")}</p>
         ) : deferred ? (
           <button type="button" className="btn primary wide" onClick={() => void install()}>
-            <Icon name="download" size={18} />{' '}{t("Install Kasa")}
+            <Icon name="download" size={18} />{' '}{t("Install Kasa Finance")}
           </button>
         ) : platform === 'ios-safari' ? (
           <ol className="install-steps">
@@ -93,7 +93,7 @@ export function Install({ onDone }: { onDone: () => void }) {
             <li>
               <span className="step-n">3</span>
               <span>
-                {tx("Tap {0}. Kasa appears on your home screen – open it from there.", [<strong>{t("Add")}</strong>])}
+                {tx("Tap {0}. Kasa Finance appears on your home screen – open it from there.", [<strong>{t("Add")}</strong>])}
               </span>
             </li>
           </ol>
@@ -138,7 +138,7 @@ export function Install({ onDone }: { onDone: () => void }) {
         ) : (
           <>
             <p>
-              {tx("On a computer, look for the {0} icon at the right of the address bar in Chrome or Edge. Kasa is made for your phone, though – open this link there:", [<strong>{t("install")}</strong>])}
+              {tx("On a computer, look for the {0} icon at the right of the address bar in Chrome or Edge. Kasa Finance is made for your phone, though – open this link there:", [<strong>{t("install")}</strong>])}
             </p>
             <button type="button" className="btn soft wide" onClick={() => void copy()}>
               {copied ? t("Link copied") : t("Copy link")}
@@ -147,7 +147,7 @@ export function Install({ onDone }: { onDone: () => void }) {
         )}
 
         <button type="button" className="link-btn install-skip" onClick={onDone}>
-          {installed ? t("Open Kasa") : t("Continue in the browser")}
+          {installed ? t("Open Kasa Finance") : t("Continue in the browser")}
         </button>
       </div>
     </div>
@@ -169,7 +169,7 @@ export function ShareKasa() {
     const url = installLink();
     try {
       if (navigator.share) {
-        await navigator.share({ title: t("Kasa"), text: t("Kasa – budgeting that never sees your bank login. Add it to your home screen:"), url });
+        await navigator.share({ title: t("Kasa Finance"), text: t("Kasa Finance – budgeting that never sees your bank login. Add it to your home screen:"), url });
         return;
       }
       await navigator.clipboard.writeText(url);
@@ -180,9 +180,9 @@ export function ShareKasa() {
   }
   return (
     <section className="card">
-      <h3>{t("Share Kasa")}</h3>
+      <h3>{t("Share Kasa Finance")}</h3>
       <p className="muted small" style={{ marginTop: -4 }}>
-        {t("Send someone a link that shows them how to add Kasa to their home screen. They'll still need to request an account.")}
+        {t("Send someone a link that shows them how to add Kasa Finance to their home screen. They'll still need to request an account.")}
       </p>
       <button type="button" className="btn soft wide" onClick={() => void share()}>
         <Icon name="download" size={18} />{' '}{t("Share install link")}

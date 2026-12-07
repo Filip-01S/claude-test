@@ -3,11 +3,11 @@ self.addEventListener('push', (event) => {
   try {
     data = event.data ? event.data.json() : {};
   } catch {
-    data = { title: 'Kasa', body: event.data ? event.data.text() : '' };
+    data = { title: 'Kasa Finance', body: event.data ? event.data.text() : '' };
   }
   const scope = self.registration.scope;
   event.waitUntil(
-    self.registration.showNotification(data.title || 'Kasa', {
+    self.registration.showNotification(data.title || 'Kasa Finance', {
       body: data.body || '',
       tag: data.tag || undefined,
       icon: scope + 'pwa-192.png',

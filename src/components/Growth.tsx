@@ -77,7 +77,7 @@ export function ReferralCard() {
       <div className="invite-link">
         <code>{link.replace(/^https?:\/\//, '')}</code>
       </div>
-      <button type="button" className="btn primary wide" onClick={() => void shareText(t('I use Kasa to keep on top of my money – try it:'), link, t('Link copied'), toast)}>
+      <button type="button" className="btn primary wide" onClick={() => void shareText(t('I use Kasa Finance to keep on top of my money – try it:'), link, t('Link copied'), toast)}>
         <Icon name="up" size={16} /> {t('Share my invite link')}
       </button>
       {stats && stats.joined > 0 && (
@@ -137,7 +137,7 @@ export function GiftCard() {
     <section className="card growth-card" id="gifts">
       <h3>{t('Gifts')}</h3>
       <button type="button" className="btn soft wide" onClick={() => setBuying(true)}>
-        <Icon name="star" size={16} /> {t('Give Kasa Premium as a gift')}
+        <Icon name="star" size={16} /> {t('Give Kasa Finance Premium as a gift')}
       </button>
       {bought.length > 0 && (
         <ul className="gift-list">
@@ -175,7 +175,7 @@ function GiftRow({ g, name }: { g: Gift; name: string }) {
           <button
             type="button"
             className="btn small soft"
-            onClick={() => void shareText(t('A gift for you: {0} of Kasa {1}. Open Kasa → Settings → Gifts and enter {2}', [monthsText(g.months), name, pretty]), APP, t('Code copied'), toast)}
+            onClick={() => void shareText(t('A gift for you: {0} of Kasa Finance {1}. Open Kasa Finance → Settings → Gifts and enter {2}', [monthsText(g.months), name, pretty]), APP, t('Code copied'), toast)}
           >
             {t('Share')}
           </button>
@@ -208,7 +208,7 @@ function BuyGift({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Sheet title={t('Give Kasa Premium')} onClose={onClose}>
+    <Sheet title={t('Give Kasa Finance Premium')} onClose={onClose}>
       <div className="stack">
         {proOn && (
           <div className="segmented" role="radiogroup" aria-label={t('Plan')}>
