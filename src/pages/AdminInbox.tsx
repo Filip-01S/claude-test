@@ -3,6 +3,7 @@ import { Empty, errorText, useToast } from '../components/ui';
 import { KIND_LABEL, STATUS_LABEL, type Message } from '../components/Contact';
 import { supabase } from '../lib/supabase';
 import { t, tx, locale } from '../lib/i18n';
+import { sendEmail } from './AdminExtras';
 
 const DAY = 86_400_000;
 /** Complaints and data requests must be acknowledged within 30 days (Data (Use and Access) Act 2025). */
@@ -36,6 +37,7 @@ export function AdminInbox({ emailOf }: { emailOf: (id: string) => string }) {
     const { error } = await supabase.rpc('admin_update_message', { target: m.id, new_status: status, reply_text: replies[m.id] ?? null });
     setBusy(null);
     if (error) return toast({ text: errorText(error), error: true });
+    if ((replies[m.id] ?? '').trim()) sendEmail({ kind: 'reply', message: m.id });
     setReplies((r) => {
       const n = { ...r };
       delete n[m.id];

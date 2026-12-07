@@ -58,7 +58,9 @@ While a payment is failing, Kasa shows a warning with an **Update card** button 
 | Customers | Write |
 | Checkout Sessions | Write |
 | Customer portal | Write |
-| Subscriptions | Read |
+| Subscriptions | Read (Write if you use admin billing, below) |
+| Invoices | Read – only for admin billing |
+| Charges and Refunds | Write – only for admin billing |
 
 Everything else stays *None*. Copy it (`rk_…`).
 
@@ -138,6 +140,16 @@ Nothing extra to set up in Stripe – the same restricted key and webhook work:
 
 The sandbox already has `LAUNCH50` (50% off the first 3 months, first-time subscribers only) for testing. In live mode, create the coupon again – sandbox coupons don't carry over.
 
+## Admin billing (refunds and cancellations from Admin)
+
+Admin → Accounts → a Stripe subscriber shows their subscription, renewal date and last 12 invoices, with **Refund**, **Cancel at period end**, **Cancel now** and **Undo cancel**. It shows billing only, never anyone's entries, and every refund and cancel goes in the admin log. You must be signed in with two-factor.
+
+1. Edit the restricted key (Developers → API keys → `Kasa server` → Edit) and set **Subscriptions: Write**, **Invoices: Read** and **Charges and Refunds: Write**. The key's value doesn't change, so nothing else needs updating.
+2. Supabase → Edge Functions → **Deploy a new function** → name `admin-billing`, paste `supabase/functions/admin-billing/index.ts`, keep **Verify JWT** on. It uses the same `STRIPE_SECRET_KEY` secret.
+3. If Supabase gave it a different name, add a GitHub variable `VITE_ADMIN_BILLING_FUNCTION` with that name and re-run the deploy.
+
+A refund doesn't end Premium on its own: cancel the subscription too if that's what you want.
+
 ## Before taking real money
 
 See `docs/launch-checklist.md`:
@@ -150,4 +162,4 @@ VAT is only due once your turnover passes £90,000.
 
 ## Updating the functions
 
-When the code in `supabase/functions/` changes, paste the new `index.ts` into the same function in **Supabase → Edge Functions** and deploy it again. Keep the same name and the same **Verify JWT** setting. For the plans (migration 011), update `stripe-billing`, `stripe-webhook` and, if you use notifications, `push-send`. For promotion codes (migration 012), update `stripe-billing`.
+When the code in `supabase/functions/` changes, paste the new `index.ts` into the same function in **Supabase → Edge Functions** and deploy it again. Keep the same name and the same **Verify JWT** setting. For the plans (migration 011), update `stripe-billing`, `stripe-webhook` and, if you use notifications, `push-send`. For promotion codes (migration 012), update `stripe-billing`. For gifts and invites (migrations 014–015), update `stripe-billing`, `stripe-webhook` and `push-send`.
