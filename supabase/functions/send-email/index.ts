@@ -48,7 +48,7 @@ Deno.serve(async (req) => {
   if (isAdmin !== true) return reply({ error: 'not_admin' }, 403, origin);
 
   const key = env('RESEND_API_KEY');
-  if (!key) return reply({ skipped: 'not_configured' }, 200, origin);
+  if (!key) return reply({ error: 'not_configured' }, 200, origin);
 
   let kind = '', target = '', message = '', lang = 'en';
   try {
@@ -87,6 +87,11 @@ Deno.serve(async (req) => {
       [pl ? 'Odpowiedzieliśmy na Twoją wiadomość:' : 'We replied to your message:', m.reply],
       { href: `${APP_URL}#settings`, label: pl ? 'Zobacz w Kasa Finance' : 'See it in Kasa Finance' },
     );
+  } else if (kind === 'test') {
+    if (!who.user.email) return reply({ error: 'not_found' }, 404, origin);
+    to = who.user.email;
+    subject = pl ? 'Testowy e-mail z Kasa Finance' : 'Kasa Finance test email';
+    html = page([pl ? 'E-maile działają. Ta wiadomość przyszła z panelu administratora.' : 'Emails are working. This was sent from the admin page.']);
   } else return reply({ error: 'bad_action' }, 400, origin);
 
   const res = await fetch('https://api.resend.com/emails', {
@@ -95,8 +100,16 @@ Deno.serve(async (req) => {
     body: JSON.stringify({ from: env('EMAIL_FROM') || 'Kasa Finance <onboarding@resend.dev>', to: [to], subject, html }),
   });
   if (!res.ok) {
-    console.error('Resend failed', res.status, await res.text().catch(() => ''));
-    return reply({ error: 'send_failed' }, 502, origin);
+    const text = await res.text().catch(() => '');
+    console.error('Resend failed', res.status, text);
+    let detail = '';
+    try {
+      detail = String(JSON.parse(text)?.message ?? '');
+    } catch {
+      detail = text;
+    }
+    // Only admins reach this point, and Resend's message says what to fix (unverified domain, bad key, test-mode limit).
+    return reply({ error: 'send_failed', status: res.status, detail: detail.slice(0, 300) }, 200, origin);
   }
-  return reply({ ok: true }, 200, origin);
+  return reply({ ok: true, to: kind === 'test' ? to : undefined }, 200, origin);
 });

@@ -26,11 +26,26 @@ Sign up at resend.com (the free plan covers 3,000 emails a month).
 2. **Edge Functions → Deploy a new function** → name `send-email`, paste `supabase/functions/send-email/index.ts`, keep **Verify JWT** on.
 3. In GitHub → Settings → Secrets and variables → Actions → **Variables**, add `VITE_EMAILS` = `1`, then re-run the deploy. Admin only calls the function once this is set.
 
-Test it: approve a test account, or reply to one of your own messages.
+Test it: in Admin, press **Send test email** (in the Emails card). It sends to your own admin address and, if it fails, shows the reason Resend gave.
 
-## 5. (Optional) Supabase's sign-in emails through Resend
+## If emails aren't arriving
 
-Supabase's built-in email sender is limited to a few emails an hour. In **Authentication → Emails → SMTP Settings**, turn on custom SMTP with:
+| What Admin shows | Fix |
+| --- | --- |
+| "Emails are not set up" | `RESEND_API_KEY` is missing from the function's secrets (step 4) |
+| "You can only send testing emails to your own email address" | Resend is still in test mode: verify a domain (step 2) and set `EMAIL_FROM` to an address on it |
+| "The … domain is not verified" | `EMAIL_FROM` uses a domain that isn't verified in Resend yet; wait for the DNS records to go green |
+| "API key is invalid" | Make a new key and replace the secret |
+| "Could not reach the send-email function" | Redeploy `send-email` |
+| No Emails card in Admin | `VITE_EMAILS` isn't set, or the site wasn't redeployed after setting it |
+
+With **open sign-ups** on, accounts are approved straight away, so no "account ready" email is sent; only replies send email.
+
+**Sign-up confirmation and password reset emails** come from Supabase, not this function. Supabase's built-in sender only delivers to members of your Supabase project's team, a few an hour, so real users won't get them until you do step 5.
+
+## 5. Supabase's sign-in emails through Resend
+
+Needed before launch: Supabase's built-in email sender only delivers to your project's team members, a few emails an hour. In **Authentication → Emails → SMTP Settings**, turn on custom SMTP with:
 - host `smtp.resend.com`, port `465`, username `resend`
 - password: a Resend API key (you can make a second one just for this)
 - sender: the same address as `EMAIL_FROM`

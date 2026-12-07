@@ -463,7 +463,67 @@ export function AdminStripe({ target, email }: { target: string; email: string |
   );
 }
 
-export function sendEmail(body: { kind: 'approved'; target: string } | { kind: 'reply'; message: string }) {
+type EmailBody = { kind: 'approved'; target: string } | { kind: 'reply'; message: string } | { kind: 'test' };
+type EmailResult = { ok?: boolean; to?: string; error?: string; detail?: string };
+
+async function invokeEmail(body: EmailBody): Promise<EmailResult> {
+  const { data, error } = await supabase.functions.invoke('send-email', { body: { ...body, lang: lang() } });
+  if (!error) return (data ?? {}) as EmailResult;
+  const res = (error as { context?: Response }).context;
+  const parsed = res && typeof res.json === 'function' ? await res.json().catch(() => null) : null;
+  return (parsed as EmailResult) ?? { error: 'network' };
+}
+
+export function emailProblem(r: EmailResult): string | null {
+  if (r.ok) return null;
+  if (r.error === 'not_configured') return t('Emails are not set up: add RESEND_API_KEY to the send-email function secrets in Supabase.');
+  if (r.error === 'send_failed') return t('The email provider refused it: {0}', [r.detail || t('unknown reason')]);
+  if (r.error === 'network') return t('Could not reach the send-email function. Is it deployed?');
+  return t('Email not sent ({0})', [r.error ?? '?']);
+}
+
+/** Sends a user email after an admin action. Calls onProblem with a readable reason if it didn't go. */
+export function sendEmail(body: EmailBody, onProblem?: (text: string) => void) {
   if (!import.meta.env?.VITE_EMAILS) return;
-  void supabase.functions.invoke('send-email', { body: { ...body, lang: lang() } }).catch(() => undefined);
+  void invokeEmail(body)
+    .then((r) => {
+      const p = emailProblem(r);
+      if (p) onProblem?.(p);
+    })
+    .catch(() => onProblem?.(t('Could not reach the send-email function. Is it deployed?')));
+}
+
+export function AdminEmailTest() {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<string | null>(null);
+  if (!import.meta.env?.VITE_EMAILS) return null;
+  async function test() {
+    setBusy(true);
+    setResult(null);
+    const r = await invokeEmail({ kind: 'test' }).catch(() => ({ error: 'network' }) as EmailResult);
+    setBusy(false);
+    const p = emailProblem(r);
+    if (p) {
+      setResult(p);
+      toast({ text: p, error: true });
+    } else {
+      const ok = t('Test email sent to {0}. Check spam too.', [r.to ?? '']);
+      setResult(ok);
+      toast({ text: ok });
+    }
+  }
+  return (
+    <section className="card" id="admin-email-test">
+      <div className="setting-row">
+        <div className="text">
+          <strong>{t('Emails')}</strong>
+          <span className="muted small">{result ?? t('Send yourself a test email to check approval and reply emails work.')}</span>
+        </div>
+        <button type="button" className="btn small soft" disabled={busy} onClick={() => void test()}>
+          {busy ? t('Sending…') : t('Send test email')}
+        </button>
+      </div>
+    </section>
+  );
 }

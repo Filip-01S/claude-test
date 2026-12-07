@@ -8,7 +8,7 @@ import { MfaChallenge, TwoFactorSettings, useMfa } from '../components/TwoFactor
 import { AdminInbox } from './AdminInbox';
 import { AdminPremium } from './AdminPremium';
 import { PreviewSwitch, plansOf, usePremium, type Tier } from '../lib/premium';
-import { AdminAnnouncement, AdminFeatureSwitches, AdminGrowth, AdminRevenue, AdminSignups, AdminStripe, SignupTrend, sendEmail } from './AdminExtras';
+import { AdminAnnouncement, AdminFeatureSwitches, AdminGrowth, AdminRevenue, AdminEmailTest, AdminSignups, AdminStripe, SignupTrend, sendEmail } from './AdminExtras';
 import { t, tx, locale, tp } from '../lib/i18n';
 
 interface Account {
@@ -152,7 +152,7 @@ function AdminBody() {
     if (error) toast({ text: errorText(error), error: true });
     else {
       toast({ text: ok });
-      if (fn === 'set_approval' && args.approve === true) sendEmail({ kind: 'approved', target: String(args.target) });
+      if (fn === 'set_approval' && args.approve === true) sendEmail({ kind: 'approved', target: String(args.target) }, (text) => toast({ text, error: true }));
     }
     await load();
     setBusy(false);
@@ -196,7 +196,7 @@ function AdminBody() {
         toast({ text: errorText(error), error: true });
         break;
       }
-      sendEmail({ kind: 'approved', target: a.id });
+      sendEmail({ kind: 'approved', target: a.id }, (text) => toast({ text, error: true }));
     }
     toast({ text: t("Approved {0}", [waiting.length]) });
     await load();
@@ -260,6 +260,7 @@ function AdminBody() {
       )}
 
       <AdminSignups onChange={() => void load()} />
+      <AdminEmailTest />
 
       <section className="card" id="admin-users">
         <div className="admin-tools">
