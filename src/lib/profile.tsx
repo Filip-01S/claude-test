@@ -13,6 +13,7 @@ export interface Profile {
   created_at: string;
   approved_at: string | null;
   terms_version?: string | null;
+  welcome_sent_at?: string | null;
   terms_accepted_at?: string | null;
   age_confirmed?: boolean;
   premium_until?: string | null;

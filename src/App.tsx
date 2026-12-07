@@ -39,6 +39,7 @@ import { canonicalName } from './lib/defaults';
 import { AccentSync } from './components/AccentPicker';
 import { ClaimReferral, GiftThanks } from './components/Growth';
 import { AnnouncementBanner } from './components/Announcement';
+import { RecoveryScreen } from './components/Password';
 
 type Tab = 'home' | 'months' | 'spending' | 'income' | 'bills' | 'goals' | 'settings' | 'admin';
 
@@ -73,6 +74,7 @@ function readTheme(): Theme {
 
 export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
+  const [recovery, setRecovery] = useState(false);
   const [theme, setThemeState] = useState<Theme>(readTheme);
 
   useEffect(() => {
@@ -127,7 +129,10 @@ export default function App() {
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data } = supabase.auth.onAuthStateChange((_event, s) => setSession(s));
+    const { data } = supabase.auth.onAuthStateChange((event, s) => {
+      setSession(s);
+      if (event === 'PASSWORD_RECOVERY') setRecovery(true);
+    });
     return () => data.subscription.unsubscribe();
   }, []);
 
@@ -147,6 +152,8 @@ export default function App() {
         {legal(true)}
       </>
     );
+
+  if (recovery) return <RecoveryScreen email={session.user.email ?? ''} onDone={() => setRecovery(false)} />;
 
   return (
     <ToastProvider>
