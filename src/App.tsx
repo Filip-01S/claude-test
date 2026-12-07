@@ -25,7 +25,7 @@ import { Install, isStandalone } from './pages/Install';
 import { Admin, usePendingCount } from './pages/Admin';
 import { AccessGate } from './pages/AccessGate';
 import { ProfileProvider, useProfile } from './lib/profile';
-import { PremiumProvider } from './lib/premium';
+import { PremiumProvider, PremiumChip } from './lib/premium';
 import { InvoicesProvider } from './lib/invoices';
 import { IousProvider } from './lib/ious';
 import { E2EGate } from './components/Encryption';
@@ -280,6 +280,7 @@ function Shell({ email, theme, setTheme, onPrivacy, onTerms }: { email: string; 
       <header className="topbar">
         <div className="topbar-inner">
           <h1>{TITLES[tab]}</h1>
+          <PremiumChip />
           <button
             type="button"
             className={`icon-btn settings-btn ${tab === 'settings' ? 'active' : ''}`}

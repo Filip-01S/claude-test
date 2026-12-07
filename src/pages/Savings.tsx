@@ -8,7 +8,7 @@ import { useTargets } from '../lib/targets';
 import { Goals } from './Goals';
 import { Tax } from './Tax';
 import { DebtPlanner } from './Debt';
-import { PremiumTeaser, usePremium } from '../lib/premium';
+import { PremiumTeaser, usePremium, LockBadge } from '../lib/premium';
 import { t, tx, tp } from '../lib/i18n';
 
 type View = 'potential' | 'targets' | 'goals' | 'debt' | 'tax';
@@ -47,6 +47,7 @@ export function Savings() {
         </button>
         <button type="button" role="tab" aria-selected={view === 'debt'} className={view === 'debt' ? 'on' : ''} onClick={() => pick('debt')}>
           {t("Debt")}
+          <LockBadge feature="debt" />
         </button>
         <button type="button" role="tab" aria-selected={view === 'tax'} className={view === 'tax' ? 'on' : ''} onClick={() => pick('tax')}>
           {t("Tax")}

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { EntryTarget } from '../components/EntrySheet';
 import { ImportSheet } from '../components/ImportSheet';
-import { usePremium } from '../lib/premium';
+import { usePremium, LockBadge } from '../lib/premium';
 import { Empty, MonthPicker } from '../components/ui';
 import { useData } from '../lib/data';
 import { useMonths } from '../lib/months';
@@ -114,6 +114,7 @@ export function Transactions({ kind, onEdit }: { kind: 'expense' | 'income'; onE
         </select>
         <button type="button" className="btn small ghost" onClick={() => (locked('import') ? openUpgrade('import') : setImporting(true))} title={t("Import a bank statement (PDF or CSV)")}>
           {t("Import")}
+          <LockBadge feature="import" />
         </button>
         <div className="total-pill">
           <span className="muted small">{tp(rows.length, '{n} entry', '{n} entries')}</span>

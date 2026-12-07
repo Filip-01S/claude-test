@@ -33,7 +33,7 @@ async function mockSupabase(ctx, { db = sampleDb(), meta = {}, profile, adminToo
   const factors = mfa ? [{ id: 'f1', factor_type: 'totp', status: 'verified', friendly_name: 'Kasa', created_at: '2026-01-01', updated_at: '2026-01-01' }] : [];
   const session = { access_token: jwt(mfa?.verified ? 'aal2' : 'aal1'), token_type: 'bearer', expires_in: 3600, expires_at: now + 86400, refresh_token: 'r', user: { id: 'u1', email: 'me@example.com', aud: 'authenticated', role: 'authenticated', user_metadata: meta, factors } };
   const mfaCalls = [];
-  await ctx.addInitScript((s) => { localStorage.setItem('pocket-ledger-auth', JSON.stringify(s)); localStorage.setItem('storage-notice-ok', '1'); localStorage.setItem('seen-site', '1'); }, session);
+  await ctx.addInitScript((s) => { localStorage.setItem('pocket-ledger-auth', JSON.stringify(s)); localStorage.setItem('storage-notice-ok', '1'); localStorage.setItem('seen-site', '1'); if (!localStorage.getItem('premium-nudge-at')) localStorage.setItem('premium-nudge-at', String(Date.now())); }, session);
   const authPuts = []; let n = 1000; const net = { offline: false };
   await ctx.route(`${SUPA}/auth/v1/signup**`, (r) => { const body = JSON.parse(r.request().postData()); signups.push(body); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: 'new', email: body.email, user_metadata: body.data, aud: 'authenticated', role: 'authenticated' }) }); });
   // Two-factor endpoints (the server sends the QR as raw SVG; supabase-js adds the data: prefix). The code 123456 is "right"; anything else is wrong.

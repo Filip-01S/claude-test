@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { disablePush, enablePush, normaliseNotify, pushSupport, type NotifyPrefs } from '../lib/push';
 import { useMeta } from '../lib/meta';
-import { usePremium } from '../lib/premium';
+import { usePremium, LockBadge } from '../lib/premium';
 import { t } from '../lib/i18n';
 import { errorText, useToast } from './ui';
 
@@ -37,7 +37,7 @@ export function NotificationSettings() {
     <section className="card" id="notifications">
       <div className="setting-row">
         <div className="text">
-          <strong>{t('Notifications')}</strong>
+          <strong>{t('Notifications')} <LockBadge feature="notifications" /></strong>
           <span className="muted small">
             {support === 'install-first'
               ? t('On iPhone, add Kasa to your Home Screen first (Share → Add to Home Screen), then turn this on from there.')

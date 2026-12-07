@@ -8,7 +8,7 @@ import { addDays, currentMonth, friendlyDate, fromISODate, money, monthIn, month
 import { useMonths } from '../lib/months';
 import { SpendCalendar } from '../components/SpendCalendar';
 import { YearReview } from './YearReview';
-import { PremiumTeaser, usePremium } from '../lib/premium';
+import { PremiumTeaser, usePremium, LockBadge } from '../lib/premium';
 import { t, tx, locale, tp } from '../lib/i18n';
 
 const shortDate = new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short' });
@@ -113,6 +113,7 @@ export function Months() {
       </button>
       <button type="button" role="tab" aria-selected={view === 'year'} className={view === 'year' ? 'on' : ''} onClick={() => setView('year')}>
         {t("Year in review")}
+        <LockBadge feature="year_review" />
       </button>
     </div>
   );
