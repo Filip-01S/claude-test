@@ -143,12 +143,12 @@ Deno.serve(async (req) => {
       const pounds = months === 12 && Number(p.yearly_amount) > 0 ? Number(p.yearly_amount) : Number(p.monthly_amount) * months;
       const pence = Math.round(pounds * 100);
       if (!(pence >= 30)) return reply({ error: 'not_configured' }, 503, origin);
-      const name = `Kasa ${p.name ?? (plan === 'pro' ? 'Pro' : 'Plus')} – ${months === 1 ? (lang === 'pl' ? '1 miesiąc' : '1 month') : months === 12 ? (lang === 'pl' ? '12 miesięcy' : '12 months') : lang === 'pl' ? `${months} miesiące` : `${months} months`}`;
+      const name = `Kasa Finance ${p.name ?? (plan === 'pro' ? 'Pro' : 'Plus')} – ${months === 1 ? (lang === 'pl' ? '1 miesiąc' : '1 month') : months === 12 ? (lang === 'pl' ? '12 miesięcy' : '12 months') : lang === 'pl' ? `${months} miesiące` : `${months} months`}`;
       const session = await stripe.checkout.sessions.create({
         mode: 'payment',
         ...(profile.stripe_customer_id ? { customer: profile.stripe_customer_id } : { customer_email: profile.email ?? user.email ?? undefined }),
         client_reference_id: user.id,
-        line_items: [{ quantity: 1, price_data: { currency: 'gbp', unit_amount: pence, product_data: { name, description: lang === 'pl' ? 'Kod prezentowy do Kasa' : 'A gift code for Kasa' } } }],
+        line_items: [{ quantity: 1, price_data: { currency: 'gbp', unit_amount: pence, product_data: { name, description: lang === 'pl' ? 'Kod prezentowy do Kasa Finance' : 'A gift code for Kasa Finance' } } }],
         metadata: { kasa_gift: '1', kasa_user_id: user.id, kasa_tier: plan, kasa_months: String(months) },
         ...(cfg.promo_codes ? { allow_promotion_codes: true } : {}),
         locale: lang === 'pl' ? 'pl' : 'en-GB',

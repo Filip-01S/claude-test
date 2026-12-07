@@ -64,7 +64,7 @@ function AdminShell({ session }: { session: Session }) {
     <div className="admin-page">
       <header className="admin-top">
         <div className="admin-top-inner">
-          <a className="brand-link" href={`${APP_URL}welcome/`} title={t('Kasa website')}>
+          <a className="brand-link" href={`${APP_URL}welcome/`} title={t('Kasa Finance website')}>
             <Wordmark />
           </a>
           <span className="pill">{t('Admin')}</span>

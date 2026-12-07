@@ -58,8 +58,8 @@ export async function reportPdf(r: Report): Promise<Uint8Array> {
   const R = await doc.embedFont(regular, { subset: true });
   const B = await doc.embedFont(bold, { subset: true });
   doc.setTitle(r.title);
-  doc.setAuthor('Kasa');
-  doc.setCreator('Kasa');
+  doc.setAuthor('Kasa Finance');
+  doc.setCreator('Kasa Finance');
   doc.setLanguage(lang() === 'pl' ? 'pl-PL' : 'en-GB');
 
   const W = 595.28, H = 841.89, M = 48, CW = W - M * 2;
@@ -78,7 +78,9 @@ export async function reportPdf(r: Report): Promise<Uint8Array> {
   };
 
   text('kasa', M, y - 4, { f: B, size: 18 });
-  page.drawCircle({ x: M + B.widthOfTextAtSize('kasa', 18) + 4, y: y - 2, size: 2.6, color: GREEN });
+  const fx = M + B.widthOfTextAtSize('kasa', 18) + 5;
+  text('finance', fx, y - 4, { size: 18 });
+  page.drawCircle({ x: fx + R.widthOfTextAtSize('finance', 18) + 4, y: y - 2, size: 2.6, color: GREEN });
   text(r.subtitle, W - M, y - 2, { size: 9, color: MUTED, right: true });
   y -= 40;
   for (const l of wrap(r.title, B, 20, CW)) {
@@ -142,7 +144,7 @@ export async function reportPdf(r: Report): Promise<Uint8Array> {
 
   const pages = doc.getPages();
   pages.forEach((p, i) => {
-    const foot = `${r.footer ?? t('Made with Kasa')} · ${t('Page {0} of {1}', [i + 1, pages.length])}`;
+    const foot = `${r.footer ?? t('Made with Kasa Finance')} · ${t('Page {0} of {1}', [i + 1, pages.length])}`;
     p.drawText(foot, { x: M, y: M - 20, size: 8, font: R, color: MUTED });
   });
   return doc.save();

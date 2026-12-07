@@ -39,7 +39,7 @@ export async function invoicePdf(inv: Invoice, me: InvoiceProfile): Promise<Uint
   const R = await doc.embedFont(regular, { subset: true });
   const B = await doc.embedFont(bold, { subset: true });
   doc.setTitle(`${t('Invoice')} ${inv.number}`);
-  doc.setAuthor(me.name || 'Kasa');
+  doc.setAuthor(me.name || 'Kasa Finance');
   doc.setLanguage(lang() === 'pl' ? 'pl-PL' : 'en-GB');
 
   const W = 595.28, H = 841.89, M = 48;

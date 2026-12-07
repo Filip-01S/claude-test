@@ -10,7 +10,7 @@ import { Icon, Sheet, errorText, useToast } from './ui';
 const read = (raw: unknown) => normaliseChallenges(raw);
 const TYPES: { type: ChallengeType; title: () => string; about: () => string }[] = [
   { type: 'week52', title: () => t('52-week challenge'), about: () => t('Save £1 in week 1, £2 in week 2 and so on. After a year you’ll have £1,378.') },
-  { type: 'nospend', title: () => t('No-spend days'), about: () => t('Count the days you don’t spend anything. Kasa ticks them off from your entries.') },
+  { type: 'nospend', title: () => t('No-spend days'), about: () => t('Count the days you don’t spend anything. Kasa Finance ticks them off from your entries.') },
   { type: 'roundup', title: () => t('Round-ups'), about: () => t('Round every purchase up to the next pound and put the change into a goal.') },
 ];
 
@@ -196,7 +196,7 @@ function RoundUp({ c, onMoved, onStop }: { c: Challenge; onMoved: (n: number) =>
       ) : (
         <p className="muted small" style={{ margin: 0 }}>{t('Create a goal to put your round-ups in.')}</p>
       )}
-      <p className="muted small" style={{ margin: 0 }}>{t('Move the money in your banking app too – Kasa only keeps track.')}</p>
+      <p className="muted small" style={{ margin: 0 }}>{t('Move the money in your banking app too – Kasa Finance only keeps track.')}</p>
     </div>
   );
 }

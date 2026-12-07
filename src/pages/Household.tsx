@@ -117,7 +117,7 @@ export function HouseholdView() {
         <Sheet title={t('Record a payment')} onClose={() => setPaying(null)}>
           <div className="stack">
             <p>{t('You paid {0} {1}?', [nameOf(paying.to), money(paying.amount)])}</p>
-            <p className="muted small">{t('Pay them in your banking app first – Kasa only keeps track.')}</p>
+            <p className="muted small">{t('Pay them in your banking app first – Kasa Finance only keeps track.')}</p>
             <button
               type="button"
               className="btn primary wide"
@@ -165,7 +165,7 @@ function Members({ members, me, owner, invite, onInvite, onRemove, onLeave }: {
 }) {
   const toast = useToast();
   const share = async (code: string) => {
-    const text = t('Join my household in Kasa: open Spending → Household → Join, and enter {0}', [code]);
+    const text = t('Join my household in Kasa Finance: open Spending → Household → Join, and enter {0}', [code]);
     try {
       if (navigator.share) await navigator.share({ text });
       else {
@@ -319,7 +319,7 @@ function NoHousehold({ hh, onDone }: { hh: ReturnType<typeof useHousehold>; onDo
       <section className="card">
         <h3>{t('Share spending with the people you live with')}</h3>
         <p className="muted small" style={{ marginTop: -4 }}>
-          {t('Add the big shop, bills and takeaways to one shared list. Kasa splits them and shows who owes who. Your own entries stay private.')}
+          {t('Add the big shop, bills and takeaways to one shared list. Kasa Finance splits them and shows who owes who. Your own entries stay private.')}
         </p>
         <label className="field">
           <span>{t('Your name (as the household sees it)')}</span>

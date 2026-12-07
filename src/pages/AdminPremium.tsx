@@ -73,7 +73,7 @@ function AdminPremiumLegacy() {
           <input type="url" inputMode="url" placeholder="https://billing.stripe.com/p/login/…" value={draft.portal_link ?? ''} onChange={(e) => setDraft({ ...draft, portal_link: e.target.value })} />
         </label>
         <p className="muted small" style={{ margin: 0 }}>
-          {t('Leave both links empty when the stripe-billing function is set up. Kasa then makes a checkout page for each person and opens their own portal. The links are only used as a backup.')}
+          {t('Leave both links empty when the stripe-billing function is set up. Kasa Finance then makes a checkout page for each person and opens their own portal. The links are only used as a backup.')}
         </p>
         <button type="button" className="btn primary wide" disabled={!dirty || busy} onClick={() => void save()}>
           {busy ? t('Saving…') : t('Save premium settings')}
@@ -187,7 +187,7 @@ export function AdminPremium() {
             <span>{t('Yearly price id')}</span>
             <input value={p.yearly_price ?? ''} disabled={off} placeholder="price_…" spellCheck={false} autoCapitalize="off" onChange={(e) => setPlan(k, { yearly_price: e.target.value })} />
           </label>
-          <p className="muted small" style={{ margin: 0 }}>{t('From Stripe → Product catalogue → the plan → its price. The amounts above are what Kasa shows; Stripe charges the price’s own amount, so keep them the same.')}</p>
+          <p className="muted small" style={{ margin: 0 }}>{t('From Stripe → Product catalogue → the plan → its price. The amounts above are what Kasa Finance shows; Stripe charges the price’s own amount, so keep them the same.')}</p>
         </details>
       </fieldset>
     );
@@ -248,7 +248,7 @@ export function AdminPremium() {
           <input inputMode="numeric" value={draft.nudge_days || ''} placeholder={t('never')} onChange={(e) => set({ nudge_days: Math.min(90, Math.max(0, Number(e.target.value.replace(/\D/g, '')) || 0)) })} />
         </label>
       </div>
-      <p className="muted small" style={{ margin: '4px 0 0' }}>{t('The trial is only for people who have never subscribed. Reminders start from the third time someone opens Kasa; leave empty for none.')}</p>
+      <p className="muted small" style={{ margin: '4px 0 0' }}>{t('The trial is only for people who have never subscribed. Reminders start from the third time someone opens Kasa Finance; leave empty for none.')}</p>
       {settings?.promo_codes !== undefined && (
         <div className="setting-row" style={{ marginTop: 12 }}>
           <div className="text">
@@ -270,7 +270,7 @@ export function AdminPremium() {
           <input type="url" inputMode="url" placeholder="https://billing.stripe.com/p/login/…" value={draft.portal} onChange={(e) => set({ portal: e.target.value })} />
         </label>
         <p className="muted small" style={{ margin: 0 }}>
-          {t('Leave both links empty when the stripe-billing function is set up. Kasa then makes a checkout page for each person and opens their own portal. The links are only used as a backup.')}
+          {t('Leave both links empty when the stripe-billing function is set up. Kasa Finance then makes a checkout page for each person and opens their own portal. The links are only used as a backup.')}
         </p>
       </details>
       <button type="button" className="btn primary wide" style={{ marginTop: 12 }} disabled={!dirty || busy} onClick={() => void save()}>

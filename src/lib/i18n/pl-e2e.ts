@@ -1,7 +1,7 @@
 export const plE2E: Record<string, string | string[]> = {
   "That passphrase isn’t right.": "To hasło jest nieprawidłowe.",
   "Unlock your data": "Odblokuj swoje dane",
-  "Your Kasa data is end-to-end encrypted. Enter your passphrase to read it on this device.": "Twoje dane w Kasie są szyfrowane end-to-end. Wpisz hasło, aby odczytać je na tym urządzeniu.",
+  "Your Kasa Finance data is end-to-end encrypted. Enter your passphrase to read it on this device.": "Twoje dane w Kasie Finance są szyfrowane end-to-end. Wpisz hasło, aby odczytać je na tym urządzeniu.",
   "Passphrase": "Hasło szyfrowania",
   "Unlocking…": "Odblokowywanie…",
   "Unlock": "Odblokuj",
@@ -16,8 +16,8 @@ export const plE2E: Record<string, string | string[]> = {
   "End-to-end encryption": "Szyfrowanie end-to-end",
   "On · amounts, names and notes are encrypted on your devices. Only your passphrase can unlock them.":
     "Włączone · kwoty, nazwy i notatki są szyfrowane na Twoich urządzeniach. Odblokuje je tylko Twoje hasło.",
-  "Encrypt amounts, names and notes before they leave this device, so only you can read them – not even the people running Kasa.":
-    "Szyfruj kwoty, nazwy i notatki, zanim opuszczą to urządzenie – dostęp do nich masz tylko Ty, nie mają go nawet twórcy Kasy.",
+  "Encrypt amounts, names and notes before they leave this device, so only you can read them – not even the people running Kasa Finance.":
+    "Szyfruj kwoty, nazwy i notatki, zanim opuszczą to urządzenie – dostęp do nich masz tylko Ty, nie mają go nawet twórcy Kasy Finance.",
   "Set up encryption": "Skonfiguruj szyfrowanie",
   "Encryption needs a one-off database update (supabase/migrations/008_encryption.sql).": "Szyfrowanie wymaga jednorazowej aktualizacji bazy danych (supabase/migrations/008_encryption.sql).",
   "Dates, categories and invoice numbers stay readable so the app can sort them. Everything else you enter is encrypted. You’ll need the passphrase on each new device.":

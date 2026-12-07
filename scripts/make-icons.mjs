@@ -42,7 +42,7 @@ for (const [w, h, r] of SPLASH) {
   await sp.setContent(
     `<html><body style="margin:0;background:${INK};width:${w}px;height:${h}px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font-family:-apple-system,Helvetica,Arial,sans-serif">
       <div style="width:96px;height:96px">${mark.replace('<svg ', '<svg width="100%" height="100%" ')}</div>
-      <div style="color:#fff;font-size:30px;font-weight:700;letter-spacing:-0.03em">Kasa</div>
+      <div style="color:#fff;font-size:30px;font-weight:700;letter-spacing:-0.03em">Kasa Finance</div>
     </body></html>`,
   );
   const file = `splash/splash-${w * r}x${h * r}.png`;

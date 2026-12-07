@@ -40,7 +40,7 @@ export function NotificationSettings() {
           <strong>{t('Notifications')} <LockBadge feature="notifications" /></strong>
           <span className="muted small">
             {support === 'install-first'
-              ? t('On iPhone, add Kasa to your Home Screen first (Share → Add to Home Screen), then turn this on from there.')
+              ? t('On iPhone, add Kasa Finance to your Home Screen first (Share → Add to Home Screen), then turn this on from there.')
               : support === 'not-configured'
                 ? t('Notifications aren’t set up for this app yet.')
                 : support === 'unsupported'

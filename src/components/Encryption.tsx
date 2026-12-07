@@ -63,7 +63,7 @@ function UnlockScreen({ userId, config, onUnlocked }: { userId: string; config: 
     <div className="login">
       <form className="login-card" onSubmit={(e) => void submit(e)}>
         <h1>{t('Unlock your data')}</h1>
-        <p className="muted">{t('Your Kasa data is end-to-end encrypted. Enter your passphrase to read it on this device.')}</p>
+        <p className="muted">{t('Your Kasa Finance data is end-to-end encrypted. Enter your passphrase to read it on this device.')}</p>
         <label className="field">
           <span>{t('Passphrase')}</span>
           <input type="password" autoComplete="current-password" value={pass} onChange={(e) => setPass(e.target.value)} autoFocus required />
@@ -161,7 +161,7 @@ export function EncryptionSettings() {
           <span className="muted small">
             {on
               ? t('On · amounts, names and notes are encrypted on your devices. Only your passphrase can unlock them.')
-              : t('Encrypt amounts, names and notes before they leave this device, so only you can read them – not even the people running Kasa.')}
+              : t('Encrypt amounts, names and notes before they leave this device, so only you can read them – not even the people running Kasa Finance.')}
           </span>
         </div>
       </div>

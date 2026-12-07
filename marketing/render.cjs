@@ -19,7 +19,7 @@ const COPY = {
   en: {
     hero: ['Made for Poles in the UK.', 'Pounds and złoty, UK bills and Polish banks – in English or Polish.'],
     home: ['Know what’s left.', 'What you can spend until payday – at a glance.'],
-    pln: ['Pounds and złoty. One app.', 'Type an amount in zł – Kasa converts it at that day’s NBP rate.'],
+    pln: ['Pounds and złoty. One app.', 'Type an amount in zł – Kasa Finance converts it at that day’s NBP rate.'],
     ukdates: ['UK paperwork, on time.', 'Council tax, Self Assessment, TV licence, MOT – a heads-up before each one.'],
     import: ['From PKO to Monzo.', 'Import statements from Polish and UK banks – read on your phone, never uploaded.'],
     bills: ['Bills, before they bite.', 'Every direct debit and renewal, with a heads-up before it’s due.'],
@@ -27,13 +27,13 @@ const COPY = {
     goals: ['Saving for the trip home.', 'Flights to Poland, Christmas, a rainy-day fund – watch it grow.'],
     privacy: ['Never sees your bank login.', 'No ads. No tracking. Optional end‑to‑end encryption.'],
     tagline: 'Budgeting for Poles in the UK.',
-    cta: 'Add Kasa to your home screen',
+    cta: 'Add Kasa Finance to your home screen',
     madeFor: 'For Poles in the UK · Polski & English',
   },
   pl: {
     hero: ['Stworzona z myślą o Polakach w UK.', 'Funty i złotówki, brytyjskie rachunki i polskie banki – po polsku.'],
     home: ['Wiesz, ile zostało.', 'Ile możesz wydać do wypłaty – na pierwszy rzut oka.'],
-    pln: ['Funty i złotówki. W jednej aplikacji.', 'Wpisz kwotę w zł – Kasa przeliczy ją po kursie NBP z tego dnia.'],
+    pln: ['Funty i złotówki. W jednej aplikacji.', 'Wpisz kwotę w zł – Kasa Finance przeliczy ją po kursie NBP z tego dnia.'],
     ukdates: ['Brytyjskie terminy pod kontrolą.', 'Council tax, Self Assessment, TV licence, MOT – przypomnienie przed każdym terminem.'],
     import: ['Od PKO po Monzo.', 'Wczytaj wyciąg z polskiego lub brytyjskiego banku – odczytywany na telefonie, nigdzie niewysyłany.'],
     bills: ['Rachunki bez niespodzianek.', 'Każde polecenie zapłaty i odnowienie – z przypomnieniem przed terminem.'],
@@ -41,7 +41,7 @@ const COPY = {
     goals: ['Odkładaj na bilety do domu.', 'Loty do Polski, święta, poduszka finansowa – zobacz, jak rosną oszczędności.'],
     privacy: ['Nigdy nie zna Twojego loginu do banku.', 'Bez reklam. Bez śledzenia. Opcjonalne szyfrowanie end‑to‑end.'],
     tagline: 'Twój budżet w UK – po polsku.',
-    cta: 'Dodaj Kasę do ekranu początkowego',
+    cta: 'Dodaj Kasę Finance do ekranu początkowego',
     madeFor: 'Dla Polaków w UK · po polsku i po angielsku',
   },
 };

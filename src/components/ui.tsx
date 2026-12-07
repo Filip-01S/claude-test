@@ -156,8 +156,9 @@ export function errorText(e: unknown): string {
 
 export function Wordmark({ className = '' }: { className?: string }) {
   return (
-    <span className={`wordmark ${className}`} role="img" aria-label="Kasa">
+    <span className={`wordmark ${className}`} role="img" aria-label="Kasa Finance">
       <span aria-hidden="true">kasa</span>
+      <span className="wordmark-sub" aria-hidden="true">finance</span>
       <span className="wordmark-dot" aria-hidden="true" />
     </span>
   );

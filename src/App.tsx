@@ -248,7 +248,7 @@ function Shell({ email, theme, setTheme, onPrivacy, onTerms }: { email: string; 
       <input ref={primer} className="kb-primer" inputMode="decimal" aria-hidden="true" tabIndex={-1} />
 
       <aside className="sidebar">
-        <a className="brand" href={`${import.meta.env.BASE_URL}welcome/`} title={t('Kasa website')}>
+        <a className="brand" href={`${import.meta.env.BASE_URL}welcome/`} title={t('Kasa Finance website')}>
           <img src={`${import.meta.env.BASE_URL}pwa-192.png`} alt="" width={32} height={32} />
           <Wordmark />
         </a>

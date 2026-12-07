@@ -8,7 +8,7 @@ The app side is done: terms, privacy notice, complaints, two-factor, self-servic
   - After that, you'll be asked to agree to the terms once.
   - The Admin page will ask you to set up two-factor. On iPhone the Passwords app works as the authenticator.
   - Recovery if you ever lose your authenticator: in the SQL editor, run `delete from auth.mfa_factors where user_id = (select id from auth.users where email = 'you@…');`
-- [ ] **Say who runs Kasa.**
+- [ ] **Say who runs Kasa Finance.**
   - In GitHub: Settings → Secrets and variables → Actions → **Variables**, add `VITE_OPERATOR_NAME` (your name or company) and `VITE_CONTACT_EMAIL` (an address for privacy questions; a separate one from your personal email is wise).
   - Re-run the deploy. These appear in the privacy notice and terms, which the law requires.
 - [ ] **Sign Supabase's data processing agreement** (see supabase.com/legal/dpa – it can be requested and signed online). Also note which **region** the project is in. If it's not in the UK or EU, update "Service providers and where data is stored" in `src/pages/Privacy.tsx`.
@@ -16,7 +16,7 @@ The app side is done: terms, privacy notice, complaints, two-factor, self-servic
   1. In a free Cloudflare account, go to Turnstile → Add site and copy the site key and secret key.
   2. In Supabase, go to Authentication → Attack Protection → enable CAPTCHA → Turnstile, and paste the **secret** key there (never in GitHub).
   3. In GitHub Variables, add `VITE_TURNSTILE_SITE_KEY` with the **site** key, then redeploy.
-- [ ] **Check the trademark.** Search "Kasa" in class 9 (software) and class 36 (financial services) on the UK trademark register: <https://trademarks.ipo.gov.uk>. If it's taken for finance apps, rename before you invest in the brand.
+- [ ] **Check the trademark.** Search "Kasa Finance" in class 9 (software) and class 36 (financial services) on the UK trademark register: <https://trademarks.ipo.gov.uk>. If it's taken for finance apps, rename before you invest in the brand.
 - [ ] **Fill in and sign** `docs/compliance/dpia.md` and `docs/compliance/records-of-processing.md`.
 
 ## 2. Before letting strangers in (costs money or needs registration)
@@ -45,9 +45,9 @@ The app side is done: terms, privacy notice, complaints, two-factor, self-servic
 - [ ] Receipt photos (013) live in **Supabase → Storage → receipts**, one folder per account id. People's own account deletion removes their folder; if you ever delete an account yourself in the Supabase dashboard, delete its folder there too.
 - [ ] **Legal**: the terms (section 6) and privacy notice already cover Premium, Stripe, renewals, cancelling and the 14-day right. Have a solicitor read them before taking real money.
 - [ ] **Register with HMRC** before the first sale (sole trader or company). VAT registration is only needed above £90,000 turnover.
-- [ ] **DMCC subscription rules** (expected around 2027): Kasa already shows the price before purchase, gives easy online cancellation through the Stripe portal and keeps access to the end of the paid period. When the rules arrive, add renewal reminder emails. Stripe can send these: Settings → Billing → Subscriptions and emails.
+- [ ] **DMCC subscription rules** (expected around 2027): Kasa Finance already shows the price before purchase, gives easy online cancellation through the Stripe portal and keeps access to the end of the paid period. When the rules arrive, add renewal reminder emails. Stripe can send these: Settings → Billing → Subscriptions and emails.
 
 ## Not needed
 
-- **FCA authorisation:** not needed while Kasa only uses what people type in or upload themselves. Connecting to bank accounts (open banking) would need FCA registration as an account information service provider, or acting as an agent of one.
-- **Cookie consent banner:** not needed. Kasa only uses strictly necessary storage. Adding analytics or marketing cookies would change that.
+- **FCA authorisation:** not needed while Kasa Finance only uses what people type in or upload themselves. Connecting to bank accounts (open banking) would need FCA registration as an account information service provider, or acting as an agent of one.
+- **Cookie consent banner:** not needed. Kasa Finance only uses strictly necessary storage. Adding analytics or marketing cookies would change that.

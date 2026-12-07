@@ -105,7 +105,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
 
   const steps = 5;
   return (
-    <div className="onboarding" role="dialog" aria-modal="true" aria-label={t("Set up Kasa")}>
+    <div className="onboarding" role="dialog" aria-modal="true" aria-label={t("Set up Kasa Finance")}>
       <div className="onboarding-card">
         <div className="onboarding-top">
           <div className="dots" aria-label={t("Step {0} of {1}", [step + 1, steps])}>
@@ -122,7 +122,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
 
         {step === 0 && (
           <div className="stack">
-            <h2>{t("Welcome to Kasa")}</h2>
+            <h2>{t("Welcome to Kasa Finance")}</h2>
             <p className="muted">{t("Three quick questions so your dashboard is useful from day one. You can change any of it later in Settings.")}</p>
             <ul className="onboarding-list">
               <li>{t("When you're paid – your months follow your payday.")}</li>
@@ -232,10 +232,10 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
             <ul className="onboarding-list">
               <li>{tx("Tap {0} to log spending – it takes a couple of seconds.", [<strong>+</strong>])}</li>
               <li>{tx("Have a statement? Settings → {0} brings in past months.", [<strong>{t("Import a bank statement")}</strong>])}</li>
-              <li>{tx("On iPhone, Share → {0} makes Kasa an app.", [<strong>{t("Add to Home Screen")}</strong>])}</li>
+              <li>{tx("On iPhone, Share → {0} makes Kasa Finance an app.", [<strong>{t("Add to Home Screen")}</strong>])}</li>
             </ul>
             <button type="button" className="btn primary wide" disabled={busy} onClick={() => void finish()}>
-              {t("Start using Kasa")}
+              {t("Start using Kasa Finance")}
             </button>
           </div>
         )}

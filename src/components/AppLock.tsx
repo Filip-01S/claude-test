@@ -37,7 +37,7 @@ export function AppLock({ children }: { children: React.ReactNode }) {
     <div className="lock-screen">
       <div className="lock-card">
         <img src={`${import.meta.env.BASE_URL}pwa-192.png`} alt="" width={64} height={64} className="login-logo" />
-        <h1>{t("Kasa is locked")}</h1>
+        <h1>{t("Kasa Finance is locked")}</h1>
         <button type="button" className="btn primary wide" onClick={() => void tryUnlock()} autoFocus>
           {t('Unlock with {0}', [unlockName()])}
         </button>

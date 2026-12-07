@@ -6,4 +6,4 @@ export const TERMS_VERSION = '2026-12-04';
 export const TERMS_UPDATED = t('4 December 2026');
 export const POLICY_UPDATED = t('4 December 2026');
 
-export const operatorLabel = () => OPERATOR_NAME || t("the person who runs Kasa");
+export const operatorLabel = () => OPERATOR_NAME || t("the person who runs Kasa Finance");

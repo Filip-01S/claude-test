@@ -27,8 +27,8 @@ function page(lines: string[], button?: { href: string; label: string }) {
     : '';
   return `<!doctype html><html><body style="margin:0;background:#f4f4f6;font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:#0b0b0c">
 <div style="max-width:520px;margin:0 auto;padding:32px 20px"><div style="background:#fff;border-radius:18px;padding:28px">
-<p style="font-size:22px;font-weight:800;margin:0 0 20px">kasa<span style="color:#12b76a">.</span></p>${body}${btn}</div>
-<p style="color:#77777f;font-size:12px;margin:16px 8px">You get this because you have a Kasa account.</p></div></body></html>`;
+<p style="font-size:22px;font-weight:800;margin:0 0 20px">kasa <span style="font-weight:500">finance</span><span style="color:#12b76a">.</span></p>${body}${btn}</div>
+<p style="color:#77777f;font-size:12px;margin:16px 8px">You get this because you have a Kasa Finance account.</p></div></body></html>`;
 }
 
 Deno.serve(async (req) => {
@@ -70,10 +70,10 @@ Deno.serve(async (req) => {
     if (!p?.email || !p.approved) return reply({ error: 'not_found' }, 404, origin);
     to = p.email;
     const hi = p.display_name ? (pl ? `Cześć ${p.display_name},` : `Hi ${p.display_name},`) : pl ? 'Cześć,' : 'Hi,';
-    subject = pl ? 'Twoje konto Kasa jest gotowe' : 'Your Kasa account is ready';
+    subject = pl ? 'Twoje konto Kasa Finance jest gotowe' : 'Your Kasa Finance account is ready';
     html = page(
       [hi, pl ? 'Twoje konto zostało zatwierdzone – możesz się już zalogować.' : 'Your account has been approved – you can sign in now.'],
-      { href: APP_URL, label: pl ? 'Otwórz Kasa' : 'Open Kasa' },
+      { href: APP_URL, label: pl ? 'Otwórz Kasa Finance' : 'Open Kasa Finance' },
     );
   } else if (kind === 'reply') {
     if (!uuid.test(message)) return reply({ error: 'bad_request' }, 400, origin);
@@ -82,17 +82,17 @@ Deno.serve(async (req) => {
     const { data: p } = await service.from('profiles').select('email').eq('id', m.user_id).maybeSingle();
     if (!p?.email) return reply({ error: 'not_found' }, 404, origin);
     to = p.email;
-    subject = pl ? 'Odpowiedź na Twoją wiadomość do Kasa' : 'A reply to your message to Kasa';
+    subject = pl ? 'Odpowiedź na Twoją wiadomość do Kasa Finance' : 'A reply to your message to Kasa Finance';
     html = page(
       [pl ? 'Odpowiedzieliśmy na Twoją wiadomość:' : 'We replied to your message:', m.reply],
-      { href: `${APP_URL}#settings`, label: pl ? 'Zobacz w Kasa' : 'See it in Kasa' },
+      { href: `${APP_URL}#settings`, label: pl ? 'Zobacz w Kasa Finance' : 'See it in Kasa Finance' },
     );
   } else return reply({ error: 'bad_action' }, 400, origin);
 
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', 'Idempotency-Key': `kasa-${kind}-${target || message}-${Math.floor(Date.now() / 600_000)}` },
-    body: JSON.stringify({ from: env('EMAIL_FROM') || 'Kasa <onboarding@resend.dev>', to: [to], subject, html }),
+    body: JSON.stringify({ from: env('EMAIL_FROM') || 'Kasa Finance <onboarding@resend.dev>', to: [to], subject, html }),
   });
   if (!res.ok) {
     console.error('Resend failed', res.status, await res.text().catch(() => ''));

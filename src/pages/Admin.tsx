@@ -62,7 +62,7 @@ export function Admin() {
       <div className="page">
         <section className="card" id="admin-mfa">
           <h3>{t('Enter your two-factor code')}</h3>
-          <p className="muted small">{t('Open your authenticator app and type the 6-digit code for Kasa.')}</p>
+          <p className="muted small">{t('Open your authenticator app and type the 6-digit code for Kasa Finance.')}</p>
           <MfaChallenge factorId={mfa.factorId} onDone={() => void mfa.refresh()} />
         </section>
       </div>
@@ -72,7 +72,7 @@ export function Admin() {
       <div className="page">
         <TwoFactorSettings
           mfa={mfa}
-          intro={t("Admin tools can change who has access to Kasa, so they need two-factor sign-in. Set it up with an authenticator app (on iPhone, the Passwords app works) – it takes a minute.")}
+          intro={t("Admin tools can change who has access to Kasa Finance, so they need two-factor sign-in. Set it up with an authenticator app (on iPhone, the Passwords app works) – it takes a minute.")}
         />
       </div>
     );
@@ -385,7 +385,7 @@ function AdminBody() {
         <ol className="admin-help">
           <li>{tx("In Supabase: Authentication → Users → {0} → {1}, with their email and a temporary password, and tick “Auto Confirm User”.", [<strong>{t("Add user")}</strong>, <strong>{t("Create new user")}</strong>])}</li>
           <li>{t("They'll appear above – approve them.")}</li>
-          <li>{t("Send them the temporary password. The first time they sign in, Kasa makes them choose their own.")}</li>
+          <li>{t("Send them the temporary password. The first time they sign in, Kasa Finance makes them choose their own.")}</li>
         </ol>
       </section>
 
