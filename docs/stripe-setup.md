@@ -84,7 +84,7 @@ The two secrets live only in Supabase. Never put them in the app, in GitHub or i
 
 ## 9. Switch it on in Kasa
 
-1. Run `supabase/migrations/005_premium.sql` in the Supabase SQL editor, if you haven't already.
+1. Run `supabase/migrations/005_premium.sql` in the Supabase SQL editor, if you haven't already, then `010_server_function_grants.sql`. Without 010, newer Supabase projects block the functions with "permission denied" (42501).
 2. In Kasa, go to **Admin → Premium**: tick which features are Premium, check the price text and turn **Paywall** on.
 3. The payment link and portal link fields are now optional. Kasa only uses them if the `stripe-billing` function isn't deployed.
 4. Use **Admins always have Premium** to choose whether you keep everything. Turn it off to see Kasa as a free user would.
