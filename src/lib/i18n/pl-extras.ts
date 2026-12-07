@@ -77,4 +77,28 @@ export const plExtras: Record<string, string | string[]> = {
   // Admin
   "Promotion codes": "Kody promocyjne",
   "Show “Add promotion code” on the payment page. Make the codes in Stripe → Product catalogue → Coupons.": "Pokaż „Dodaj kod promocyjny” na stronie płatności. Kody tworzy się w Stripe → Product catalogue → Coupons.",
+
+  // Receipts
+  "Receipt photos": "Zdjęcia paragonów",
+  "Snap the receipt and keep it with the spending – handy for returns, warranties and expenses.": "Zrób zdjęcie paragonu i zachowaj je przy wydatku – przyda się przy zwrotach, gwarancji i rozliczeniach.",
+  "Add receipt photo": "Dodaj zdjęcie paragonu",
+  "Choose a photo of the receipt.": "Wybierz zdjęcie paragonu.",
+  "Couldn’t load": "Nie udało się wczytać",
+  "Has a receipt photo": "Ma zdjęcie paragonu",
+  "Receipt added – saved with the entry": "Paragon dodany – zapisze się z wpisem",
+  "Receipt photo": "Zdjęcie paragonu",
+  "Receipt removed": "Paragon usunięty",
+  "Receipt saved": "Paragon zapisany",
+  "Receipt": "Paragon",
+  "Receipts… {0} of {1}": "Paragony… {0} z {1}",
+  "Remove the receipt photo?": "Usunąć zdjęcie paragonu?",
+  "Replace": "Zmień",
+  "Show the receipt": "Pokaż paragon",
+  "Sign in again to add a receipt.": "Zaloguj się ponownie, aby dodać paragon.",
+  "That photo couldn’t be opened. Try a JPEG or PNG.": "Nie udało się otworzyć zdjęcia. Spróbuj JPEG lub PNG.",
+  "That photo is too big, even after shrinking it.": "Zdjęcie jest za duże nawet po zmniejszeniu.",
+  "The receipt couldn’t be loaded.": "Nie udało się wczytać paragonu.",
+  "Uploading…": "Przesyłanie…",
+  "Receipt photos:": "Zdjęcia paragonów:",
+  "{0} if you add them: photos of receipts, shrunk on your device and stored in a private folder only your account can open (encrypted on your device first if you use end-to-end encryption). Removing an entry, or your account, deletes its photos.": "{0} jeśli je dodasz: zdjęcia paragonów, zmniejszane na urządzeniu i przechowywane w prywatnym folderze, do którego dostęp ma tylko Twoje konto (przy szyfrowaniu end-to-end najpierw szyfrowane na urządzeniu). Usunięcie wpisu lub konta usuwa jego zdjęcia.",
 };

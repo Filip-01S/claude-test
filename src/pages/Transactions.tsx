@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import type { EntryTarget } from '../components/EntrySheet';
 import { ImportSheet } from '../components/ImportSheet';
 import { usePremium, LockBadge } from '../lib/premium';
-import { Empty, MonthPicker } from '../components/ui';
+import { Empty, Icon, MonthPicker } from '../components/ui';
 import { useData } from '../lib/data';
 import { useMonths } from '../lib/months';
 import { currentMonth, friendlyDate, money, monthOf, ukDate } from '../lib/format';
@@ -168,7 +168,14 @@ export function Transactions({ kind, onEdit }: { kind: 'expense' | 'income'; onE
                         {isSpend ? (cat?.emoji ?? '•') : '£'}
                       </span>
                       <span className="row-main">
-                        <span className="row-title">{noteTitle(r.note) || name}</span>
+                        <span className="row-title">
+                          {noteTitle(r.note) || name}
+                          {(r.raw as { receipt?: string | null }).receipt && (
+                            <span className="receipt-mark" title={t('Has a receipt photo')} aria-label={t('Has a receipt photo')}>
+                              <Icon name="clip" size={14} />
+                            </span>
+                          )}
+                        </span>
                         {(r.note || r.bm !== r.date.slice(0, 7)) && (
                           <span className="row-sub">
                             {noteTitle(r.note) ? name : ''}

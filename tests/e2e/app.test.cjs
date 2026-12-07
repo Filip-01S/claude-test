@@ -1034,6 +1034,53 @@ async function test(name, fn) {
     await ctx.close();
   });
 
+  await test('receipt photos', async () => {
+    const ctx = await newCtx();
+    const db = sampleDb();
+    db.expenses[0].note = 'Tesco';
+    const mk = await mockSupabase(ctx, { db, meta: { onboarded: true } });
+    const page = await ctx.newPage();
+    const errs = errorsOf(page);
+    page.on('dialog', (dlg) => void dlg.accept());
+    const png = { name: 'receipt.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEklEQVR4nGP8z4APMOGVHbHSAEEsAROxCnMTAAAAAElFTkSuQmCC', 'base64') };
+    await page.goto(BASE + '#spending');
+    await page.reload();
+    await page.click('.row-title:text-is("Tesco")');
+    await page.waitForSelector('.sheet .receipt-add');
+    await page.setInputFiles('.sheet .receipt-field input[type=file]', png);
+    await page.waitForSelector('.sheet .receipt-thumb img');
+    const saved = mk.db.expenses[0].receipt;
+    ok(/^u1\/.+\.jpg$/.test(saved || '') && mk.storage.has('receipts/' + saved), 'receipts: photo shrunk to JPEG and stored in the person\'s own folder');
+    ok(mk.storage.get('receipts/' + saved).body.subarray(0, 2).toString('hex') === 'ffd8', 'receipts: stored as a JPEG');
+    await page.waitForFunction(() => document.querySelector('.sheet .receipt-thumb img')?.naturalWidth > 0);
+    await page.click('.sheet .receipt-thumb');
+    await page.waitForSelector('.receipt-viewer img');
+    await page.click('.receipt-viewer');
+    await page.click('.sheet .sheet-head button[aria-label="Close"], .sheet button[aria-label="Close"] >> nth=0');
+    await page.waitForSelector('.sheet', { state: 'detached' });
+    ok(await page.isVisible('.row-title:has-text("Tesco") .receipt-mark'), 'receipts: paperclip in the list');
+    // New entry with a photo: uploaded once the entry is saved.
+    await page.click('.fab');
+    await page.fill('.amount-field input', '7.20');
+    await page.setInputFiles('.sheet .receipt-field input[type=file]', png);
+    await page.waitForSelector('.sheet .receipt-thumb img');
+    await page.click('.sheet .tile >> nth=0');
+    await page.waitForSelector('.sheet', { state: 'detached' });
+    await page.waitForFunction(() => true);
+    await new Promise((r) => setTimeout(r, 500));
+    const added = mk.db.expenses.find((e) => e.amount === 7.2);
+    ok(added?.receipt && mk.storage.has('receipts/' + added.receipt), 'receipts: photo saved with a new entry');
+    // Deleting the entry deletes the photo.
+    await page.click('.row-title:text-is("Tesco")');
+    await page.click('.sheet .btn.danger');
+    await page.waitForSelector('.sheet', { state: 'detached' });
+    await page.waitForFunction(() => true);
+    await new Promise((r) => setTimeout(r, 500));
+    ok(!mk.storage.has('receipts/' + saved), 'receipts: deleted with the entry');
+    ok(errs.length === 0, 'receipts: no console errors ' + errs.join(' | '));
+    await ctx.close();
+  });
+
   await test('accessibility', async () => {
     const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
     const problems = async (page) => (await new AxeBuilder({ page }).withTags(tags).analyze()).violations.map((v) => `${v.id} (${v.nodes.length}): ${v.nodes[0].target.join(' ')}`);

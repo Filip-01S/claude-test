@@ -67,6 +67,31 @@ async function mockSupabase(ctx, { db = sampleDb(), meta = {}, profile, adminToo
     const out = billing.reply(body.action);
     r.fulfill({ status: out.status, headers: cors, contentType: 'application/json', body: JSON.stringify(out.body) });
   });
+  // Storage (receipt photos): files kept in memory, keyed by "bucket/path".
+  // supabase-js sends Blobs as multipart form data: keep just the file part.
+  const fileOf = (buf, type) => {
+    const m = /boundary=(.+)$/.exec(type);
+    if (!m) return buf;
+    const parts = buf.toString('latin1').split('--' + m[1]);
+    const file = parts.find((x) => /filename=|Content-Type: (image|application\/octet)/i.test(x)) || '';
+    const at = file.indexOf('\r\n\r\n');
+    return Buffer.from(file.slice(at + 4, file.lastIndexOf('\r\n')), 'latin1');
+  };
+  const storage = new Map();
+  await ctx.route(`${SUPA}/storage/v1/**`, async (route) => {
+    const req = route.request(); const u = new URL(req.url()); const p = decodeURIComponent(u.pathname.replace(/^.*\/storage\/v1\//, ''));
+    const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' };
+    const json = (b, status = 200) => route.fulfill({ status, headers: cors, contentType: 'application/json', body: JSON.stringify(b) });
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 200, headers: cors, body: '' });
+    if (req.method() === 'POST' && p.startsWith('object/list/')) {
+      const bucket = p.slice('object/list/'.length); const { prefix } = JSON.parse(req.postData() || '{}');
+      return json([...storage.keys()].filter((k) => k.startsWith(`${bucket}/${prefix}/`)).map((k) => ({ name: k.split('/').pop(), id: k })));
+    }
+    if (req.method() === 'POST' || req.method() === 'PUT') { const key = p.replace(/^object\//, ''); storage.set(key, { body: fileOf(req.postDataBuffer(), req.headers()['content-type'] || '') }); return json({ Key: key, Id: key }); }
+    if (req.method() === 'DELETE') { const bucket = p.replace(/^object\//, ''); const { prefixes } = JSON.parse(req.postData() || '{}'); for (const x of prefixes) storage.delete(`${bucket}/${x}`); return json(prefixes.map((name) => ({ name }))); }
+    if (req.method() === 'GET') { const key = p.replace(/^object\/(authenticated\/)?/, ''); const f = storage.get(key); return f ? route.fulfill({ status: 200, headers: cors, contentType: 'image/jpeg', body: f.body }) : json({ error: 'not_found', message: 'Object not found', statusCode: '404' }, 400); }
+    return json({}, 405);
+  });
   await ctx.route(`${SUPA}/rest/v1/**`, async (route) => {
     if (net.offline) return route.abort('internetdisconnected');
     const req = route.request(); const url = new URL(req.url()); const table = url.pathname.split('/').pop();
@@ -137,10 +162,10 @@ async function mockSupabase(ctx, { db = sampleDb(), meta = {}, profile, adminToo
       if (body.some((b) => b.id && db[table].some((x) => x.id === b.id))) return route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ code: '23505', message: 'duplicate key value violates unique constraint' }) }); const created = body.map((b) => ({ id: `id${++n}`, created_at: new Date().toISOString(), sort_order: 0, note: null, emoji: null, ...(table === 'messages' ? { user_id: 'u1', status: 'open', reply: null, acknowledged_at: null, resolved_at: null } : {}), ...b })); db[table].push(...created); return send(created, 201); }
     if (meth === 'PATCH') { const row = db[table].find((x) => x.id === idEq); Object.assign(row, JSON.parse(req.postData())); return send([row]); }
     if (meth === 'DELETE' && url.searchParams.get('enc') === 'not.is.null') { db[table] = db[table].filter((x) => !x.enc); return send([]); }
-    if (meth === 'DELETE') { db[table] = idEq === 'not.is.null' ? [] : db[table].filter((x) => x.id !== idEq); return send([]); }
+    if (meth === 'DELETE') { const gone = idEq === 'not.is.null' ? db[table] : db[table].filter((x) => x.id === idEq); db[table] = idEq === 'not.is.null' ? [] : db[table].filter((x) => x.id !== idEq); return send(gone); }
     return route.fulfill({ status: 405 });
   });
-  return { db, session, authPuts, net, rpcCalls, signups, mfaCalls, billing };
+  return { db, session, authPuts, net, rpcCalls, signups, mfaCalls, billing, storage };
 }
 /** Settings as they are after migration 011: Plus and Pro, monthly and yearly. */
 function withPlans(db, extra = {}) {
@@ -149,7 +174,7 @@ function withPlans(db, extra = {}) {
       plus: { name: 'Plus', monthly_amount: 2.99, yearly_amount: 29.99, monthly_price: 'price_plus_m', yearly_price: 'price_plus_y' },
       pro: { enabled: true, name: 'Pro', monthly_amount: 5.99, yearly_amount: 59.99, monthly_price: 'price_pro_m', yearly_price: 'price_pro_y' },
     },
-    feature_tiers: { forecast: 'plus', bills_pot: 'plus', price_rises: 'plus', year_review: 'plus', import: 'plus', notifications: 'plus', month_review: 'plus', uk_dates: 'plus', debt: 'pro', invoices: 'pro', ious: 'pro', tax: 'pro', net_worth: 'pro', themes: 'pro', tax_pack: 'pro', month_report: 'plus', challenges: 'plus' },
+    feature_tiers: { forecast: 'plus', bills_pot: 'plus', price_rises: 'plus', year_review: 'plus', import: 'plus', notifications: 'plus', month_review: 'plus', uk_dates: 'plus', debt: 'pro', invoices: 'pro', ious: 'pro', tax: 'pro', net_worth: 'pro', themes: 'pro', tax_pack: 'pro', month_report: 'plus', challenges: 'plus', receipts: 'plus' },
     trial_days: 0, nudge_days: 7, promo_codes: false, disabled_features: [], announcement: null,
     ...extra,
   });

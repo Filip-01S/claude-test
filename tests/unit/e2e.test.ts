@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { SECRET_FIELDS, decryptRow, encryptRow, keyFromPassphrase, newConfig, open, setE2EKey, e2eOn, E2ELockedError } from '../../src/lib/e2eHooks';
+import { SECRET_FIELDS, decryptRow, encryptRow, keyFromPassphrase, newConfig, open, openBytes, sealBytes, setE2EKey, e2eOn, E2ELockedError } from '../../src/lib/e2eHooks';
 
 const pass = 'correct horse battery staple';
 const { config, key } = await newConfig(pass);
@@ -58,5 +58,13 @@ setE2EKey(null, true);
 await assert.rejects(decryptRow('expenses', sealed), E2ELockedError);
 // Rows saved before encryption still read fine.
 assert.deepEqual(await decryptRow('expenses', { ...row, enc: null }), row);
+
+// Receipt photos: bytes in, scrambled bytes out, same bytes back; another key can't open them.
+const photo = new Uint8Array([0xff, 0xd8, 1, 2, 3, 4, 5]);
+const box = await sealBytes(photo, key);
+assert.notDeepEqual(box.subarray(12, 19), photo);
+assert.deepEqual(await openBytes(box, key), photo);
+await assert.rejects(openBytes(box, other.key));
+await assert.rejects(sealBytes(photo), E2ELockedError);
 
 console.log('End-to-end encryption works.');

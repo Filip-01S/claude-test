@@ -1,4 +1,5 @@
 import { AccountantPack } from '../components/AccountantPack';
+import { removeAllReceipts } from '../lib/receipts';
 import { AccentPicker } from '../components/AccentPicker';
 import { useState } from 'react';
 import { ImportSheet } from '../components/ImportSheet';
@@ -238,6 +239,14 @@ function DeleteAccountSheet({ email, onExport, onClose }: { email: string; onExp
     if (!armed) return;
     setBusy(true);
     setErr(null);
+    // Receipt photos aren't removed with the account's rows, so delete them first.
+    try {
+      await removeAllReceipts();
+    } catch (e) {
+      setErr(errorText(e));
+      setBusy(false);
+      return;
+    }
     const { error } = await supabase.rpc('delete_my_account', { confirm_email: typed.trim() });
     if (error) {
       setErr(errorText(error));

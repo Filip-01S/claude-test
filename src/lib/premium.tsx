@@ -23,6 +23,7 @@ export const PREMIUM_FEATURES = [
   { id: 'themes', label: () => t('Colour themes'), pitch: () => t('Make Kasa yours with a choice of colours.') },
   { id: 'tax_pack', label: () => t('Accountant pack'), pitch: () => t('A tax-year summary PDF plus every entry and invoice as spreadsheets, ready for your accountant.') },
   { id: 'month_report', label: () => t('Monthly PDF report'), pitch: () => t('A tidy one-page report of each month to keep or share.') },
+  { id: 'receipts', label: () => t('Receipt photos'), pitch: () => t('Snap the receipt and keep it with the spending – handy for returns, warranties and expenses.') },
   { id: 'challenges', label: () => t('Savings challenges'), pitch: () => t('The 52-week challenge, no-spend days and round-ups – little games that build a saving habit.') },
 ] as const;
 export type FeatureId = (typeof PREMIUM_FEATURES)[number]['id'];

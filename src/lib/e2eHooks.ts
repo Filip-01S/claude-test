@@ -82,6 +82,21 @@ export async function open(sealed: string, k: CryptoKey | null = key): Promise<u
   return JSON.parse(dec.decode(plain));
 }
 
+/** Encrypt a file (receipt photos): 12-byte IV followed by the ciphertext. */
+export async function sealBytes(data: Uint8Array, k: CryptoKey | null = key): Promise<Uint8Array> {
+  if (!k) throw new E2ELockedError();
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, data as BufferSource));
+  const out = new Uint8Array(12 + ct.length);
+  out.set(iv);
+  out.set(ct, 12);
+  return out;
+}
+export async function openBytes(data: Uint8Array, k: CryptoKey | null = key): Promise<Uint8Array> {
+  if (!k) throw new E2ELockedError();
+  return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: data.subarray(0, 12) as BufferSource }, k, data.subarray(12) as BufferSource));
+}
+
 /** What's stored in the account so another device can check a passphrase. */
 export interface E2EConfig {
   v: 1;

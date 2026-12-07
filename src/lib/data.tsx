@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { supabase } from './supabase';
+import { removeAllReceipts, removeReceipts } from './receipts';
 import type { Bill, Category, Expense, Income, IncomeSource, SavingsGoal, TableName, Tables } from './types';
 
 export { DEFAULT_CATEGORIES, DEFAULT_SOURCES } from './defaults';
@@ -276,12 +277,17 @@ export function DataProvider({ children }: { children: ReactNode }) {
       setStore((s) => ({ ...s, [table]: (s[table] as { id: string }[]).filter((r) => r.id !== id) }));
       return;
     }
-    const { error } = await supabase.from(table).delete().eq('id', id);
+    const { data: gone, error } = await supabase.from(table).delete().eq('id', id).select();
     if (error) throw error;
+    // A deleted entry's receipt photo goes too (best effort: a leftover file is only ever visible to its owner).
+    const receipt = (gone?.[0] as { receipt?: string | null } | undefined)?.receipt;
+    if (receipt) void removeReceipts([receipt]).catch(() => {});
     setStore((s) => ({ ...s, [table]: (s[table] as { id: string }[]).filter((r) => r.id !== id) }));
   }, []);
 
   const clearAll = useCallback(async () => {
+    // Receipt photos first, while the entries still point at them.
+    await removeAllReceipts();
     // RLS limits every delete to the signed-in user's own rows.
     for (const t of ALL_TABLES) {
       const { error } = await supabase.from(t).delete().not('id', 'is', null);

@@ -15,6 +15,7 @@ import {
   type E2EConfig,
 } from './e2eHooks';
 import { t } from './i18n';
+import { convertReceipts, removeAllReceipts } from './receipts';
 
 export const MIN_PASSPHRASE = 10;
 
@@ -151,10 +152,24 @@ export async function encryptEverything(onProgress?: (text: string) => void) {
     const sealed = await Promise.all(plain.map((r) => encryptRow(table, r)));
     await writeRows(table, sealed, (n) => onProgress?.(t('Encrypting… {0} of {1}', [n, plain.length])));
   }
+  await moveReceipts(true, onProgress);
+}
+
+/** Receipt photos follow the setting: encrypted files with it on, plain photos with it off. */
+async function moveReceipts(encrypt: boolean, onProgress?: (text: string) => void) {
+  const rows = await allRows('expenses').catch(() => null);
+  const paths = (rows ?? []).map((r) => r.receipt).filter((p): p is string => typeof p === 'string' && p.endsWith('.enc') !== encrypt);
+  if (!paths.length) return;
+  const moved = await convertReceipts(paths, encrypt, (n) => onProgress?.(t('Receipts… {0} of {1}', [n, paths.length])));
+  for (const [from, to] of moved) {
+    const { error } = await supabase.from('expenses').update({ receipt: to } as never).eq('receipt', from);
+    if (error) throw error;
+  }
 }
 
 /** Turn encryption off: store everything in plain text again, then remove the settings and key. */
 export async function disableE2E(userId: string, onProgress?: (text: string) => void) {
+  await moveReceipts(false, onProgress);
   for (const table of ENCRYPTED_TABLES) {
     const rows = await allRows(table);
     if (!rows) continue;
@@ -170,6 +185,7 @@ export async function disableE2E(userId: string, onProgress?: (text: string) => 
 
 /** Forgotten passphrase: delete everything that was encrypted and turn encryption off. */
 export async function eraseEncrypted(userId: string) {
+  await removeAllReceipts(true);
   for (const table of ENCRYPTED_TABLES) {
     const { error } = await supabase.from(table).delete().not('enc', 'is', null);
     if (error && !missingTable(error)) throw error;
