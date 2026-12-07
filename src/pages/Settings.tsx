@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ImportSheet } from '../components/ImportSheet';
-import { PremiumCard, usePremium } from '../lib/premium';
+import { PremiumCard, usePremium, LockBadge } from '../lib/premium';
 import { NotificationSettings } from '../components/NotificationSettings';
 import { EncryptionSettings } from '../components/Encryption';
 import { unlockName } from '../lib/unlockName';
@@ -97,6 +97,7 @@ export function Settings({ email, theme, setTheme, onPrivacy, onTerms }: { email
             </p>
             <button type="button" className="btn soft wide" onClick={() => (locked('import') ? openUpgrade('import') : setImporting(true))}>
               {t("Choose a statement")}
+              <LockBadge feature="import" />
             </button>
           </section>
           <section className="card">

@@ -367,6 +367,8 @@ async function test(name, fn) {
     await page.goto(BASE);
     await page.waitForSelector('.premium-teaser');
     ok(/Cash-flow forecast/.test(await page.textContent('.premium-teaser')), 'premium: forecast locked behind a teaser on Home');
+    ok(await page.isVisible('.premium-chip'), 'premium: Go Premium button in the top bar for free users');
+    ok(await page.isVisible('.premium-teaser .teaser-lock'), 'premium: teaser shows a locked preview');
     await page.click('.premium-teaser button');
     await page.waitForSelector('.upgrade');
     ok(/£2\.99\/month/.test(await page.textContent('.upgrade')) && /14 days/.test(await page.textContent('.upgrade')), 'upgrade: price and 14-day right shown before paying');
@@ -398,9 +400,24 @@ async function test(name, fn) {
     await page.waitForSelector('.premium-card');
     ok(/Free plan/.test(await page.textContent('.premium-card')), 'settings: shows free plan with an upgrade button');
     await page.click('.tabbar button:has-text("Spending")');
+    ok(await page.isVisible('button[title*="Import"] .lock-badge'), 'premium: import button shows a Premium lock');
     await page.click('button[title*="Import"]');
     await page.waitForSelector('.upgrade');
     ok(true, 'premium: import opens the upgrade screen when locked');
+    // Weekly reminder: from the third open, if none in the last week.
+    await page.goto('about:blank');
+    await page.evaluate(() => {}).catch(() => {});
+    await page.goto(BASE);
+    await page.evaluate(() => { localStorage.setItem('premium-nudge-at', '0'); localStorage.setItem('premium-opens', '2'); });
+    await page.goto('about:blank');
+    await page.goto(BASE);
+    await page.waitForSelector('.upgrade', { timeout: 8000 });
+    ok(/Get more out of Kasa/.test(await page.textContent('.upgrade')), 'premium: occasional reminder pops up for free users');
+    await page.click('.upgrade button:has-text("Not now")');
+    await page.goto('about:blank');
+    await page.goto(BASE);
+    await page.waitForTimeout(5000);
+    ok(!(await page.isVisible('.upgrade')), 'premium: reminder not shown again the same week');
     // Given Premium by the admin → unlocked
     mk.db.profiles[0].premium_source = 'admin';
     mk.db.profiles[0].premium_until = new Date(Date.now() + 30 * 864e5).toISOString();
@@ -409,6 +426,13 @@ async function test(name, fn) {
     await page.waitForSelector('.hero-tiles');
     await page.waitForTimeout(800);
     ok(!(await page.isVisible('.premium-teaser')), 'premium: unlocked once Premium is given');
+    ok(!(await page.isVisible('.premium-chip')), 'premium: no Go Premium button once Premium');
+    // Back from Stripe with Premium → welcome pop-up.
+    await page.goto('about:blank');
+    await page.goto(BASE + '#premium-thanks');
+    await page.waitForSelector('.upgrade-star.celebrate');
+    ok(/Thank you for supporting Kasa/.test(await page.textContent('.sheet, [role=dialog]')), 'premium: welcome pop-up after paying');
+    await page.click('button:has-text("Start exploring")');
     // A Stripe subscriber whose renewal failed: warned, and sent to their own portal.
     Object.assign(mk.db.profiles[0], { premium_source: 'stripe', stripe_status: 'past_due', stripe_customer_id: 'cus_test' });
     await ctx.route('https://billing.stripe.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<h1>Stripe portal</h1>' }));

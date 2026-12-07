@@ -1,3 +1,4 @@
+import { LockBadge } from '../lib/premium';
 import { useState } from 'react';
 import type { EntryTarget } from '../components/EntrySheet';
 import { Transactions } from './Transactions';
@@ -25,6 +26,7 @@ export function IncomePage({ onEdit }: { onEdit: (e: EntryTarget) => void }) {
           </button>
           <button type="button" role="tab" aria-selected={view === 'invoices'} className={view === 'invoices' ? 'on' : ''} onClick={() => setView('invoices')}>
             {t('Invoices')}
+            <LockBadge feature="invoices" />
           </button>
           <button type="button" role="tab" aria-selected={view === 'ious'} className={view === 'ious' ? 'on' : ''} onClick={() => setView('ious')}>
             {t('IOUs')}

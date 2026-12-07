@@ -65,13 +65,16 @@ export function AdminPremium() {
           <input value={draft.price_label} maxLength={40} onChange={(e) => setDraft({ ...draft, price_label: e.target.value })} />
         </label>
         <label className="field">
-          <span>{t('Stripe payment link')}</span>
+          <span>{t('Stripe payment link')} <span className="muted">({t('optional')})</span></span>
           <input type="url" inputMode="url" placeholder="https://buy.stripe.com/…" value={draft.payment_link ?? ''} onChange={(e) => setDraft({ ...draft, payment_link: e.target.value })} />
         </label>
         <label className="field">
-          <span>{t('Stripe customer portal link')}</span>
+          <span>{t('Stripe customer portal link')} <span className="muted">({t('optional')})</span></span>
           <input type="url" inputMode="url" placeholder="https://billing.stripe.com/p/login/…" value={draft.portal_link ?? ''} onChange={(e) => setDraft({ ...draft, portal_link: e.target.value })} />
         </label>
+        <p className="muted small" style={{ margin: 0 }}>
+          {t('Leave both links empty when the stripe-billing function is set up. Kasa then makes a checkout page for each person and opens their own portal. The links are only used as a backup.')}
+        </p>
         <button type="button" className="btn primary wide" disabled={!dirty || busy} onClick={() => void save()}>
           {busy ? t('Saving…') : t('Save premium settings')}
         </button>

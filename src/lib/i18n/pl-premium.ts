@@ -111,4 +111,15 @@ export const plPremium: Record<string, string | string[]> = {
   "Couldn’t open the subscription page. Please try again.": "Nie udało się otworzyć strony subskrypcji. Spróbuj ponownie.",
   "Your last Premium payment didn’t go through. Update your card to keep Premium.": "Ostatnia płatność za Premium nie przeszła. Zaktualizuj kartę, żeby zachować Premium.",
   "Update card": "Zaktualizuj kartę",
+  // Premium prompts
+  "Go Premium": "Przejdź na Premium",
+  "Get more out of Kasa": "Wyciśnij więcej z Kasy",
+  "Welcome to Premium": "Witaj w Premium",
+  "Thank you for supporting Kasa!": "Dziękujemy za wsparcie Kasy!",
+  "Everything below is now unlocked.": "Wszystko poniżej jest już odblokowane.",
+  "Start exploring": "Zaczynajmy",
+  "Off": "Wyłączone",
+  "The paywall is off, so nobody sees Premium or locked features. Turn it on in Admin → Premium.": "Paywall jest wyłączony, więc nikt nie widzi Premium ani zablokowanych funkcji. Włącz go w Admin → Premium.",
+  "optional": "opcjonalnie",
+  "Leave both links empty when the stripe-billing function is set up. Kasa then makes a checkout page for each person and opens their own portal. The links are only used as a backup.": "Zostaw oba linki puste, jeśli funkcja stripe-billing jest skonfigurowana. Kasa sama utworzy stronę płatności dla każdej osoby i otworzy jej własny portal. Linki służą tylko jako zapasowe.",
 };

@@ -51,6 +51,8 @@ export function PremiumProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [ready, setReady] = useState(false);
   const [upgrade, setUpgrade] = useState<FeatureId | 'any' | null>(null);
+  const [celebrate, setCelebrate] = useState(false);
+  const [thanks, setThanks] = useState(() => location.hash === '#premium-thanks');
 
   const reload = useCallback(async () => {
     const { data, error } = await supabase.from('app_settings').select('*').eq('id', 1).maybeSingle();
@@ -63,7 +65,7 @@ export function PremiumProvider({ children }: { children: ReactNode }) {
 
   // Back from Stripe: the webhook may take a few seconds – keep checking.
   useEffect(() => {
-    if (location.hash !== '#premium-thanks') return;
+    if (!thanks || location.hash !== '#premium-thanks') return;
     history.replaceState(null, '', location.pathname);
     let n = 0;
     const id = setInterval(() => {
@@ -74,6 +76,35 @@ export function PremiumProvider({ children }: { children: ReactNode }) {
   }, [refresh]);
 
   const isPremium = premiumActive(profile, settings);
+
+  // Once Premium arrives after paying, say thanks and show what's unlocked.
+  useEffect(() => {
+    if (thanks && isPremium) {
+      setThanks(false);
+      setCelebrate(true);
+    }
+  }, [thanks, isPremium]);
+
+  // Now and then (from the third time Kasa is opened, then at most once a week),
+  // remind free users what Premium adds. Never while something else is happening.
+  const selling = !!settings?.paywall_enabled && settings.premium_features.length > 0 && !isPremium && !!profile;
+  useEffect(() => {
+    if (!selling || thanks || location.hash) return;
+    try {
+      const opens = Number(localStorage.getItem('premium-opens') ?? 0) + 1;
+      localStorage.setItem('premium-opens', String(opens));
+      const last = Number(localStorage.getItem('premium-nudge-at') ?? 0);
+      if (opens < 3 || Date.now() - last < 7 * 864e5) return;
+      const id = setTimeout(() => {
+        localStorage.setItem('premium-nudge-at', String(Date.now()));
+        setUpgrade((u) => u ?? 'any');
+      }, 4000);
+      return () => clearTimeout(id);
+    } catch {
+      /* private mode – no reminders */
+    }
+  }, [selling, thanks]);
+
   const value = useMemo<Ctx>(
     () => ({
       settings,
@@ -89,6 +120,7 @@ export function PremiumProvider({ children }: { children: ReactNode }) {
     <PremiumCtx.Provider value={value}>
       {children}
       {upgrade && settings && <UpgradeSheet settings={settings} feature={upgrade} onClose={() => setUpgrade(null)} />}
+      {celebrate && settings && <WelcomeSheet settings={settings} onClose={() => setCelebrate(false)} />}
     </PremiumCtx.Provider>
   );
 }
@@ -102,7 +134,7 @@ export function usePremium(): Ctx {
  * 'checkout' to subscribe, 'portal' to manage. Returns an error code, or navigates away.
  */
 // The function's address in Supabase: stripe-billing, unless it was deployed under another name.
-const BILLING_FUNCTION = (import.meta.env.VITE_BILLING_FUNCTION as string | undefined)?.trim() || 'stripe-billing';
+const BILLING_FUNCTION = (import.meta.env?.VITE_BILLING_FUNCTION as string | undefined)?.trim() || 'stripe-billing';
 
 async function openStripe(action: 'checkout' | 'portal'): Promise<string | null> {
   try {
@@ -120,12 +152,41 @@ async function openStripe(action: 'checkout' | 'portal'): Promise<string | null>
   }
 }
 
+/** A small "Premium" lock shown next to a feature's button or tab while it's locked. */
+export function LockBadge({ feature }: { feature: FeatureId }) {
+  const { locked } = usePremium();
+  if (!locked(feature)) return null;
+  return (
+    <span className="lock-badge" title={t('Premium')}>
+      <Icon name="lock" size={11} />
+      <span>{t('Premium')}</span>
+    </span>
+  );
+}
+
+/** Top-bar button for free users while Premium is on sale. */
+export function PremiumChip() {
+  const { settings, isPremium, openUpgrade } = usePremium();
+  const { profile } = useProfile();
+  if (!settings?.paywall_enabled || !settings.premium_features.length || isPremium || !profile) return null;
+  return (
+    <button type="button" className="premium-chip" onClick={() => openUpgrade()}>
+      <Icon name="star" size={15} />
+      <span>{t('Go Premium')}</span>
+    </button>
+  );
+}
+
 /** Shown in place of a Premium feature for people without Premium. */
 export function PremiumTeaser({ feature, compact = false }: { feature: FeatureId; compact?: boolean }) {
   const { openUpgrade, settings } = usePremium();
   const f = PREMIUM_FEATURES.find((x) => x.id === feature)!;
   return (
     <section className={`card premium-teaser${compact ? ' compact' : ''}`}>
+      <div className="teaser-preview" aria-hidden="true">
+        <i /><i /><i /><i /><i /><i /><i />
+        <span className="teaser-lock"><Icon name="lock" size={18} /></span>
+      </div>
       <span className="premium-badge"><Icon name="lock" size={14} /> {t('Premium')}</span>
       <h3>{f.label()}</h3>
       <p className="muted small">{f.pitch()}</p>
@@ -169,7 +230,10 @@ function UpgradeSheet({ settings, feature, onClose }: { settings: AppSettings; f
   return (
     <Sheet title={t('Kasa Premium')} onClose={onClose}>
       <div className="stack upgrade">
-        {first && <p className="upgrade-lead">{t('{0} is part of Premium.', [first.label()])}</p>}
+        <div className="upgrade-hero">
+          <span className="upgrade-star"><Icon name="star" size={26} /></span>
+          <strong>{first ? t('{0} is part of Premium.', [first.label()]) : t('Get more out of Kasa')}</strong>
+        </div>
         <div className="upgrade-price">
           <strong>{settings.price_label}</strong>
           <span className="muted small">{t('Cancel any time')}</span>
@@ -195,6 +259,36 @@ function UpgradeSheet({ settings, feature, onClose }: { settings: AppSettings; f
           {busy ? t('Opening secure payment…') : t('Continue to secure payment')}
         </button>
         {err && <p className="warn-text small" role="alert" style={{ margin: 0 }}>{err}</p>}
+        <button type="button" className="btn ghost wide" onClick={onClose}>
+          {t('Not now')}
+        </button>
+      </div>
+    </Sheet>
+  );
+}
+
+/** After paying: thanks, and what's now unlocked. */
+function WelcomeSheet({ settings, onClose }: { settings: AppSettings; onClose: () => void }) {
+  const features = PREMIUM_FEATURES.filter((f) => settings.premium_features.includes(f.id));
+  return (
+    <Sheet title={t('Welcome to Premium')} onClose={onClose}>
+      <div className="stack upgrade">
+        <div className="upgrade-hero">
+          <span className="upgrade-star celebrate"><Icon name="star" size={30} /></span>
+          <strong>{t('Thank you for supporting Kasa!')}</strong>
+          <span className="muted small">{t('Everything below is now unlocked.')}</span>
+        </div>
+        <ul className="upgrade-list">
+          {features.map((f) => (
+            <li key={f.id}>
+              <Icon name="check" size={16} />
+              <span><strong>{f.label()}</strong> – {f.pitch()}</span>
+            </li>
+          ))}
+        </ul>
+        <button type="button" className="btn primary wide" onClick={onClose}>
+          {t('Start exploring')}
+        </button>
       </div>
     </Sheet>
   );
@@ -219,6 +313,16 @@ export function PremiumCard() {
     setErr(t('Couldn’t open the subscription page. Please try again.'));
   }
 
+  if (!settings.paywall_enabled && profile.is_admin)
+    return (
+      <section className="card premium-card">
+        <div className="card-head">
+          <h3>{t('Kasa Premium')}</h3>
+          <span className="pill">{t('Off')}</span>
+        </div>
+        <p className="muted small">{t('The paywall is off, so nobody sees Premium or locked features. Turn it on in Admin → Premium.')}</p>
+      </section>
+    );
   if (!isPremium && !settings.paywall_enabled) return null;
   const until = profile.premium_until ? new Date(profile.premium_until).toLocaleDateString(lang() === 'pl' ? 'pl-PL' : 'en-GB') : '';
   const status =
