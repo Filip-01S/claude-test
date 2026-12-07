@@ -681,6 +681,26 @@ async function test(name, fn) {
     await ctx.close();
   });
 
+  await test('variable income', async () => {
+    const ctx = await newCtx();
+    const mk = await mockSupabase(ctx, { meta: { onboarded: true } });
+    const page = await ctx.newPage();
+    const errs = errorsOf(page);
+    await page.goto(BASE + '#settings');
+    await page.click('#settings-pay .sgroup-head');
+    await page.click('#variable-income button[role=switch]');
+    await page.waitForSelector('#variable-income button[aria-checked=true]');
+    ok((await page.textContent('#variable-income')).includes('£1,150.00'), 'variable income: cautious figure shown in settings');
+    ok(mk.authPuts.some((p) => p?.variable_income?.enabled === true), 'variable income: saved to the account');
+    await page.goto(BASE);
+    await page.waitForSelector('.hero-tiles');
+    await page.click('.hero-tile:has-text("Safe today")');
+    await page.waitForSelector('#variable-income-line');
+    ok((await page.textContent('#variable-income-line')).includes('cautious £1,150.00'), 'variable income: safe to spend explains the plan');
+    ok(errs.length === 0, `variable income: no console errors (${errs.join('; ')})`);
+    await ctx.close();
+  });
+
   await test('invoices', async () => {
     const ctx = await newCtx({ acceptDownloads: true });
     const mk = await mockSupabase(ctx, { meta: { onboarded: true } });
