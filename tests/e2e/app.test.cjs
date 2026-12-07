@@ -372,9 +372,28 @@ async function test(name, fn) {
     ok(/£2\.99\/month/.test(await page.textContent('.upgrade')) && /14 days/.test(await page.textContent('.upgrade')), 'upgrade: price and 14-day right shown before paying');
     ok(await page.isDisabled('button:has-text("Continue to secure payment")'), 'upgrade: needs the consent box');
     await page.check('.upgrade .check-row input');
+    await ctx.route('https://checkout.stripe.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<h1>Stripe checkout</h1>' }));
+    await Promise.all([page.waitForURL(/checkout\.stripe\.com/), page.click('button:has-text("Continue to secure payment")')]);
+    const call = mk.billing.calls.at(-1);
+    ok(call?.action === 'checkout' && call.lang === 'en' && /^Bearer /.test(call.auth || ''), 'upgrade: asks the server for a Checkout page, signed in');
+    // Function not set up yet → falls back to the Payment Link from Admin → Premium.
+    mk.billing.reply = () => ({ status: 503, body: { error: 'not_configured' } });
+    await page.goto(BASE);
+    await page.click('.premium-teaser button');
+    await page.check('.upgrade .check-row input');
     await Promise.all([page.waitForURL(/buy\.stripe\.com/), page.click('button:has-text("Continue to secure payment")')]);
     const u = new URL(page.url());
-    ok(u.searchParams.get('client_reference_id') === 'u1' && u.searchParams.get('prefilled_email') === 'me@example.com', 'upgrade: goes to Stripe with the account id');
+    ok(u.searchParams.get('client_reference_id') === 'u1' && u.searchParams.get('prefilled_email') === 'me@example.com', 'upgrade: falls back to the payment link with the account id');
+    // Already subscribed → says so instead of selling a second subscription.
+    mk.billing.reply = () => ({ status: 409, body: { error: 'already_subscribed' } });
+    await page.goto(BASE);
+    await page.click('.premium-teaser button');
+    await page.check('.upgrade .check-row input');
+    await page.click('button:has-text("Continue to secure payment")');
+    await page.waitForSelector('.upgrade [role=alert]');
+    ok(/already have a Premium subscription/.test(await page.textContent('.upgrade [role=alert]')), 'upgrade: no second subscription');
+    mk.billing.reply = (a) => ({ status: 200, body: { url: a === 'portal' ? 'https://billing.stripe.com/p/session/test_kasa' : 'https://checkout.stripe.com/c/pay/test_kasa' } });
+    await page.goto('about:blank');
     await page.goto(BASE + '#settings');
     await page.waitForSelector('.premium-card');
     ok(/Free plan/.test(await page.textContent('.premium-card')), 'settings: shows free plan with an upgrade button');
@@ -390,6 +409,15 @@ async function test(name, fn) {
     await page.waitForSelector('.hero-tiles');
     await page.waitForTimeout(800);
     ok(!(await page.isVisible('.premium-teaser')), 'premium: unlocked once Premium is given');
+    // A Stripe subscriber whose renewal failed: warned, and sent to their own portal.
+    Object.assign(mk.db.profiles[0], { premium_source: 'stripe', stripe_status: 'past_due', stripe_customer_id: 'cus_test' });
+    await ctx.route('https://billing.stripe.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<h1>Stripe portal</h1>' }));
+    await page.goto('about:blank');
+    await page.goto(BASE + '#settings');
+    await page.waitForSelector('.premium-card');
+    ok(/payment didn’t go through/.test(await page.textContent('.premium-card')), 'settings: failed renewal warning');
+    await Promise.all([page.waitForURL(/billing\.stripe\.com\/p\/session/), page.click('.premium-card button:has-text("Update card")')]);
+    ok(mk.billing.calls.at(-1)?.action === 'portal', 'settings: opens the signed-in customer portal');
     ok(errs.filter((e) => !/localStorage/.test(e)).length === 0, `premium: no console errors ${errs.join(' | ')}`);
     await ctx.close();
 

@@ -97,6 +97,26 @@ export function usePremium(): Ctx {
   return useContext(PremiumCtx) ?? { settings: null, ready: true, isPremium: false, locked: () => false, openUpgrade: () => {}, reload: async () => {} };
 }
 
+/**
+ * Opens a Stripe page for the signed-in user via the stripe-billing function:
+ * 'checkout' to subscribe, 'portal' to manage. Returns an error code, or navigates away.
+ */
+async function openStripe(action: 'checkout' | 'portal'): Promise<string | null> {
+  try {
+    const { data, error } = await supabase.functions.invoke('stripe-billing', { body: { action, lang: lang() } });
+    if (!error && data?.url) {
+      location.href = data.url as string;
+      return null;
+    }
+    // The function answers with { error: code } – e.g. already_subscribed.
+    const ctx = (error as { context?: Response } | null)?.context;
+    const body = ctx && typeof ctx.json === 'function' ? await ctx.json().catch(() => null) : null;
+    return (body?.error as string) ?? 'unavailable';
+  } catch {
+    return 'unavailable';
+  }
+}
+
 /** Shown in place of a Premium feature for people without Premium. */
 export function PremiumTeaser({ feature, compact = false }: { feature: FeatureId; compact?: boolean }) {
   const { openUpgrade, settings } = usePremium();
@@ -119,14 +139,28 @@ function UpgradeSheet({ settings, feature, onClose }: { settings: AppSettings; f
   const features = PREMIUM_FEATURES.filter((f) => settings.premium_features.includes(f.id));
   const first = feature === 'any' ? null : PREMIUM_FEATURES.find((f) => f.id === feature);
 
-  function pay() {
-    if (!settings.payment_link || !profile) return;
-    const u = new URL(settings.payment_link);
-    // Lets the webhook know whose account to upgrade.
-    u.searchParams.set('client_reference_id', profile.id);
-    if (profile.email) u.searchParams.set('prefilled_email', profile.email);
-    u.searchParams.set('locale', lang() === 'pl' ? 'pl' : 'en-GB');
-    location.href = u.toString();
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+
+  async function pay() {
+    if (!profile || busy) return;
+    setBusy(true);
+    setErr('');
+    const code = await openStripe('checkout');
+    if (code === null) return; // on the way to Stripe
+    setBusy(false);
+    if (code === 'already_subscribed') return setErr(t('You already have a Premium subscription. Manage it in Settings → Premium.'));
+    if (settings.payment_link) {
+      // Older setup: a Stripe Payment Link set in Admin → Premium.
+      const u = new URL(settings.payment_link);
+      // Lets the webhook know whose account to upgrade.
+      u.searchParams.set('client_reference_id', profile.id);
+      if (profile.email) u.searchParams.set('prefilled_email', profile.email);
+      u.searchParams.set('locale', lang() === 'pl' ? 'pl' : 'en-GB');
+      location.href = u.toString();
+      return;
+    }
+    setErr(code === 'not_configured' || code === 'unavailable' ? t('Premium isn’t on sale just yet – check back soon.') : t('Couldn’t open the payment page. Please try again.'));
   }
 
   return (
@@ -150,19 +184,14 @@ function UpgradeSheet({ settings, feature, onClose }: { settings: AppSettings; f
         <p className="muted small" style={{ margin: 0 }}>
           {t('Everything else in Kasa stays free. Payment is handled securely by Stripe – Kasa never sees your card. The subscription renews monthly until you cancel; cancel any time from Settings → Premium and keep Premium until the end of the month you’ve paid for. Prices include any VAT.')}
         </p>
-        {settings.payment_link ? (
-          <>
-            <label className="check-row">
-              <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
-              <span>{t('I want Premium to start straight away. I understand I can cancel within 14 days for a refund of the part I haven’t used, and I agree to the terms of use.')}</span>
-            </label>
-            <button type="button" className="btn primary wide" disabled={!agree} onClick={pay}>
-              {t('Continue to secure payment')}
-            </button>
-          </>
-        ) : (
-          <p className="warn-text small">{t('Premium isn’t on sale just yet – check back soon.')}</p>
-        )}
+        <label className="check-row">
+          <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
+          <span>{t('I want Premium to start straight away. I understand I can cancel within 14 days for a refund of the part I haven’t used, and I agree to the terms of use.')}</span>
+        </label>
+        <button type="button" className="btn primary wide" disabled={!agree || busy} onClick={pay}>
+          {busy ? t('Opening secure payment…') : t('Continue to secure payment')}
+        </button>
+        {err && <p className="warn-text small" role="alert" style={{ margin: 0 }}>{err}</p>}
       </div>
     </Sheet>
   );
@@ -172,7 +201,21 @@ function UpgradeSheet({ settings, feature, onClose }: { settings: AppSettings; f
 export function PremiumCard() {
   const { profile } = useProfile();
   const { settings, isPremium, openUpgrade } = usePremium();
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
   if (!settings || !profile) return null;
+
+  async function manage() {
+    setBusy(true);
+    setErr('');
+    const code = await openStripe('portal');
+    if (code === null) return;
+    setBusy(false);
+    // Older setup: the portal's email sign-in link from Admin → Premium.
+    if (settings?.portal_link) return void window.open(settings.portal_link, '_blank', 'noreferrer');
+    setErr(t('Couldn’t open the subscription page. Please try again.'));
+  }
+
   if (!isPremium && !settings.paywall_enabled) return null;
   const until = profile.premium_until ? new Date(profile.premium_until).toLocaleDateString(lang() === 'pl' ? 'pl-PL' : 'en-GB') : '';
   const status =
@@ -199,11 +242,15 @@ export function PremiumCard() {
           {t('See Premium · {0}', [settings.price_label])}
         </button>
       )}
-      {profile.premium_source === 'stripe' && settings.portal_link && (
-        <a className="btn ghost wide" href={settings.portal_link} target="_blank" rel="noreferrer">
-          {t('Manage or cancel subscription')}
-        </a>
+      {profile.stripe_status === 'past_due' && (
+        <p className="warn-text small" role="alert">{t('Your last Premium payment didn’t go through. Update your card to keep Premium.')}</p>
       )}
+      {(profile.premium_source === 'stripe' || profile.stripe_customer_id) && (
+        <button type="button" className="btn ghost wide" disabled={busy} onClick={manage}>
+          {profile.stripe_status === 'past_due' ? t('Update card') : t('Manage or cancel subscription')}
+        </button>
+      )}
+      {err && <p className="warn-text small" role="alert">{err}</p>}
     </section>
   );
 }

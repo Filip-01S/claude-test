@@ -1,6 +1,6 @@
 # Setting up Premium payments (Stripe)
 
-Kasa Premium is sold through Stripe. Kasa never handles card details. The app sends people to a Stripe payment page, and Stripe tells Kasa when someone has paid or cancelled.
+Kasa Premium is sold through Stripe. Kasa never handles card details. When someone taps **Continue to secure payment**, a small server function (`stripe-billing`) creates a Stripe Checkout page just for them. Stripe then tells Kasa (`stripe-webhook`) when they've paid, renewed, failed a payment or cancelled.
 
 Do these steps in **test mode** first (the toggle at the top of the Stripe dashboard), try a payment with Stripe's test card `4242 4242 4242 4242`, then repeat them in live mode.
 
@@ -12,67 +12,89 @@ Do these steps in **test mode** first (the toggle at the top of the Stripe dashb
 
 ## 2. Create the product and price
 
-1. Go to **Product catalogue → Add product**.
-2. Set **Name** to `Kasa Premium`.
-3. Set **Pricing** to *Recurring*, **£2.99**, *Monthly*.
-4. For **Tax behaviour**: if you're not VAT-registered, leave it. If you are, choose *Inclusive*, so £2.99 includes VAT.
+> **Already done in your test sandbox ("Kasa – Finance sandbox"):** product `Kasa Premium`, price `price_1UjziyCS2c60jnDjphoEh2Ls` (£2.99 a month, VAT-inclusive, lookup key `kasa_premium_monthly`) and portal configuration `bpc_1Ujzj6CS2c60jnDj30Dhfk99`. Repeat this section in live mode when you go live; the IDs will be different.
 
-## 3. Create the payment link
+1. Go to **Product catalogue → Add product**, name it `Kasa Premium`.
+2. Set **Tax category** to *Software as a service (SaaS) – personal use*.
+3. Set **Pricing** to *Recurring*, **£2.99**, *Monthly*, and **Include tax in price** to *Yes*.
+4. Save, then copy the price ID (`price_…`).
 
-1. Go to **Payment Links → New** and choose Kasa Premium.
-2. Under **After payment**, choose *Don't show confirmation page → redirect to your website* and enter your app address followed by `#premium-thanks`, for example `https://filip-01s.github.io/claude-test/#premium-thanks`.
-3. Under **Options**, turn on *Require customers to accept your terms of service* if offered, and link to your app's terms (`…/#terms`).
-4. Create the link and copy it. It starts `https://buy.stripe.com/`.
-
-## 4. Turn on the customer portal (how people cancel)
+## 3. Set up the customer portal (how people cancel or change card)
 
 1. Go to **Settings → Billing → Customer portal**.
-2. Allow customers to **cancel subscriptions**, set to *at end of billing period*, and to **update payment methods**.
-3. Turn on the **login link** and copy it. It starts `https://billing.stripe.com/p/login/`.
+2. Allow customers to **cancel subscriptions** *at end of billing period*, **update payment methods** and **view invoice history**.
+3. Add links to your privacy notice (`…/#privacy`) and terms (`…/#terms`), then save.
 
-## 5. Deploy the webhook (Supabase)
+Kasa signs people straight into their own portal from **Settings → Premium**. They don't need an email link.
 
-The webhook is `supabase/functions/stripe-webhook/index.ts`.
+## 4. Failed payments and tax (Stripe dashboard)
 
-1. In Supabase, go to **Edge Functions → Deploy a new function → Via editor**.
-2. Name it `stripe-webhook`, paste in the whole file, and deploy.
-3. Open the function's **Details** and turn **Verify JWT** *off*. Stripe can't sign in to Supabase; the code checks Stripe's own signature instead.
-4. Copy the function URL, e.g. `https://<project>.supabase.co/functions/v1/stripe-webhook`.
+1. **Settings → Billing → Revenue recovery → Retries**: turn on **Smart Retries** and choose what happens when all retries fail. *Cancel the subscription* is the simplest.
+2. **Revenue recovery → Emails**: turn on the emails for **failed payments** and **expiring cards**, linking to the customer portal.
+3. **Settings → Billing → Automatic card updates**: leave on.
+4. **Tax → Registrations → Monitor thresholds**: turn on threshold monitoring. It's free and warns you before you have to register for VAT anywhere. You don't collect tax yet.
 
-## 6. Connect Stripe to the webhook
+While a payment is failing, Kasa shows a warning with an **Update card** button and keeps Premium on while Stripe retries.
 
-1. In Stripe, go to **Developers → Webhooks → Add endpoint** and paste the function URL.
-2. Under **Events**, choose `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted` and `invoice.paid`.
-3. After saving, reveal the **Signing secret** (`whsec_…`).
-4. In Stripe, go to **Developers → API keys → Create restricted key** and give it **Subscriptions: Read**. Copy it (`rk_…`).
+## 5. Create the restricted key
 
-## 7. Add the two secrets to Supabase
+**Developers → API keys → Create restricted key**, named `Kasa server`, with:
 
-In Supabase, go to **Edge Functions → Secrets** and add:
+| Resource | Permission |
+|---|---|
+| Customers | Write |
+| Checkout Sessions | Write |
+| Customer portal | Write |
+| Subscriptions | Read |
+
+Everything else stays *None*. Copy it (`rk_…`).
+
+## 6. Deploy the two Edge Functions (Supabase)
+
+In **Supabase → Edge Functions → Deploy a new function → Via editor**:
+
+| Function name | File | Verify JWT |
+|---|---|---|
+| `stripe-billing` | `supabase/functions/stripe-billing/index.ts` | **On** (only signed-in users) |
+| `stripe-webhook` | `supabase/functions/stripe-webhook/index.ts` | **Off** (Stripe can't sign in; the code checks Stripe's signature instead) |
+
+Copy the `stripe-webhook` URL, e.g. `https://<project>.supabase.co/functions/v1/stripe-webhook`.
+
+## 7. Connect Stripe to the webhook
+
+1. **Developers → Webhooks → Add endpoint**, paste the `stripe-webhook` URL.
+2. Choose these events: `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid` and `invoice.payment_failed`.
+3. Save, then reveal the **Signing secret** (`whsec_…`).
+
+## 8. Add the settings to Supabase
+
+**Edge Functions → Secrets**:
 
 | Name | Value |
 |---|---|
 | `STRIPE_SECRET_KEY` | the restricted key (`rk_…`) |
 | `STRIPE_WEBHOOK_SECRET` | the signing secret (`whsec_…`) |
+| `STRIPE_PRICE_ID` | the price ID (`price_…`) |
+| `STRIPE_PORTAL_CONFIGURATION` | optional: a portal configuration ID (`bpc_…`); leave out to use the dashboard's |
+| `APP_URL` | optional: only when Kasa moves to its own domain, e.g. `https://kasa.app/` |
 
-These live only in Supabase. Never put them in the app, in GitHub or in a chat.
+The two secrets live only in Supabase. Never put them in the app, in GitHub or in a chat.
 
-## 8. Switch it on in Kasa
+## 9. Switch it on in Kasa
 
 1. Run `supabase/migrations/005_premium.sql` in the Supabase SQL editor, if you haven't already.
-2. In Kasa, go to **Admin → Premium**:
-   - paste the **payment link** and the **customer portal link**;
-   - tick which features are Premium;
-   - check the price text;
-   - turn **Paywall** on.
-3. Use **Admins always have Premium** to choose whether you keep everything. Turn it off to see Kasa as a free user would.
+2. In Kasa, go to **Admin → Premium**: tick which features are Premium, check the price text and turn **Paywall** on.
+3. The payment link and portal link fields are now optional. Kasa only uses them if the `stripe-billing` function isn't deployed.
+4. Use **Admins always have Premium** to choose whether you keep everything. Turn it off to see Kasa as a free user would.
 
-## 9. Test
+## 10. Test (in the sandbox)
 
-1. With Stripe in test mode, sign in as a non-admin test account and tap **Unlock with Premium**. Pay with `4242 4242 4242 4242`, any future date and any CVC.
-2. You'll be sent back to Kasa, and Premium switches on within a few seconds.
-3. In **Settings → Premium → Manage or cancel subscription**, cancel. Premium stays until the end of the paid month.
-4. If it doesn't switch on, look at **Stripe → Developers → Webhooks → your endpoint → Event deliveries**, and at **Supabase → Edge Functions → stripe-webhook → Logs**.
+1. Sign in as a non-admin test account and tap **Unlock with Premium → Continue to secure payment**. Pay with `4242 4242 4242 4242`, any future date and any CVC.
+2. You're sent back to Kasa, and Premium switches on within a few seconds.
+3. Tap **Continue to secure payment** again: Kasa says you already have Premium instead of charging twice.
+4. **Settings → Premium → Manage or cancel subscription** opens your own portal. Cancel: Kasa shows *Premium until … (cancelled)*.
+5. To test a failed renewal: in the portal, change the card to `4000 0000 0000 0341` (it can be saved but every charge is declined). Then use a [test clock](https://docs.stripe.com/billing/testing/test-clocks), or wait for the renewal: Kasa shows the *payment didn't go through* warning.
+6. If something doesn't switch on, look at **Stripe → Developers → Webhooks → your endpoint → Event deliveries**, and at **Supabase → Edge Functions → Logs**.
 
 ## Before taking real money
 

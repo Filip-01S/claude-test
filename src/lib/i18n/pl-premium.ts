@@ -104,4 +104,11 @@ export const plPremium: Record<string, string | string[]> = {
   "Lock setup was cancelled": "Konfiguracja blokady została anulowana",
   "Lock with {0}": "Blokada: {0}",
   "Asks for {0} when you open Kasa, and again after a minute in the background.": "Prosi o {0} przy otwieraniu Kasy i ponownie po minucie w tle.",
+  // Stripe checkout and portal
+  "Opening secure payment…": "Otwieranie bezpiecznej płatności…",
+  "You already have a Premium subscription. Manage it in Settings → Premium.": "Masz już subskrypcję Premium. Zarządzaj nią w Ustawieniach → Premium.",
+  "Couldn’t open the payment page. Please try again.": "Nie udało się otworzyć strony płatności. Spróbuj ponownie.",
+  "Couldn’t open the subscription page. Please try again.": "Nie udało się otworzyć strony subskrypcji. Spróbuj ponownie.",
+  "Your last Premium payment didn’t go through. Update your card to keep Premium.": "Ostatnia płatność za Premium nie przeszła. Zaktualizuj kartę, żeby zachować Premium.",
+  "Update card": "Zaktualizuj kartę",
 };

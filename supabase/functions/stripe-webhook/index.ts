@@ -3,14 +3,14 @@
 // Stripe calls this when someone subscribes, renews, changes or cancels. It updates
 // the person's Premium status in `profiles`. Secrets live only in Supabase
 // (Edge Functions → Secrets), never in the app or this repository:
-//   STRIPE_SECRET_KEY      – Stripe → Developers → API keys (restricted key with
-//                            read access to Subscriptions is enough)
+//   STRIPE_SECRET_KEY      – Stripe → Developers → API keys (restricted key; the same one
+//                            as stripe-billing: Subscriptions read is all this function needs)
 //   STRIPE_WEBHOOK_SECRET  – Stripe → Developers → Webhooks → your endpoint → Signing secret
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase automatically.
 //
 // Deploy with "Verify JWT" turned OFF (Stripe can't send a Supabase login); every
 // request is instead checked against Stripe's signature.
-import Stripe from 'npm:stripe@17.7.0';
+import Stripe from 'npm:stripe@23.2.0';
 import { createClient } from 'npm:@supabase/supabase-js@2.49.4';
 
 const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY') ?? '', { httpClient: Stripe.createFetchHttpClient() });
@@ -22,24 +22,49 @@ const db = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABA
 const ACTIVE = new Set(['active', 'trialing', 'past_due']);
 const iso = (unix: number | null | undefined) => (unix ? new Date(unix * 1000).toISOString() : null);
 
-/** Copy a subscription's state onto the matching profile. */
-async function applySubscription(sub: Stripe.Subscription, userId?: string | null) {
+/** Stripe's status, plus "cancel_at_period_end" when it's still paid for but won't renew. */
+function statusOf(sub: Stripe.Subscription) {
+  if ((sub.status === 'active' || sub.status === 'trialing') && (sub.cancel_at_period_end || sub.cancel_at)) return 'cancel_at_period_end';
+  return sub.status;
+}
+
+/**
+ * Copy a subscription's current state onto the matching profile. Always re-reads the
+ * subscription from Stripe, so events arriving out of order can't leave stale data.
+ */
+async function applySubscription(subId: string, userId?: string | null) {
+  const sub = await stripe.subscriptions.retrieve(subId);
   // Current period end lives on the subscription items in newer API versions.
   const periodEnd = (sub as unknown as { current_period_end?: number }).current_period_end ?? sub.items?.data?.[0]?.current_period_end;
   const active = ACTIVE.has(sub.status);
+  const customer = typeof sub.customer === 'string' ? sub.customer : sub.customer.id;
   const patch = {
-    stripe_customer_id: typeof sub.customer === 'string' ? sub.customer : sub.customer.id,
+    stripe_customer_id: customer,
     stripe_subscription_id: sub.id,
-    stripe_status: sub.status,
+    stripe_status: statusOf(sub),
     premium_source: 'stripe',
     // Keep access until the end of the paid period, even after cancelling.
-    premium_until: active || sub.cancel_at_period_end ? iso(periodEnd) : new Date().toISOString(),
+    premium_until: active ? iso(periodEnd) : new Date().toISOString(),
   };
-  const q = db.from('profiles').update(patch);
-  const { error, count } = await (userId ? q.eq('id', userId) : q.eq('stripe_subscription_id', sub.id)).select('id', { count: 'exact', head: true });
-  if (error) throw error;
-  if (!count) console.warn('No profile matched subscription', sub.id, userId);
+  // Find the account: the id passed at checkout, then the subscription, then the customer.
+  const uid = [userId, sub.metadata?.kasa_user_id].find((x) => x && UUID.test(x));
+  const attempts = [
+    ...(uid ? [(q: ReturnType<typeof update>) => q.eq('id', uid)] : []),
+    (q: ReturnType<typeof update>) => q.eq('stripe_subscription_id', sub.id),
+    (q: ReturnType<typeof update>) => q.eq('stripe_customer_id', customer),
+  ];
+  for (const where of attempts) {
+    const { error, count } = await where(update(patch));
+    if (error) throw error;
+    if (count) return;
+  }
+  console.warn('No profile matched subscription', sub.id);
 }
+const update = (patch: Record<string, unknown>) => db.from('profiles').update(patch, { count: 'exact' });
+const UUID = /^[0-9a-f-]{36}$/;
+const subIdOf = (inv: Stripe.Invoice) =>
+  (inv as unknown as { subscription?: string }).subscription ??
+  (inv as unknown as { parent?: { subscription_details?: { subscription?: string } } }).parent?.subscription_details?.subscription;
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return new Response('Method not allowed', { status: 405 });
@@ -58,22 +83,22 @@ Deno.serve(async (req) => {
       case 'checkout.session.completed': {
         const s = event.data.object as Stripe.Checkout.Session;
         // The app sends the person's account id as client_reference_id.
-        const userId = s.client_reference_id;
-        if (s.mode === 'subscription' && s.subscription && userId && /^[0-9a-f-]{36}$/.test(userId)) {
-          const sub = await stripe.subscriptions.retrieve(typeof s.subscription === 'string' ? s.subscription : s.subscription.id);
-          await applySubscription(sub, userId);
+        if (s.mode === 'subscription' && s.subscription) {
+          await applySubscription(typeof s.subscription === 'string' ? s.subscription : s.subscription.id, s.client_reference_id);
         }
         break;
       }
       case 'customer.subscription.created':
       case 'customer.subscription.updated':
       case 'customer.subscription.deleted':
-        await applySubscription(event.data.object as Stripe.Subscription);
+        await applySubscription((event.data.object as Stripe.Subscription).id);
         break;
-      case 'invoice.paid': {
-        const inv = event.data.object as Stripe.Invoice & { subscription?: string };
-        const subId = inv.subscription ?? (inv as unknown as { parent?: { subscription_details?: { subscription?: string } } }).parent?.subscription_details?.subscription;
-        if (subId) await applySubscription(await stripe.subscriptions.retrieve(subId));
+      // A renewal went through, or failed (the app then asks the person to update their card;
+      // Stripe's Smart Retries and emails keep trying).
+      case 'invoice.paid':
+      case 'invoice.payment_failed': {
+        const subId = subIdOf(event.data.object as Stripe.Invoice);
+        if (subId) await applySubscription(subId);
         break;
       }
     }
