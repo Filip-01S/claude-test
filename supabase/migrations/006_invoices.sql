@@ -1,11 +1,3 @@
--- Kasa – invoices
--- Run once in Supabase (SQL Editor → New query → paste ALL of this → Run),
--- after 005_premium.sql. Safe to re-run.
---
--- Invoices you send to clients: numbered, with line items, due dates and status.
--- Marking one paid logs it as income (linked by income_id). Private to each account,
--- like everything else.
-
 create table if not exists public.invoices (
   id             uuid primary key default gen_random_uuid(),
   user_id        uuid not null default auth.uid() references auth.users (id) on delete cascade,
@@ -46,5 +38,4 @@ create policy "own rows: update" on public.invoices for update to authenticated
 create policy "own rows: delete" on public.invoices for delete to authenticated
   using ((select auth.uid()) = user_id and (select public.is_approved()));
 
--- Invoices can be made a Premium feature from Admin → Premium.
 notify pgrst, 'reload schema';

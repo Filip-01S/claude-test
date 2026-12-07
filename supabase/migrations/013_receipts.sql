@@ -1,16 +1,3 @@
--- Kasa – receipt photos on spending entries.
--- Run once in Supabase (SQL Editor → New query → paste ALL of this → Run),
--- after 012_promo_and_new_features.sql. Safe to re-run.
---
--- Adds:
---   * a PRIVATE storage bucket "receipts" (2 MB per photo, JPEG only; encrypted accounts
---     upload already-encrypted files). Each person's photos live in a folder named after
---     their account id, and only that person can read, add or remove them – not other
---     users, and not admins through the app.
---   * expenses.receipt – the file name of the entry's photo (null when there is none)
---   * public.has_feature(f) – may the signed-in person use a feature, given the paywall,
---     their plan and the feature switches? Used here so receipts follow Admin → Plans.
-
 alter table public.expenses add column if not exists receipt text;
 do $$ begin
   alter table public.expenses add constraint expenses_receipt_check check (receipt ~ '^[0-9a-f-]{36}/[A-Za-z0-9._-]{1,100}$');
@@ -32,7 +19,6 @@ $$;
 revoke all on function public.has_feature(text) from public, anon;
 grant execute on function public.has_feature(text) to authenticated;
 
--- Receipts are a Plus feature unless changed in Admin → Plans.
 update public.app_settings
    set feature_tiers = feature_tiers || '{"receipts": "plus"}'::jsonb,
        premium_features = array(select jsonb_object_keys(feature_tiers || '{"receipts": "plus"}'::jsonb)),
@@ -55,7 +41,6 @@ create policy "receipts: add own" on storage.objects for insert to authenticated
 create policy "receipts: replace own" on storage.objects for update to authenticated
   using (bucket_id = 'receipts' and (storage.foldername(name))[1] = auth.uid()::text)
   with check (bucket_id = 'receipts' and (storage.foldername(name))[1] = auth.uid()::text and public.has_feature('receipts'));
--- Removing is always allowed, even after Premium ends, so people can tidy up.
 create policy "receipts: remove own" on storage.objects for delete to authenticated
   using (bucket_id = 'receipts' and (storage.foldername(name))[1] = auth.uid()::text);
 

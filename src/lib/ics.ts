@@ -10,7 +10,6 @@ const RRULE: Record<string, string | null> = {
   once: null,
 };
 
-/** Escape text for iCalendar and fold long lines. */
 const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 const fold = (line: string) => {
   const out: string[] = [];
@@ -23,7 +22,6 @@ const fold = (line: string) => {
   return out.join('\r\n');
 };
 
-/** One all-day repeating event per bill, with an alert at 9am the day before. */
 export function billsToICS(bills: Bill[]): string {
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Kasa//Bills//EN', 'CALSCALE:GREGORIAN', `X-WR-CALNAME:${t('Kasa bills')}`];

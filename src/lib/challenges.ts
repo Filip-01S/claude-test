@@ -1,5 +1,3 @@
-// Savings challenges: the 52-week challenge, no-spend days and round-ups.
-// Kept in the account's settings (user metadata) under "challenges".
 import type { Expense } from './types';
 import { fromISODate, toISODate } from './format';
 
@@ -7,14 +5,10 @@ export type ChallengeType = 'week52' | 'nospend' | 'roundup';
 export interface Challenge {
   id: string;
   type: ChallengeType;
-  started: string; // YYYY-MM-DD
-  /** week52: £ per week number (week 3 = 3 × unit). */
+  started: string;
   unit?: number;
-  /** week52: weeks ticked off. */
   ticks?: number[];
-  /** nospend: target no-spend days a month. */
   target?: number;
-  /** roundup: total already moved into goals. */
   moved?: number;
 }
 
@@ -36,7 +30,6 @@ export function normaliseChallenges(raw: unknown): Challenge[] {
     }));
 }
 
-/** 52 weeks: save £1 in week 1, £2 in week 2… £1,378 in a year. */
 export function week52(c: Challenge, todayIso: string) {
   const unit = c.unit ?? 1;
   const ticks = c.ticks ?? [];
@@ -49,7 +42,6 @@ export function week52(c: Challenge, todayIso: string) {
   return { week, saved, goal, next, nextAmount: next ? next * unit : 0, behind, done: ticks.length === 52 };
 }
 
-/** Days this month (up to today) with no spending at all. */
 export function noSpendDays(expenses: Expense[], todayIso: string, since: string) {
   const month = todayIso.slice(0, 7);
   const spent = new Set(expenses.filter((e) => e.date.startsWith(month)).map((e) => e.date));
@@ -66,7 +58,6 @@ export function noSpendDays(expenses: Expense[], todayIso: string, since: string
   return { days, count: days.filter((d) => !d.spent).length, streak };
 }
 
-/** Round every purchase since the start up to the next pound; the change is what you could save. */
 export function roundUps(expenses: Expense[], c: Challenge) {
   const list = expenses.filter((e) => e.date >= c.started && e.amount > 0);
   const total = list.reduce((s, e) => s + (Math.ceil(e.amount - 1e-9) - e.amount), 0);

@@ -1,5 +1,3 @@
-// End-to-end tests against a production build with Supabase mocked (see mock.cjs).
-// Run with scripts/test-e2e.sh, or: TEST_BASE=http://localhost:4173/claude-test/ node tests/e2e/app.test.cjs
 const { chromium, devices } = require('playwright');
 const { mockSupabase, sampleDb, withPlans, d, m } = require('./mock.cjs');
 const { AxeBuilder } = require('@axe-core/playwright');
@@ -50,7 +48,6 @@ async function test(name, fn) {
     await page.waitForSelector('.login-intro');
     ok(await page.isVisible('.login-heading:has-text("Poproś o konto")'), 'site: get an account opens the sign-up form, in Polish');
     ok(await page.isVisible('.login-foot a[href$="welcome/"]'), 'login: links back to the website');
-    // Having been in once, the root opens the app directly.
     await page.goto(BASE);
     await page.waitForSelector('input[type=email]');
     ok(!page.url().includes('welcome'), 'site: returning visitor goes straight to the app');
@@ -355,7 +352,6 @@ async function test(name, fn) {
   });
 
   await test('premium', async () => {
-    // A normal (non-admin) user with the paywall on
     const ctx = await newCtx();
     const db = sampleDb();
     db.profiles[0].is_admin = false;
@@ -378,7 +374,6 @@ async function test(name, fn) {
     await Promise.all([page.waitForURL(/checkout\.stripe\.com/), page.click('.upgrade .btn.primary.wide')]);
     const call = mk.billing.calls.at(-1);
     ok(call?.action === 'checkout' && call.lang === 'en' && /^Bearer /.test(call.auth || ''), 'upgrade: asks the server for a Checkout page, signed in');
-    // Function not set up yet → falls back to the Payment Link from Admin → Premium.
     mk.billing.reply = () => ({ status: 503, body: { error: 'not_configured' } });
     await page.goto(BASE);
     await page.click('.premium-teaser button');
@@ -386,7 +381,6 @@ async function test(name, fn) {
     await Promise.all([page.waitForURL(/buy\.stripe\.com/), page.click('.upgrade .btn.primary.wide')]);
     const u = new URL(page.url());
     ok(u.searchParams.get('client_reference_id') === 'u1' && u.searchParams.get('prefilled_email') === 'me@example.com', 'upgrade: falls back to the payment link with the account id');
-    // Already subscribed → says so instead of selling a second subscription.
     mk.billing.reply = () => ({ status: 409, body: { error: 'already_subscribed' } });
     await page.goto(BASE);
     await page.click('.premium-teaser button');
@@ -404,7 +398,6 @@ async function test(name, fn) {
     await page.click('button[title*="Import"]');
     await page.waitForSelector('.upgrade');
     ok(true, 'premium: import opens the upgrade screen when locked');
-    // Weekly reminder: from the third open, if none in the last week.
     await page.goto('about:blank');
     await page.evaluate(() => {}).catch(() => {});
     await page.goto(BASE);
@@ -418,7 +411,6 @@ async function test(name, fn) {
     await page.goto(BASE);
     await page.waitForTimeout(5000);
     ok(!(await page.isVisible('.upgrade')), 'premium: reminder not shown again the same week');
-    // Given Premium by the admin → unlocked
     mk.db.profiles[0].premium_source = 'admin';
     mk.db.profiles[0].premium_until = new Date(Date.now() + 30 * 864e5).toISOString();
     await page.goto('about:blank');
@@ -427,13 +419,11 @@ async function test(name, fn) {
     await page.waitForTimeout(800);
     ok(!(await page.isVisible('.premium-teaser')), 'premium: unlocked once Premium is given');
     ok(!(await page.isVisible('.premium-chip')), 'premium: no Go Premium button once Premium');
-    // Back from Stripe with Premium → welcome pop-up.
     await page.goto('about:blank');
     await page.goto(BASE + '#premium-thanks');
     await page.waitForSelector('.upgrade-star.celebrate');
     ok(/Thank you for supporting Kasa/.test(await page.textContent('.sheet, [role=dialog]')), 'premium: welcome pop-up after paying');
     await page.click('button:has-text("Start exploring")');
-    // A Stripe subscriber whose renewal failed: warned, and sent to their own portal.
     Object.assign(mk.db.profiles[0], { premium_source: 'stripe', stripe_status: 'past_due', stripe_customer_id: 'cus_test' });
     await ctx.route('https://billing.stripe.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<h1>Stripe portal</h1>' }));
     await page.goto('about:blank');
@@ -445,7 +435,6 @@ async function test(name, fn) {
     ok(errs.filter((e) => !/localStorage/.test(e)).length === 0, `premium: no console errors ${errs.join(' | ')}`);
     await ctx.close();
 
-    // The admin: bypass, settings and giving Premium (desktop size, as Admin is usually used)
     const c2 = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'en-GB' });
     const db2 = sampleDb();
     db2.app_settings[0].paywall_enabled = true;
@@ -469,7 +458,6 @@ async function test(name, fn) {
     await p2.waitForFunction(() => document.querySelector('.sheet')?.textContent.includes('until'));
     ok(m2.db.profiles.find((x) => x.id === 'p2').premium_source === 'admin', 'admin: gave a user a year of Premium');
 
-    // Preview as a free user: switch in Admin, banner in the app, stop from the banner.
     await p2.goto('about:blank');
     await p2.goto(BASE + '#admin');
     await p2.waitForSelector('.admin-open-page');
@@ -482,7 +470,6 @@ async function test(name, fn) {
     await p2.waitForSelector('.preview-banner', { state: 'detached' });
     ok(true, 'preview: banner shows and stops');
 
-    // The dedicated admin page keeps its own sign-in.
     const adm = await c2.newPage();
     const admErrs = errorsOf(adm);
     await adm.goto(BASE + 'admin/');
@@ -499,7 +486,6 @@ async function test(name, fn) {
     ok(admErrs.length === 0, `admin page: no console errors ${admErrs.join(' | ')}`);
     await c2.close();
 
-    // Two-factor already set up: the admin page asks for the code (not the set-up card).
     const c3 = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'en-GB' });
     await mockSupabase(c3, { meta: { onboarded: true }, mfa: { verified: false } });
     await c3.addInitScript(() => localStorage.setItem('kasa-admin-auth', localStorage.getItem('pocket-ledger-auth')));
@@ -533,7 +519,6 @@ async function test(name, fn) {
     ok(!(await page.isVisible('.announcement')), 'announcement: stays dismissed');
     ok(/Plus/.test(await page.textContent('.premium-teaser')) && /£2\.99\/month/.test(await page.textContent('.premium-teaser')), 'plans: forecast teaser names the plan it needs');
 
-    // Upgrade: both plans, monthly or yearly, trial for first-timers.
     await page.click('.premium-chip');
     await page.waitForSelector('.plan-options');
     ok((await page.$$('.plan-option')).length === 2, 'upgrade: Plus and Pro side by side');
@@ -548,14 +533,12 @@ async function test(name, fn) {
     const c = mk.billing.calls.at(-1);
     ok(c.action === 'checkout' && c.plan === 'pro' && c.interval === 'year', 'upgrade: asks for Pro, yearly');
 
-    // Feature switched off → gone; Pro features show a Pro lock.
     await page.goto('about:blank');
     await page.goto(BASE + '#goals');
     await page.waitForSelector('.savings-tabs');
     ok(!(await page.isVisible('.savings-tabs button:has-text("Tax")')), 'feature switch: Tax hidden for everyone');
     ok(/Pro/.test(await page.textContent('.savings-tabs button:has-text("Debt") .lock-badge')), 'plans: Debt shows a Pro lock');
 
-    // On Plus: Plus features open, Pro ones stay locked, chip offers Pro.
     Object.assign(mk.db.profiles[0], { premium_source: 'stripe', premium_tier: 'plus', premium_interval: 'month', stripe_status: 'active', stripe_customer_id: 'cus_1', premium_until: new Date(Date.now() + 20 * 864e5).toISOString() });
     await page.goto('about:blank');
     await page.goto(BASE);
@@ -572,7 +555,6 @@ async function test(name, fn) {
     ok((await page.$$('.plan-option')).length === 1 && !(await page.getAttribute('html', 'data-accent')), 'Plus: colour themes need Pro, only Pro offered');
     await page.click('.upgrade button:has-text("Not now")');
 
-    // On Pro: colour themes work and survive a reload.
     mk.db.profiles[0].premium_tier = 'pro';
     await page.goto('about:blank');
     await page.goto(BASE + '#settings');
@@ -587,7 +569,6 @@ async function test(name, fn) {
     ok(errs.filter((e) => !/localStorage/.test(e)).length === 0, `plans: no console errors ${errs.join(' | ')}`);
     await ctx.close();
 
-    // Admin: plans, feature switches, announcement, revenue, ticking accounts.
     const c2 = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'en-GB' });
     const db2 = withPlans(sampleDb());
     db2.app_settings[0].paywall_enabled = true;
@@ -607,14 +588,12 @@ async function test(name, fn) {
     ok(/£7\.99/.test(rev) && /Paying2/.test(rev.replace(/\s/g, '')), 'revenue: £2.99 + £59.99/12 a month from 2 subscribers');
     ok(await p2.isVisible('#admin-trend .signup-bar'), 'sign-ups: weekly chart');
     ok(/Pro/.test(await p2.textContent('.admin-open:has-text("Sam") .premium-pill')), 'accounts: plan shown on each account');
-    // Plans: make the debt planner free and offer a 14-day trial.
     await p2.click('#premium-admin .tier-row:has-text("Debt payoff planner") button:has-text("Free")');
     await p2.fill('#premium-admin input[placeholder="none"]', '14');
     await p2.click('#premium-admin button:has-text("Save premium settings")');
     await p2.waitForFunction(() => document.querySelector('#premium-admin button.btn.primary.wide')?.disabled);
     const cfg = m2.rpcCalls.find((r) => r.fn === 'admin_update_premium').args.cfg;
     ok(!('debt' in cfg.feature_tiers) && cfg.feature_tiers.invoices === 'pro' && cfg.trial_days === 14 && cfg.plans.pro.monthly_price === 'price_pro_m', 'plans: saved feature plans, trial and prices');
-    // Feature switch and announcement.
     await p2.click('#admin-features button[aria-label="IOUs"]');
     await p2.waitForFunction(() => document.querySelector('#admin-features button[aria-label="IOUs"]')?.getAttribute('aria-checked') === 'false');
     ok(m2.db.app_settings[0].disabled_features.includes('ious'), 'feature switch: IOUs switched off');
@@ -623,19 +602,16 @@ async function test(name, fn) {
     await p2.click('#admin-announcement button:has-text("Post")');
     await p2.waitForSelector('#admin-announcement .pill.ok');
     ok(m2.db.app_settings[0].announcement?.tone === 'warn', 'announcement: posted as a warning');
-    // Tick an account and give it Pro for a month.
     await p2.check('.admin-pick[aria-label="Tick ola@example.com"]');
     await p2.click('.bulk-bar button:has-text("Give Pro for a month")');
     await p2.waitForSelector('.bulk-bar', { state: 'detached' });
     ok(m2.rpcCalls.some((r) => r.fn === 'admin_set_premium' && r.args.target === 'p3' && r.args.tier === 'pro'), 'accounts: bulk give Pro');
-    // Open sign-ups: switch on, everyone waiting gets in.
     m2.db.app_settings[0].open_signups = false;
     m2.db.profiles.push({ id: 'p4', email: 'wait@example.com', display_name: 'Wait', approved: false, rejected: false, is_admin: false, must_set_password: false, requested_via_app: true, created_at: new Date().toISOString(), approved_at: null, terms_version: '2026-12-04' });
     await p2.reload();
     await p2.click('#admin-signups button[role=switch]');
     await p2.waitForSelector('#admin-signups button[aria-checked=true]');
     ok(m2.db.app_settings[0].open_signups === true && m2.db.profiles.find((p) => p.id === 'p4').approved, 'sign-ups: opened, waiting account approved');
-    // A Stripe subscriber's billing: invoices, refund, cancel at period end.
     await p2.click('.admin-open:has-text("Sam")');
     await p2.waitForSelector('#admin-stripe .admin-invoices li');
     ok(/£59\.99\/year/.test(await p2.textContent('#admin-stripe')), 'stripe: subscription and price shown');
@@ -858,7 +834,6 @@ async function test(name, fn) {
     ok(await page.isVisible('.row-title:text-is("Biedronka")') && /125[.,]50/.test(await page.textContent('.pln-mini')), 'złoty: the row shows the złoty amount, not the marker');
     ok(/W złotych|In złoty/.test(await page.textContent('.pln-summary')), 'złoty: month summary in złoty');
     ok(nbpCalls.every((u) => u.startsWith('https://api.nbp.pl/api/exchangerates/rates/a/gbp/')), 'złoty: only asks the NBP for a rate on a date');
-    // Offline: type the rate yourself (use a date with no cached rate).
     nbpUp = false;
     await page.click('.fab');
     await page.waitForSelector('.sheet');
@@ -911,7 +886,6 @@ async function test(name, fn) {
     await page.reload();
     await page.click('.income-tabs button:has-text("IOUs")');
     await page.waitForSelector('.iou-totals');
-    // Split a £90 dinner three ways: Sam and Ola each owe £30.
     await page.click('button:has-text("Add an IOU")');
     await page.fill('.sheet input[list=iou-people]', 'Sam, Ola');
     await page.check('.sheet input[type=checkbox]');
@@ -921,7 +895,6 @@ async function test(name, fn) {
     await page.click('.sheet button[type=submit]');
     await page.waitForSelector('.sheet', { state: 'detached' });
     ok(db.ious.length === 2 && db.ious.every((i) => i.amount === 30 && i.direction === 'owed_to_me' && /£90/.test(i.note)), 'IOUs: one IOU per person');
-    // I owe Sam £12.50 for tickets.
     await page.click('button:has-text("Add an IOU")');
     await page.click('.sheet button:has-text("I owe them")');
     await page.fill('.sheet input[list=iou-people]', 'sam');
@@ -1011,14 +984,12 @@ async function test(name, fn) {
     const errs = errorsOf(page);
     page.on('dialog', (dlg) => void dlg.accept());
 
-    // Monthly PDF report from Months.
     await page.goto(BASE + '#months');
     await page.waitForSelector('#month-report');
     const [rep] = await Promise.all([page.waitForEvent('download'), page.click('#month-report')]);
     const head = require('fs').readFileSync(await rep.path()).subarray(0, 5).toString();
     ok(/\.pdf$/.test(rep.suggestedFilename()) && head === '%PDF-', 'month report: downloads a PDF');
 
-    // Accountant pack in Settings → Import & export.
     await page.goto('about:blank');
     await page.goto(BASE + '#settings');
     await page.click('#settings-data .sgroup-head');
@@ -1029,7 +1000,6 @@ async function test(name, fn) {
     const body = require('fs').readFileSync(await csv.path(), 'utf8');
     ok(/Date,Type,Category or source,Amount,Note/.test(body), 'accountant pack: entries CSV');
 
-    // Challenges on Goals.
     await page.goto('about:blank');
     await page.goto(BASE + '#goals');
     await page.click('.savings-tabs button:has-text("Goals")');
@@ -1076,7 +1046,6 @@ async function test(name, fn) {
     await page.click('.sheet .sheet-head button[aria-label="Close"], .sheet button[aria-label="Close"] >> nth=0');
     await page.waitForSelector('.sheet', { state: 'detached' });
     ok(await page.isVisible('.row-title:has-text("Tesco") .receipt-mark'), 'receipts: paperclip in the list');
-    // New entry with a photo: uploaded once the entry is saved.
     await page.click('.fab');
     await page.fill('.amount-field input', '7.20');
     await page.setInputFiles('.sheet .receipt-field input[type=file]', png);
@@ -1087,7 +1056,6 @@ async function test(name, fn) {
     await new Promise((r) => setTimeout(r, 500));
     const added = mk.db.expenses.find((e) => e.amount === 7.2);
     ok(added?.receipt && mk.storage.has('receipts/' + added.receipt), 'receipts: photo saved with a new entry');
-    // Deleting the entry deletes the photo.
     await page.click('.row-title:text-is("Tesco")');
     await page.click('.sheet .btn.danger');
     await page.waitForSelector('.sheet', { state: 'detached' });
@@ -1116,7 +1084,6 @@ async function test(name, fn) {
     await page.goto(BASE + '#spending');
     await page.click('.spending-tabs button:has-text("Household")');
     await page.waitForSelector('text=Join a household');
-    // Starting one needs Pro; joining is free.
     ok((await page.inputValue('.household .field input')) === 'me', 'household: name suggested from the account');
     await page.fill('.household .field input', 'Sam');
     await page.click('button:has-text("Start")');
@@ -1128,7 +1095,6 @@ async function test(name, fn) {
     await page.waitForSelector('.member-list');
     ok(/Ben/.test(await page.textContent('.member-list')) && /Sam \(you\)/.test(await page.textContent('.member-list')), 'household: joined with a code, members listed');
     ok(mk.rpcCalls.some((r) => r.fn === 'household_join' && r.args.my_name === 'Sam'), 'household: name sent with the join');
-    // Add shared spending: £30 split two ways, my £15 share also goes in my own spending.
     await page.click('.household .card-head button:has-text("Add")');
     await page.fill('.sheet input[inputmode=decimal]', '30');
     await page.fill('.sheet input[aria-label="What for"]', 'Big shop');
@@ -1140,7 +1106,6 @@ async function test(name, fn) {
     ok(mk.db.expenses.some((x) => x.amount === 15 && x.note === 'Big shop #household'), 'household: my share added to my own spending');
     ok(/You’re owed/.test(await page.textContent('.household-hero')) && /£15\.00/.test(await page.textContent('.household-hero')), 'household: balance shows I’m owed £15');
     ok(/Ben pays You/.test(await page.textContent('.settle-list')), 'household: settle-up suggestion');
-    // Family plan: Ben's Pro covers me.
     mk.db.household_plan = 'pro';
     await page.goto('about:blank');
     await page.goto(BASE + '#settings');
@@ -1165,18 +1130,15 @@ async function test(name, fn) {
     await ctx.route('https://checkout.stripe.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<h1>Stripe checkout</h1>' }));
     const page = await ctx.newPage();
     const errs = errorsOf(page);
-    // Arriving through someone's invite link: claimed once signed in.
     await page.goto(BASE + '?signup&ref=abcd2345');
     await page.waitForSelector('.tabbar');
     await page.waitForFunction(() => !localStorage.getItem('kasa-ref'));
     ok(mk.rpcCalls.some((r) => r.fn === 'claim_referral' && r.args.code === 'ABCD2345'), 'referral: invite link claimed after signing in');
-    // Settings: my invite link and how it's going.
     await page.goto('about:blank');
     await page.goto(BASE + '#settings');
     await page.waitForSelector('#invite-friends');
     const inv = await page.textContent('#invite-friends');
     ok(/\?signup&ref=MYC0DE23/.test(inv) && /2 friends joined · 1 reward earned/.test(inv), 'referral: link and progress shown');
-    // Gift I bought, and buying another.
     ok(/MYGI FT23 4567/.test(await page.textContent('#gifts')), 'gifts: my unused code shown to share');
     await page.click('#gifts button:has-text("Give Kasa Premium as a gift")');
     await page.click('.sheet button[role=radio]:has-text("Pro")');
@@ -1185,12 +1147,10 @@ async function test(name, fn) {
     await Promise.all([page.waitForURL(/checkout\.stripe\.com/), page.click('.sheet button:has-text("Continue to secure payment")')]);
     const call = mk.billing.calls.at(-1);
     ok(call.action === 'gift' && call.plan === 'pro' && call.months === 12, 'gifts: one-off checkout for the chosen gift');
-    // Back from paying: the new code is shown.
     await page.goto(BASE + '#gift-thanks');
     await page.waitForSelector('.sheet .gift-code');
     ok(/MYGI FT23 4567/.test(await page.textContent('.sheet')), 'gifts: code shown after paying');
     await page.click('.sheet button:has-text("Done")');
-    // Redeeming a friend's gift.
     await page.goto('about:blank');
     await page.goto(BASE + '#settings');
     await page.fill('#gifts input[aria-label="Gift code"]', 'friend 2345 67');
@@ -1219,7 +1179,6 @@ async function test(name, fn) {
       }
       await ctx.close();
     }
-    // Keyboard: focus moves into a sheet, stays inside, and returns when it closes.
     const ctx = await newCtx();
     await mockSupabase(ctx, { meta: { onboarded: true } });
     const page = await ctx.newPage();

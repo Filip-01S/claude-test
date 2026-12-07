@@ -2,7 +2,6 @@ import { useMeta } from '../lib/meta';
 import { t } from '../lib/i18n';
 import { plnPref } from './EntrySheet';
 
-/** Settings switch: offer złoty when adding entries. */
 export function PlnSetting() {
   const [on, setOn] = useMeta('pln_entries', plnPref);
   return (

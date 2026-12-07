@@ -4,17 +4,15 @@ import { t, tx, locale } from '../lib/i18n';
 
 const dayFmt = new Intl.DateTimeFormat(locale(), { weekday: 'long', day: 'numeric', month: 'long' });
 
-/** Month calendar (Mon–Sun) shaded by how much was spent each day. */
-/** Monday-first weekday initials in the app's language. */
 const WEEKDAYS = () => {
   const f = new Intl.DateTimeFormat(locale(), { weekday: 'narrow' });
-  return Array.from({ length: 7 }, (_, i) => f.format(new Date(2024, 0, 1 + i))); // 1 Jan 2024 was a Monday
+  return Array.from({ length: 7 }, (_, i) => f.format(new Date(2024, 0, 1 + i)));
 };
 
 export function SpendCalendar({ start, end, perDay }: { start: string; end: string; perDay: Map<string, number> }) {
   const [sel, setSel] = useState<string | null>(null);
   const first = fromISODate(start);
-  const lead = (first.getDay() + 6) % 7; // Monday-first
+  const lead = (first.getDay() + 6) % 7;
   const days: string[] = [];
   for (let d = first; toISODate(d) <= end; d = addDays(d, 1)) days.push(toISODate(d));
   const max = Math.max(1, ...days.map((d) => perDay.get(d) ?? 0));

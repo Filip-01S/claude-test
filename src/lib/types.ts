@@ -15,7 +15,7 @@ export interface Income {
   id: string;
   amount: number;
   source_id: string | null;
-  date: string; // YYYY-MM-DD
+  date: string;
   note: string | null;
   created_at: string;
 }
@@ -27,7 +27,6 @@ export interface Expense {
   date: string;
   note: string | null;
   created_at: string;
-  /** Receipt photo in storage: "<account id>/<file>" (migration 013). */
   receipt?: string | null;
 }
 

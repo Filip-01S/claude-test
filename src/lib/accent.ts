@@ -1,5 +1,3 @@
-// Colour themes (a Premium feature): the accent used for buttons and highlights.
-// Saved on this device; applied before first paint in main.tsx.
 import { t } from './i18n';
 
 export const ACCENTS = [
@@ -31,7 +29,6 @@ export function saveAccent(id: AccentId) {
     if (id === 'ink') localStorage.removeItem('accent');
     else localStorage.setItem('accent', id);
   } catch {
-    /* private mode */
   }
   applyAccent(id);
 }

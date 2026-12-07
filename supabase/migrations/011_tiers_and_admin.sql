@@ -1,23 +1,3 @@
--- Kasa – subscription tiers (Plus and Pro, monthly or yearly), more Premium settings,
--- announcements and feature switches.
--- Run once in Supabase (SQL Editor → New query → paste ALL of this → Run),
--- after 010_server_function_grants.sql. Safe to re-run.
---
--- Adds:
---   * profiles.premium_tier ('plus' or 'pro') and premium_interval ('month' or 'year'),
---     set by the Stripe webhook, or by an admin when giving Premium
---   * app_settings:
---       plans             – names, prices and Stripe price ids of Plus and Pro
---       feature_tiers     – which plan each feature needs ({"forecast": "plus", "invoices": "pro"});
---                           features not listed are free
---       trial_days        – free trial for first-time subscribers (0 = none)
---       nudge_days        – how often free users are reminded about Premium (0 = never)
---       disabled_features – features switched off for everyone
---       announcement      – a message shown at the top of the app
---   * admin functions to change all of these, and to give Premium on a chosen plan
--- Nobody can change their own plan: profiles are only changed through these functions
--- (admins) or the Stripe webhook (service role).
-
 alter table public.profiles add column if not exists premium_tier text;
 alter table public.profiles add column if not exists premium_interval text;
 do $$ begin
@@ -43,8 +23,6 @@ do $$ begin
   alter table public.app_settings add constraint app_settings_nudge_check check (nudge_days between 0 and 90);
 exception when duplicate_object then null; end $$;
 
--- First run: today's Premium features become Plus; a few move up to Pro, and the newly
--- lockable features get a sensible plan. Change any of it in Admin → Premium.
 update public.app_settings
    set feature_tiers = coalesce((select jsonb_object_agg(f, 'plus') from unnest(premium_features) f), '{}'::jsonb)
                        || '{"debt": "pro", "invoices": "pro", "ious": "pro", "tax": "pro", "net_worth": "pro", "themes": "pro", "month_review": "plus", "uk_dates": "plus"}'::jsonb
@@ -53,10 +31,6 @@ alter table public.app_settings alter column feature_tiers set default '{}'::jso
 update public.app_settings set feature_tiers = '{}'::jsonb where feature_tiers is null;
 alter table public.app_settings alter column feature_tiers set not null;
 
--- ---------- admin actions ----------
-
--- Premium settings in one go. cfg holds any of: paywall, bypass, feature_tiers, plans,
--- trial_days, nudge_days, pay_link, portal.
 create or replace function public.admin_update_premium(cfg jsonb) returns void
 language plpgsql security definer set search_path = public as $$
 declare
@@ -65,7 +39,6 @@ declare
   k text;
 begin
   perform public.require_admin();
-  -- Every feature needs 'plus' or 'pro'; anything else is rejected.
   for k in select jsonb_object_keys(tiers) loop
     if tiers ->> k not in ('plus', 'pro') or k !~ '^[a-z_]{2,30}$' then
       raise exception 'Bad plan for %', k;
@@ -98,7 +71,6 @@ begin
 end;
 $$;
 
--- Switch whole features off (or back on) for everyone.
 create or replace function public.admin_set_disabled_features(features text[]) returns void
 language plpgsql security definer set search_path = public as $$
 begin
@@ -109,7 +81,6 @@ begin
 end;
 $$;
 
--- Post (or with empty text, remove) the message shown at the top of the app.
 create or replace function public.admin_set_announcement(body text, body_pl text default null, tone text default 'info', link text default null) returns void
 language plpgsql security definer set search_path = public as $$
 begin
@@ -131,7 +102,6 @@ begin
 end;
 $$;
 
--- Give or remove Premium on a plan. days = null with lifetime = false removes it.
 drop function if exists public.admin_set_premium(uuid, int, boolean);
 create or replace function public.admin_set_premium(target uuid, days int default null, lifetime boolean default false, tier text default 'plus') returns void
 language plpgsql security definer set search_path = public as $$
@@ -156,7 +126,6 @@ begin
 end;
 $$;
 
--- Change only the plan of Premium an admin gave (Stripe subscribers change theirs in the portal).
 create or replace function public.admin_set_tier(target uuid, tier text) returns void
 language plpgsql security definer set search_path = public as $$
 begin
@@ -177,8 +146,6 @@ grant execute on function public.admin_set_disabled_features(text[]) to authenti
 grant execute on function public.admin_set_announcement(text, text, text, text) to authenticated;
 grant execute on function public.admin_set_premium(uuid, int, boolean, text) to authenticated;
 grant execute on function public.admin_set_tier(uuid, text) to authenticated;
-
--- ---------- account list shows the plan ----------
 
 drop function if exists public.admin_list_users();
 create function public.admin_list_users()

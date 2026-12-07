@@ -1,4 +1,3 @@
--- Receipt photos: each person's own folder only, and only with the feature.
 \set ON_ERROR_STOP 1
 \set QUIET 1
 set client_min_messages = notice;
@@ -32,7 +31,6 @@ select t.ok((select count(*) = 0 from storage.objects), 'admins can''t see users
 select t.as_user('00000000-0000-0000-0000-0000000007c3');
 select t.fails($$insert into storage.objects (bucket_id, name) values ('receipts', '00000000-0000-0000-0000-0000000007c3/a.jpg')$$, 'pending account: add a receipt');
 
--- Paywall on: receipts need Plus.
 select t.as_user('00000000-0000-0000-0000-00000000000a', 'aal2');
 select public.admin_update_premium('{"paywall": true, "bypass": false, "feature_tiers": {"receipts": "plus"}}');
 select t.as_user('00000000-0000-0000-0000-0000000007c2');

@@ -1,13 +1,9 @@
-/**
- * Yearly-bill smoothing: for bills that come once a year or once a quarter, work out
- * what to put aside each month so the money is there on the day, and track the pot.
- */
 import type { Bill } from './types';
 
 export interface PotMove {
   id: string;
-  date: string; // YYYY-MM-DD
-  amount: number; // + into the pot, − taken out (e.g. when the bill is paid)
+  date: string;
+  amount: number;
   note?: string;
 }
 export interface BillsPot {
@@ -39,8 +35,8 @@ const day = (iso: string) => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +i
 
 export interface PotItem {
   bill: Bill;
-  perMonth: number; // steady monthly set-aside
-  shouldHave: number; // what should be in the pot for this bill by now
+  perMonth: number;
+  shouldHave: number;
   daysLeft: number;
 }
 export interface PotStatus {
@@ -48,7 +44,6 @@ export interface PotStatus {
   monthly: number;
   shouldHave: number;
   balance: number;
-  /** Positive: ahead of plan. Negative: behind. */
   diff: number;
 }
 

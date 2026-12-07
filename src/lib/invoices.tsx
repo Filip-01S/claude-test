@@ -6,7 +6,7 @@ import { decryptRow, encryptRow } from './e2eHooks';
 export interface InvoiceItem {
   description: string;
   qty: number;
-  unit: number; // £ per unit, before VAT
+  unit: number;
 }
 export type InvoiceStatus = 'draft' | 'sent' | 'paid' | 'void';
 export interface Invoice {
@@ -27,17 +27,16 @@ export interface Invoice {
   created_at: string;
 }
 
-/** Your details printed on every invoice (kept in your account settings). */
 export interface InvoiceProfile {
-  name: string; // you or your business
+  name: string;
   address: string;
   email: string;
-  companyNumber: string; // limited companies must show this
-  vatNumber: string; // only if VAT-registered
-  bank: string; // how to pay you: account name, sort code, account number
-  prefix: string; // e.g. INV-
+  companyNumber: string;
+  vatNumber: string;
+  bank: string;
+  prefix: string;
   footer: string;
-  defaultDays: number; // payment terms
+  defaultDays: number;
 }
 export const normaliseInvoiceProfile = (raw: unknown): InvoiceProfile => {
   const r = (raw ?? {}) as Record<string, unknown>;
@@ -63,7 +62,6 @@ export function totals(inv: Pick<Invoice, 'items' | 'vat_rate'>) {
   return { subtotal, vat, total: r2(subtotal + vat) };
 }
 
-/** Next number after the highest one with the same prefix: INV-007 → INV-008. */
 export function nextNumber(existing: string[], prefix: string): string {
   let max = 0;
   let width = 3;
@@ -78,7 +76,6 @@ export function nextNumber(existing: string[], prefix: string): string {
   return `${prefix}${String(max + 1).padStart(width, '0')}`;
 }
 
-/** Shown status: a sent invoice past its due date is overdue. */
 export const effectiveStatus = (inv: Invoice, todayIso: string): InvoiceStatus | 'overdue' =>
   inv.status === 'sent' && inv.due_date < todayIso ? 'overdue' : inv.status;
 
@@ -93,7 +90,6 @@ const normalise = (row: Record<string, unknown>): Invoice => {
 
 interface Ctx {
   invoices: Invoice[];
-  /** False until migration 006 has been run. */
   available: boolean;
   loading: boolean;
   save: (inv: Partial<Invoice> & { id?: string }) => Promise<Invoice>;

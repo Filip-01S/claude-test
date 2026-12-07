@@ -8,14 +8,12 @@ import './styles.css';
 
 if (!leavingForSite) registerSW({ immediate: true });
 
-// Apply saved theme before first paint to avoid a flash.
 try {
   const t = localStorage.getItem('theme');
   if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
   const a = localStorage.getItem('accent');
   if (a && /^[a-z]+$/.test(a)) document.documentElement.setAttribute('data-accent', a);
 } catch {
-  /* ignore */
 }
 
 if (!leavingForSite)

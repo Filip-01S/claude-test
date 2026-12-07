@@ -1,4 +1,3 @@
--- Premium: only admins (with two-factor) or the Stripe webhook can grant it.
 \set ON_ERROR_STOP 1
 \set QUIET 1
 set client_min_messages = notice;

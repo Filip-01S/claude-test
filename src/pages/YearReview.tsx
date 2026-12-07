@@ -10,7 +10,6 @@ import { useAnalysis } from './Savings';
 import { noteTitle } from '../lib/tags';
 import { t, tx, tp } from '../lib/i18n';
 
-/** A "Wrapped"-style look back over a year of your money. */
 export function YearReview() {
   const { expenses, income, categoryById, categoryColor, savings_goals } = useData();
   const { summary, expenseMonth, incomeMonth } = useMonths();
@@ -51,7 +50,6 @@ export function YearReview() {
     const topShops = [...shops.values()].sort((a, b) => b.total - a.total).slice(0, 5);
     const biggest = [...yearExp].sort((a, b) => b.amount - a.amount)[0];
 
-    // No-spend days from your first entry of the year to today / 31 Dec
     const spentDays = new Set(yearExp.map((e) => e.date));
     const firstLog = [...yearExp.map((e) => e.date), ...income.filter((i) => i.date.startsWith(year)).map((i) => i.date)].sort()[0];
     const stop = `${year}-12-31` < today() ? `${year}-12-31` : today();

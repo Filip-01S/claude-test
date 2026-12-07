@@ -1,8 +1,5 @@
-// A realistic stand-in for Supabase (REST + auth + two-factor) for the Playwright tests.
-// The app must be built with VITE_SUPABASE_URL set to the same address (see scripts/test-e2e.sh).
 const SUPA = process.env.TEST_SUPABASE_URL || 'https://kasa-test.supabase.co';
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
-/** A JWT-shaped access token (unsigned – the app only reads it, e.g. for the two-factor level). */
 const jwt = (aal, sub = 'u1') => `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub, aal, role: 'authenticated', exp: Math.floor(Date.now() / 1000) + 86400, amr: [{ method: aal === 'aal2' ? 'totp' : 'password', timestamp: 1 }] })}.sig`;
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const d = (off) => { const x = new Date(); x.setDate(x.getDate() + off); return iso(x); };
@@ -24,7 +21,6 @@ function sampleDb() {
     profiles: [{ id: 'u1', email: 'me@example.com', display_name: null, approved: true, rejected: false, is_admin: true, must_set_password: false, requested_via_app: false, created_at: '2026-01-01T00:00:00Z', approved_at: null, terms_version: '2026-12-04', terms_accepted_at: '2026-12-01T00:00:00Z', age_confirmed: true }] };
 }
 async function mockSupabase(ctx, { db = sampleDb(), meta = {}, profile, adminTools = true, mfa = null } = {}) {
-  // mfa: null (none), { verified: false } (set up, needs code this session) or { verified: true } (code entered)
   if (adminTools && !db.admin_audit) db.admin_audit = [];
   const log = (action, target) => { if (db.admin_audit) db.admin_audit.unshift({ id: db.admin_audit.length + 1, at: new Date().toISOString(), actor_email: 'me@example.com', action, target_email: db.profiles.find((x) => x.id === target)?.email ?? null }); };
   if (profile) db.profiles = [{ ...db.profiles[0], ...profile }, ...db.profiles.slice(1)];
@@ -36,7 +32,6 @@ async function mockSupabase(ctx, { db = sampleDb(), meta = {}, profile, adminToo
   await ctx.addInitScript((s) => { localStorage.setItem('pocket-ledger-auth', JSON.stringify(s)); localStorage.setItem('storage-notice-ok', '1'); localStorage.setItem('seen-site', '1'); if (!localStorage.getItem('premium-nudge-at')) localStorage.setItem('premium-nudge-at', String(Date.now())); }, session);
   const authPuts = []; let n = 1000; const net = { offline: false };
   await ctx.route(`${SUPA}/auth/v1/signup**`, (r) => { const body = JSON.parse(r.request().postData()); signups.push(body); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: 'new', email: body.email, user_metadata: body.data, aud: 'authenticated', role: 'authenticated' }) }); });
-  // Two-factor endpoints (the server sends the QR as raw SVG; supabase-js adds the data: prefix). The code 123456 is "right"; anything else is wrong.
   await ctx.route(`${SUPA}/auth/v1/factors**`, (r) => {
     const q = r.request(); const u = new URL(q.url()); const body = q.postData() ? JSON.parse(q.postData()) : {};
     const json = (o, status = 200) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(o) });
@@ -57,7 +52,6 @@ async function mockSupabase(ctx, { db = sampleDb(), meta = {}, profile, adminToo
     return json({});
   });
   await ctx.route(`${SUPA}/auth/v1/**`, (r) => { const q = r.request(); if (q.url().includes('/signup') || q.url().includes('/factors')) return r.fallback(); if (q.method() === 'PUT') { const data = JSON.parse(q.postData()).data; authPuts.push(data); session.user.user_metadata = { ...session.user.user_metadata, ...data }; } r.fulfill({ status: 200, contentType: 'application/json', body: q.url().includes('/logout') ? '{}' : JSON.stringify(session.user) }); });
-  // stripe-billing Edge Function: set billing.reply to change its answer.
   const billing = { calls: [], reply: (action) => ({ status: 200, body: { url: action === 'portal' ? 'https://billing.stripe.com/p/session/test_kasa' : 'https://checkout.stripe.com/c/pay/test_kasa' } }) };
   await ctx.route(`${SUPA}/functions/v1/stripe-billing`, (r) => {
     const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
@@ -67,7 +61,6 @@ async function mockSupabase(ctx, { db = sampleDb(), meta = {}, profile, adminToo
     const out = billing.reply(body.action);
     r.fulfill({ status: out.status, headers: cors, contentType: 'application/json', body: JSON.stringify(out.body) });
   });
-  // admin-billing Edge Function: a subscriber's Stripe details; refund / cancel / resume.
   const adminBilling = { calls: [], sub: { id: 'sub_1', status: 'active', cancel_at_period_end: false, cancel_at: null, period_end: Math.floor(Date.now() / 1000) + 30 * 86400, amount: 5999, currency: 'gbp', interval: 'year' } };
   await ctx.route(`${SUPA}/functions/v1/admin-billing`, (r) => {
     const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
@@ -82,8 +75,6 @@ async function mockSupabase(ctx, { db = sampleDb(), meta = {}, profile, adminToo
       : body.action === 'refund' ? { ok: true, amount: 5999, currency: 'gbp' } : { ok: true };
     r.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify(out) });
   });
-  // Storage (receipt photos): files kept in memory, keyed by "bucket/path".
-  // supabase-js sends Blobs as multipart form data: keep just the file part.
   const fileOf = (buf, type) => {
     const m = /boundary=(.+)$/.exec(type);
     if (!m) return buf;
@@ -112,10 +103,8 @@ async function mockSupabase(ctx, { db = sampleDb(), meta = {}, profile, adminToo
     const req = route.request(); const url = new URL(req.url()); const table = url.pathname.split('/').pop();
     if (url.pathname.includes('/rpc/')) {
       const args = req.postData() ? JSON.parse(req.postData()) : {}; rpcCalls.push({ fn: table, args });
-      // Household (migration 014)
       const ok = (v) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(v) });
       if (table === 'my_household_plan') return ok(db.household_plan ?? null);
-      // Invites and gifts (migration 015)
       if (table === 'my_referral_code') return ok('MYC0DE23');
       if (table === 'claim_referral') return ok(true);
       if (table === 'signups_open') return ok(!!db.app_settings?.[0]?.open_signups);
@@ -160,7 +149,6 @@ async function mockSupabase(ctx, { db = sampleDb(), meta = {}, profile, adminToo
           if (args.tier && (args.lifetime || args.days)) p.premium_tier = args.tier;
         }
       }
-      // Plans (migration 011)
       if (table === 'admin_update_premium') {
         const c = args.cfg, s = db.app_settings[0];
         Object.assign(s, {
@@ -188,7 +176,6 @@ async function mockSupabase(ctx, { db = sampleDb(), meta = {}, profile, adminToo
       return route.fulfill({ status: 204, body: '' });
     }
     if (!db[table]) return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ code: 'PGRST205', message: `Could not find the table 'public.${table}' in the schema cache` }) });
-    // simple eq.* filters
     const filters = [...url.searchParams].filter(([k, v]) => !['select', 'order', 'offset', 'limit'].includes(k) && v.startsWith('eq.'));
     const match = (row) => filters.every(([k, v]) => String(row[k]) === v.slice(3));
     const idEq = url.searchParams.get('id')?.replace('eq.', '');
@@ -208,7 +195,6 @@ async function mockSupabase(ctx, { db = sampleDb(), meta = {}, profile, adminToo
   });
   return { db, session, authPuts, net, rpcCalls, signups, mfaCalls, billing, storage, adminBilling };
 }
-/** Settings as they are after migration 011: Plus and Pro, monthly and yearly. */
 function withPlans(db, extra = {}) {
   Object.assign(db.app_settings[0], {
     plans: {

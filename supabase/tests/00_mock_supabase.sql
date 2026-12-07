@@ -1,6 +1,3 @@
--- A minimal stand-in for the parts of Supabase the migrations rely on, so the
--- security rules can be tested on a plain Postgres (locally or in CI).
--- NOT for use in a real Supabase project.
 create role anon nologin;
 create role authenticated nologin;
 create schema auth;
@@ -17,15 +14,11 @@ grant usage on schema auth to anon, authenticated;
 grant execute on function auth.uid() to anon, authenticated;
 grant execute on function auth.jwt() to anon, authenticated;
 grant usage on schema public to anon, authenticated;
--- Supabase grants broad default privileges on public; copy that so the tests
--- prove the migrations' own revokes and row-level security do the work.
 alter default privileges in schema public grant all on tables to anon, authenticated;
 alter default privileges in schema public grant all on functions to anon, authenticated, public;
 
--- The owner signed up before the approval migration existed.
 insert into auth.users (id, email, created_at) values ('00000000-0000-0000-0000-00000000000a', 'owner@example.com', now() - interval '30 days');
 
--- Test helpers
 create schema t;
 grant usage on schema t to anon, authenticated;
 create function t.ok(cond boolean, label text) returns void language plpgsql as $$
@@ -43,13 +36,11 @@ begin
   end;
   raise exception 'FAILED (was allowed): %', label;
 end $$;
--- Act as a signed-in user. aal2 = they entered a two-factor code this session.
 create function t.as_user(id text, aal text default 'aal1') returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', id, 'aal', aal, 'role', 'authenticated')::text, false);
 $$;
 grant execute on all functions in schema t to anon, authenticated;
 
--- Storage (receipts, migration 013): just enough of Supabase's storage schema.
 create schema storage;
 create table storage.buckets (id text primary key, name text, public boolean default false, file_size_limit bigint, allowed_mime_types text[]);
 create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text references storage.buckets(id), name text, owner uuid, created_at timestamptz default now(), unique (bucket_id, name));

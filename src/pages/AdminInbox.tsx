@@ -6,7 +6,6 @@ import { t, tx, locale } from '../lib/i18n';
 import { sendEmail } from './AdminExtras';
 
 const DAY = 86_400_000;
-/** Complaints and data requests must be acknowledged within 30 days (Data (Use and Access) Act 2025). */
 const formal = (m: Message) => m.kind === 'complaint' || m.kind === 'privacy';
 const ageDays = (iso: string) => Math.floor((Date.now() - new Date(iso).getTime()) / DAY);
 

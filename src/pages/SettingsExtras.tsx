@@ -26,7 +26,6 @@ export function PaydaySettings() {
   const patch = (id: string, p: Partial<Payday>, msg?: string) => save({ ...settings, items: settings.items.map((x) => (x.id === id ? { ...x, ...p } : x)) }, msg);
 
   function toggle() {
-    // Turning on for the first time starts you with one payday.
     if (!settings.enabled && !settings.items.length) save({ enabled: true, items: [newPayday()] });
     else save({ ...settings, enabled: !settings.enabled });
   }

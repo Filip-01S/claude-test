@@ -1,6 +1,4 @@
-/** Polish – invoices. Keys are the English text. */
 export const plInvoices: Record<string, string | string[]> = {
-  // PDF
   "Invoice {0}": "Faktura {0}",
   "Could not load the invoice font – check your connection.": "Nie udało się wczytać czcionki faktury – sprawdź połączenie.",
   "Invoice": "Faktura",
@@ -22,11 +20,9 @@ export const plInvoices: Record<string, string | string[]> = {
   "Notes": "Uwagi",
   "Not registered for VAT.": "Sprzedawca niezarejestrowany jako podatnik VAT.",
 
-  // Premium feature
   "Invoices": "Faktury",
   "Create invoices, send them as PDFs and track who has paid.": "Wystawiaj faktury, wysyłaj je jako PDF i sprawdzaj, kto zapłacił.",
 
-  // List
   "Draft": "Szkic",
   "Paid": "Opłacona",
   "Cancelled": "Anulowana",
@@ -42,7 +38,6 @@ export const plInvoices: Record<string, string | string[]> = {
   "{n} invoice overdue|{n} invoices overdue": ["{n} faktura po terminie", "{n} faktury po terminie", "{n} faktur po terminie"],
   "{0} waiting – time for a reminder?": "Czeka {0} – może czas na przypomnienie?",
 
-  // Editor
   "That invoice number is already used.": "Ten numer faktury jest już użyty.",
   "{0} paid – logged as income": "{0} opłacona – zapisana jako przychód",
   "Delete invoice {0}?": "Usunąć fakturę {0}?",
@@ -75,7 +70,6 @@ export const plInvoices: Record<string, string | string[]> = {
   "Invoice cancelled": "Faktura anulowana",
   "Cancel invoice": "Anuluj fakturę",
 
-  // Your details
   "Your invoice details": "Twoje dane do faktur",
   "Printed on every invoice. UK invoices need your name (or company name) and address; limited companies also need their company number.":
     "Drukowane na każdej fakturze. Faktury w Wielkiej Brytanii muszą zawierać imię i nazwisko (lub nazwę firmy) oraz adres; spółki (limited company) także numer spółki.",
@@ -90,7 +84,6 @@ export const plInvoices: Record<string, string | string[]> = {
   "Footer (optional)": "Stopka (opcjonalnie)",
   "These details stay in your account and are only printed on invoices you download.": "Te dane zostają w Twoim koncie i są drukowane tylko na pobieranych fakturach.",
 
-  // Notifications
   "Notifications off": "Powiadomienia wyłączone",
   "Notifications on": "Powiadomienia włączone",
   "On iPhone, add Kasa to your Home Screen first (Share → Add to Home Screen), then turn this on from there.": "Na iPhonie najpierw dodaj Kasę do ekranu początkowego (Udostępnij → Do ekranu początkowego), a potem włącz to stamtąd.",

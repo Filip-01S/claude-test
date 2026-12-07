@@ -1,10 +1,6 @@
-/**
- * Cash-flow forecast: start from today's balance, add expected pay, take off bills
- * on their due dates and everyday spending at your usual daily rate. Pure function.
- */
 export interface FlowEvent {
-  date: string; // YYYY-MM-DD
-  amount: number; // + money in, − money out
+  date: string;
+  amount: number;
   label: string;
 }
 export interface ForecastPoint {
@@ -15,7 +11,6 @@ export interface Forecast {
   points: ForecastPoint[];
   low: ForecastPoint;
   end: ForecastPoint;
-  /** First day the balance goes below zero, if it does. */
   overdrawn: ForecastPoint | null;
 }
 

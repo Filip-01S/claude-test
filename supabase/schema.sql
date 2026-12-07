@@ -1,11 +1,4 @@
--- Kasa – database schema
--- Run this whole file once in Supabase: Dashboard → SQL Editor → New query.
--- Safe to re-run: it only creates things that don't exist yet and
--- (re)creates the policies.
-
 create extension if not exists pgcrypto;
-
--- ---------- Lookup lists (editable in the app) ----------
 
 create table if not exists public.categories (
   id          uuid primary key default gen_random_uuid(),
@@ -25,8 +18,6 @@ create table if not exists public.income_sources (
   created_at  timestamptz not null default now(),
   unique (user_id, name)
 );
-
--- ---------- Money in / money out ----------
 
 create table if not exists public.income (
   id          uuid primary key default gen_random_uuid(),
@@ -48,8 +39,6 @@ create table if not exists public.expenses (
   created_at  timestamptz not null default now()
 );
 
--- ---------- Bills & recurring payments ----------
-
 create table if not exists public.bills (
   id          uuid primary key default gen_random_uuid(),
   user_id     uuid not null default auth.uid() references auth.users (id) on delete cascade,
@@ -63,8 +52,6 @@ create table if not exists public.bills (
   created_at  timestamptz not null default now()
 );
 
--- ---------- Savings goals ----------
-
 create table if not exists public.savings_goals (
   id            uuid primary key default gen_random_uuid(),
   user_id       uuid not null default auth.uid() references auth.users (id) on delete cascade,
@@ -75,18 +62,12 @@ create table if not exists public.savings_goals (
   created_at    timestamptz not null default now()
 );
 
--- ---------- Indexes ----------
-
 create index if not exists income_user_date_idx    on public.income (user_id, date desc);
 create index if not exists expenses_user_date_idx  on public.expenses (user_id, date desc);
 create index if not exists bills_user_due_idx      on public.bills (user_id, next_due);
 create index if not exists categories_user_idx     on public.categories (user_id);
 create index if not exists income_sources_user_idx on public.income_sources (user_id);
 create index if not exists savings_goals_user_idx  on public.savings_goals (user_id);
-
--- ---------- Row Level Security ----------
--- Every table: RLS on, and a user can only see/change rows where user_id = their own id.
--- The anon (logged-out) role gets no table privileges at all.
 
 do $$
 declare
@@ -122,10 +103,3 @@ begin
 end
 $$;
 
--- ---------- Check (optional) ----------
--- Should list all six tables with rowsecurity = true:
--- select tablename, rowsecurity from pg_tables where schemaname = 'public';
-
--- ---------- Next ----------
--- Then run supabase/migrations/002_accounts_and_approval.sql for accounts,
--- approval and first-sign-in password setup.

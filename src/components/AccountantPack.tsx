@@ -8,24 +8,20 @@ import { today, ukDate } from '../lib/format';
 import { t } from '../lib/i18n';
 import { errorText, useToast } from './ui';
 
-/** UK tax year starting 6 April of `start`. */
 export function taxYear(start: number) {
   return { start, from: `${start}-04-06`, to: `${start + 1}-04-05`, label: `${start}/${String(start + 1).slice(2)}` };
 }
-/** The tax year a date falls in. */
 export const taxYearOf = (iso: string) => {
   const y = Number(iso.slice(0, 4));
   return iso.slice(5) >= '04-06' ? y : y - 1;
 };
 
-/** Settings → Import & export: a tax year's figures for your accountant or Self Assessment. */
 export function AccountantPack() {
   const { locked, enabled, openUpgrade } = usePremium();
   const { income, expenses, categoryById, sourceById } = useData();
   const { invoices } = useInvoices();
   const toast = useToast();
   const current = taxYearOf(today());
-  // Last complete tax year by default; the current one is still going.
   const [year, setYear] = useState(current - 1);
   const [busy, setBusy] = useState<string | null>(null);
   const ty = taxYear(year);

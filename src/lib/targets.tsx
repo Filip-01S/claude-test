@@ -1,15 +1,9 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import { supabase } from './supabase';
 
-/**
- * Savings targets, stored in the Supabase user's metadata (syncs across devices, no SQL needed).
- * budgets: monthly spending limit per category id.
- * keepPct: share of income you aim to keep each month.
- */
 export interface Targets {
   budgets: Record<string, number>;
   keepPct: number;
-  /** Unspent (or overspent) target money from last month carries into this month. */
   rollover: boolean;
 }
 

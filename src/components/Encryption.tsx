@@ -7,7 +7,6 @@ import { errorText, useToast } from './ui';
 
 const UserCtx = createContext('');
 
-/** Before any data loads: if the account is encrypted, make sure this device has the key. */
 export function E2EGate({ userId, metaConfig, children }: { userId: string; metaConfig: unknown; children: ReactNode }) {
   const [state, setState] = useState<'checking' | 'off' | 'ready' | 'locked'>('checking');
   const [config, setConfig] = useState<E2EConfig | null>(null);
@@ -100,7 +99,6 @@ function UnlockScreen({ userId, config, onUnlocked }: { userId: string; config: 
   );
 }
 
-/** Settings → Security: turn end-to-end encryption on or off. */
 export function EncryptionSettings() {
   const userId = useContext(UserCtx);
   const toast = useToast();

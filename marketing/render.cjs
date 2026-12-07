@@ -1,6 +1,3 @@
-// Renders Kasa's promotional images and video from HTML templates + the app screenshots in
-// marketing/screens (made by capture-screens.cjs with demo data). Output: marketing/out/.
-// Run everything with `npm run marketing`; pass `--no-video` to skip the videos.
 const { chromium } = require('playwright');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -11,15 +8,13 @@ const OUT = path.join(DIR, 'out');
 const BUILD = path.join(DIR, '.build');
 const ROOT = path.join(DIR, '..');
 const url = (p) => 'file://' + p;
-const SITE = 'filip-01s.github.io/claude-test'; // change once Kasa has its own domain
+const SITE = 'filip-01s.github.io/claude-test';
 
 const FONT = path.join(ROOT, 'node_modules/@fontsource-variable/manrope/files');
 const MARK = fs.readFileSync(path.join(DIR, 'brand/kasa-mark.svg'), 'utf8');
 const WORD_INK = fs.readFileSync(path.join(DIR, 'brand/kasa-wordmark-ink.svg'), 'utf8');
 const WORD_WHITE = fs.readFileSync(path.join(DIR, 'brand/kasa-wordmark-white.svg'), 'utf8');
 
-// ---------------------------------------------------------------- copy
-// Aimed at Poles living in the UK: pounds and złoty, UK paperwork, Polish and UK banks, both languages.
 const COPY = {
   en: {
     hero: ['Made for Poles in the UK.', 'Pounds and złoty, UK bills and Polish banks – in English or Polish.'],
@@ -50,11 +45,9 @@ const COPY = {
     madeFor: 'Dla Polaków w UK · po polsku i po angielsku',
   },
 };
-// Which screenshot illustrates each line.
 const SHOT = { home: 'home', pln: 'pln', ukdates: 'ukdates', import: 'spending', bills: 'bills', months: 'months', goals: 'goals' };
 const screen = (lang, scheme, name) => url(path.join(DIR, 'screens', `${lang}-${scheme}-${SHOT[name] ?? name}.png`));
 
-// ---------------------------------------------------------------- shared look
 const BASE_CSS = `
 @font-face { font-family: Manrope; src: url('${url(FONT + '/manrope-latin-ext-wght-normal.woff2')}') format('woff2'); font-weight: 200 800;
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
@@ -88,12 +81,9 @@ h1 .dot { color: var(--green); }
 .pill i { width: 0.55em; height: 0.55em; border-radius: 50%; background: var(--green); display: inline-block; }
 `;
 
-/** A phone showing an app screenshot. The page itself has no status bar, so we draw one. */
-// Colour of each screenshot's top edge, so the drawn status bar blends into it (filled in by main()).
 const TOP = {};
 function phone({ src, w, x, y, rot = 0, z = 1, cls = '' }) {
   const h = w * 2.06;
-  // The app screenshots start below where iOS would draw the status bar: push them down a little.
   const bg = TOP[src] ?? '#f6f6f7';
   const [r, g, b] = bg.match(/\w\w/g).map((v) => parseInt(v, 16));
   const fg = r * 0.3 + g * 0.59 + b * 0.11 < 128 ? '#fff' : '#000';
@@ -112,13 +102,11 @@ const logo = (h, theme) => `<div class="logo" style="height:${h}px">${theme === 
 const page = (w, h, theme, body) => `<!doctype html><html><head><meta charset="utf-8"><style>${BASE_CSS}</style></head>
   <body class="${theme} glow" style="width:${w}px;height:${h}px"><div class="frame">${body}</div></body></html>`;
 
-// ---------------------------------------------------------------- images
 function images(lang) {
   const c = COPY[lang];
   const list = [];
   const add = (name, w, h, html) => list.push({ name: `${lang}/${name}`, w, h, html });
 
-  // Link preview / Open Graph (1200×630)
   add('og-image', 1200, 630, page(1200, 630, 'dark', `
     <div style="position:absolute;left:80px;top:80px">${logo(56, 'dark')}</div>
     <div style="position:absolute;left:80px;top:190px">${head(c.hero[0], c.hero[1], { size: 72, subSize: 28, width: 620 })}</div>
@@ -126,7 +114,6 @@ function images(lang) {
     ${phone({ src: screen(lang, 'light', 'pln'), w: 300, x: 760, y: 70, rot: -4, z: 2 })}
     ${phone({ src: screen(lang, 'dark', 'home'), w: 260, x: 960, y: 150, rot: 6 })}`));
 
-  // Social squares (1080×1080), alternating dark/light
   const squares = [['home', 'dark', 'light'], ['pln', 'light', 'dark'], ['ukdates', 'dark', 'light'], ['import', 'light', 'dark'], ['goals', 'dark', 'light']];
   for (const [key, theme, shot] of squares) {
     add(`square-${key}`, 1080, 1080, page(1080, 1080, theme, `
@@ -136,7 +123,6 @@ function images(lang) {
         ${phone({ src: screen(lang, shot, key), w: 540 })}
       </div>`));
   }
-  // Privacy square: no phone, a lock card instead
   add('square-privacy', 1080, 1080, page(1080, 1080, 'dark', `
     <div style="position:absolute;left:84px;top:84px">${logo(46, 'dark')}</div>
     <div style="position:absolute;left:84px;top:180px">${head(c.privacy[0], c.privacy[1], { size: 100, subSize: 34, width: 900 })}</div>
@@ -145,7 +131,6 @@ function images(lang) {
       ${c.privacy[1].split('. ').map((s) => `<span class="pill"><i></i>${s.replace(/\.$/, '')}</span>`).join('')}
     </div>`));
 
-  // Story (1080×1920)
   add('story', 1080, 1920, page(1080, 1920, 'dark', `
     <div style="position:absolute;left:90px;top:150px">${logo(64, 'dark')}</div>
     <div style="position:absolute;left:90px;top:300px">${head(c.hero[0], c.hero[1], { size: 112, subSize: 40, width: 900 })}</div>
@@ -153,7 +138,6 @@ function images(lang) {
     ${phone({ src: screen(lang, 'light', 'home'), w: 540, x: 470, y: 800, rot: 4, z: 2 })}
     <div style="position:absolute;left:0;right:0;bottom:90px;text-align:center;font-size:36px"><span class="pill"><i></i>${c.cta}</span></div>`));
 
-  // Headers: X / Twitter (1500×500) and LinkedIn (1584×396)
   add('banner-x', 1500, 500, page(1500, 500, 'dark', `
     <div style="position:absolute;left:80px;top:120px">${head(c.hero[0], c.hero[1], { size: 72, subSize: 26, width: 800 })}</div>
     ${phone({ src: screen(lang, 'light', 'home'), w: 260, x: 960, y: 80, rot: -6, z: 2 })}
@@ -163,7 +147,6 @@ function images(lang) {
     ${phone({ src: screen(lang, 'light', 'home'), w: 220, x: 1200, y: 60, rot: -6, z: 2 })}
     ${phone({ src: screen(lang, 'dark', 'pln'), w: 200, x: 1380, y: 110, rot: 7 })}`));
 
-  // App Store–style screenshots (1290×2796, iPhone 6.9")
   const store = [['home', 'dark', 'light'], ['pln', 'light', 'light'], ['ukdates', 'dark', 'dark'], ['import', 'light', 'dark'], ['goals', 'dark', 'light']];
   store.forEach(([key, theme, shot], i) => {
     add(`appstore-${i + 1}-${key}`, 1290, 2796, page(1290, 2796, theme, `
@@ -172,7 +155,6 @@ function images(lang) {
         ${phone({ src: screen(lang, shot, key), w: 940 })}
       </div>`));
   });
-  // Website: phone mockups on a transparent background (used by welcome/index.html).
   for (const key of ['home', 'pln', 'ukdates', 'import', 'bills', 'goals']) {
     list.push({ name: `${lang}/web/phone-${key}`, w: 640, h: 1300, transparent: true, html: `<!doctype html><html><head><meta charset="utf-8"><style>${BASE_CSS} body{background:transparent}</style></head>
       <body style="width:640px;height:1300px"><div class="frame">${phone({ src: screen(lang, 'light', key), w: 560, x: 40, y: 20 })}</div></body></html>` });
@@ -180,19 +162,17 @@ function images(lang) {
   return list;
 }
 
-// ---------------------------------------------------------------- video
-// One HTML page with a deterministic timeline: render(t) poses everything for time t (seconds).
 function videoPage(lang, w, h) {
   const c = COPY[lang];
   const land = w > h;
   const scenes = [
     ['home', 'light'], ['pln', 'light'], ['ukdates', 'dark'], ['import', 'light'],
   ];
-  const pw = land ? 430 : 640; // phone width
+  const pw = land ? 430 : 640;
   const phones = scenes.map(([key, scheme], i) =>
     phone({ src: screen(lang, scheme, key), w: pw, x: land ? 1260 : (w - pw) / 2, y: land ? 120 : 760, cls: `ph ph${i}` })).join('');
   const heads = scenes.map(([key], i) => `<div class="hd hd${i}">${head(c[key][0], c[key][1], { size: land ? 104 : 112, subSize: land ? 34 : 40, width: land ? 1000 : 900 })}</div>`).join('');
-  const T = { intro: 2.4, scene: 3.4, privacy: 3.4, end: 4.0 }; // must match make-audio.py
+  const T = { intro: 2.4, scene: 3.4, privacy: 3.4, end: 4.0 };
   const total = T.intro + scenes.length * T.scene + T.privacy + T.end;
   return {
     total,
@@ -226,16 +206,13 @@ ${heads}${phones}
   const clamp = (v) => Math.max(0, Math.min(1, v));
   const ease = (v) => 1 - Math.pow(1 - clamp(v), 3);           // ease-out cubic
   const inOut = (v) => { v = clamp(v); return v < 0.5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2; };
-  // Visibility of a section that starts at a and lasts d: fades in over 0.45s, out over 0.35s.
   const vis = (t, a, d, fin = 0.45, fout = 0.35) => Math.min(ease((t - a) / fin), 1 - clamp((t - (a + d - fout)) / fout));
   window.render = (t) => {
-    // Intro: mark pops, wordmark rises.
     const iv = vis(t, 0, T.intro, 0.01, 0.4);
     $('.intro').style.opacity = iv;
     $('.im').style.transform = 'scale(' + (0.6 + 0.4 * ease(t / 0.7)) + ') rotate(' + (-12 * (1 - ease(t / 0.8))) + 'deg)';
     $('.iw').style.opacity = ease((t - 0.5) / 0.6);
     $('.iw').style.transform = 'translateY(' + 40 * (1 - ease((t - 0.5) / 0.7)) + 'px)';
-    // Feature scenes: headline slides in, phone rises, gentle drift while on screen.
     for (let i = 0; i < N; i++) {
       const a = T.intro + i * T.scene, v = vis(t, a, T.scene);
       const hd = $('.hd' + i), ph = $('.ph' + i);
@@ -245,12 +222,10 @@ ${heads}${phones}
       const rise = 1 - ease((t - a - 0.12) / 0.75), drift = (t - a) * 10;
       ph.style.transform = 'translateY(' + (260 * rise - drift) + 'px) rotate(' + ((i % 2 ? 3 : -3) * (1 - inOut((t - a) / T.scene * 1.2))) + 'deg)';
     }
-    // Privacy
     const pa = T.intro + N * T.scene, pv = vis(t, pa, T.privacy);
     $('.priv').style.opacity = pv;
     $('.priv').style.transform = 'translateY(' + 50 * (1 - ease((t - pa) / 0.6)) + 'px)';
     $$('.priv .chips .pill').forEach((el, k) => { el.style.opacity = ease((t - pa - 0.5 - k * 0.25) / 0.4); });
-    // End card
     const ea = pa + T.privacy, ev = ease((t - ea) / 0.5);
     $('.end').style.opacity = ev;
     $('.end').style.transform = 'scale(' + (0.96 + 0.04 * ev) + ')';
@@ -279,12 +254,10 @@ async function renderVideo(browser, lang, w, h, name) {
   }
   await pg.close();
   const out = path.join(OUT, lang, `${name}.mp4`);
-  // Soundtrack (voiceover + music + effects) from make-audio.py, if it has been built.
   const audio = path.join(__dirname, 'audio', `soundtrack-${lang}.wav`);
   const sound = fs.existsSync(audio) ? ['-i', audio, '-c:a', 'aac', '-b:a', '192k', '-shortest'] : [];
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(fps), '-i', path.join(dir, '%05d.jpg'), ...sound,
     '-c:v', 'libx264', '-preset', 'slow', '-crf', '21', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out]);
-  // The website shows a still from the vertical cut until the video plays.
   if (name === 'promo-vertical') {
     const still = path.join(dir, `${String(Math.round(4 * fps)).padStart(5, '0')}.jpg`);
     fs.mkdirSync(path.join(OUT, lang, 'web'), { recursive: true });
@@ -298,7 +271,6 @@ async function renderVideo(browser, lang, w, h, name) {
   const noVideo = process.argv.includes('--no-video');
   fs.mkdirSync(BUILD, { recursive: true });
   const browser = await chromium.launch();
-  // Sample each screenshot's top-left pixel.
   const probe = await browser.newPage();
   for (const f of fs.readdirSync(path.join(DIR, 'screens'))) {
     const src = url(path.join(DIR, 'screens', f));
@@ -331,7 +303,6 @@ async function renderVideo(browser, lang, w, h, name) {
     }
   }
   await browser.close();
-  // The English link preview is also served by the app itself.
   fs.copyFileSync(path.join(OUT, 'en', 'og-image.png'), path.join(ROOT, 'public', 'og-image.png'));
   fs.rmSync(BUILD, { recursive: true, force: true });
 })();

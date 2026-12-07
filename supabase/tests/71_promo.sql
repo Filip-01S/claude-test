@@ -1,4 +1,3 @@
--- Promotion codes setting and plans for the new features (migration 012).
 \set ON_ERROR_STOP 1
 \set QUIET 1
 set client_min_messages = notice;

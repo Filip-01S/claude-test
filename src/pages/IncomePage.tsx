@@ -6,7 +6,6 @@ import { Invoices } from './Invoices';
 import { Ious } from './Ious';
 import { t } from '../lib/i18n';
 
-/** Income tab: your income entries, or invoices you've sent. */
 export function IncomePage({ onEdit }: { onEdit: (e: EntryTarget) => void }) {
   const [view, setView] = useState<'entries' | 'invoices' | 'ious'>(() => {
     try {

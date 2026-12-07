@@ -1,20 +1,14 @@
-/**
- * Price-rise alerts: a regular payment (same merchant, same amount, about monthly or
- * yearly) whose latest charge is higher than before – "Netflix went up from £10.99
- * to £12.99". Pure functions, no React.
- */
 import { merchantKey } from './bankImport';
 import type { Expense } from './types';
 
 export interface PriceRise {
-  key: string; // merchant key
-  id: string; // stable id for dismissing: merchant + new price
+  key: string;
+  id: string;
   name: string;
   from: number;
   to: number;
-  date: string; // when the new price was first charged
+  date: string;
   cadence: 'monthly' | 'yearly';
-  /** Extra cost per year at the new price. */
   yearlyExtra: number;
 }
 
@@ -36,14 +30,12 @@ export function findPriceRises(expenses: Expense[], today: string, withinDays = 
     const sorted = [...list].sort((a, b) => a.date.localeCompare(b.date));
     const latest = sorted[sorted.length - 1];
     if (daysBetween(latest.date, today) > withinDays || daysBetween(latest.date, today) < 0) continue;
-    // Walk back from the payment before the latest while the old price holds.
     const before = sorted.slice(0, -1);
     const old = before[before.length - 1].amount;
     if (!(latest.amount > old * 1.02 && latest.amount - old >= 0.5)) continue;
     const run: Expense[] = [];
     for (let i = before.length - 1; i >= 0 && same(before[i].amount, old); i--) run.unshift(before[i]);
     if (run.length < 2) continue;
-    // Must look like a subscription: steady gaps of about a month or a year.
     const gaps = [...run, latest].slice(1).map((e, i) => daysBetween([...run, latest][i].date, e.date));
     const monthly = gaps.every((g) => g >= 20 && g <= 40);
     const yearly = gaps.every((g) => g >= 330 && g <= 400);

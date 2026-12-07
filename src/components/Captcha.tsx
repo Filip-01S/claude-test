@@ -1,10 +1,5 @@
 import { useEffect, useImperativeHandle, useRef, forwardRef } from 'react';
 
-/**
- * Optional Cloudflare Turnstile check on the sign-in / sign-up forms, to stop bots.
- * Off unless VITE_TURNSTILE_SITE_KEY is set at build time (and CAPTCHA protection is
- * turned on in Supabase → Authentication → Attack Protection with the matching secret).
- */
 export const TURNSTILE_SITE_KEY = (import.meta.env?.VITE_TURNSTILE_SITE_KEY as string | undefined)?.trim() || '';
 
 interface TurnstileApi {
@@ -36,7 +31,6 @@ function loadScript(): Promise<void> {
 }
 
 export interface CaptchaHandle {
-  /** Tokens are single-use: call after every attempt. */
   reset: () => void;
 }
 

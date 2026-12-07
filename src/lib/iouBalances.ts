@@ -1,4 +1,3 @@
-/** IOU sums, kept apart from the data layer so they're easy to test. */
 export type IouDirection = 'owed_to_me' | 'i_owe';
 export interface Iou {
   id: string;
@@ -12,9 +11,8 @@ export interface Iou {
 }
 
 export interface PersonBalance {
-  person: string; // as first written
-  key: string; // case-insensitive grouping key
-  /** Positive: they owe you. Negative: you owe them. */
+  person: string;
+  key: string;
   net: number;
   open: Iou[];
 }
@@ -23,7 +21,6 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 export const personKey = (name: string) => name.trim().toLocaleLowerCase().replace(/\s+/g, ' ');
 const signed = (i: Iou) => (i.direction === 'owed_to_me' ? i.amount : -i.amount);
 
-/** Open (unsettled) IOUs per person, biggest balance first. */
 export function balances(ious: Iou[]): PersonBalance[] {
   const map = new Map<string, PersonBalance>();
   for (const i of ious) {
@@ -46,13 +43,11 @@ export function totalsOf(ious: Iou[]): { owedToMe: number; iOwe: number } {
   return { owedToMe: r2(owedToMe), iOwe: r2(iOwe) };
 }
 
-/** Each person's share when a bill is split evenly (you included), rounded down to the penny. */
 export function splitShare(total: number, people: number): number {
   if (!(total > 0) || !(people >= 2)) return 0;
   return Math.floor((total / people) * 100) / 100;
 }
 
-/** Names you've used before, most recent first (for suggestions). */
 export function knownPeople(ious: Iou[]): string[] {
   const seen = new Set<string>();
   const out: string[] = [];

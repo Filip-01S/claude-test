@@ -11,7 +11,6 @@ function seen() {
   }
 }
 
-/** A one-time, non-blocking notice. Not a consent prompt: the app only uses strictly necessary storage. */
 export function StorageNotice({ onPrivacy, low = false }: { onPrivacy: () => void; low?: boolean }) {
   const [hidden, setHidden] = useState(seen);
   if (hidden) return null;
@@ -19,7 +18,6 @@ export function StorageNotice({ onPrivacy, low = false }: { onPrivacy: () => voi
     try {
       localStorage.setItem(KEY, '1');
     } catch {
-      /* private mode – just hide for now */
     }
     setHidden(true);
   };

@@ -1,7 +1,3 @@
-/**
- * Push notifications on this device, and the reminder schedule the app keeps up to date.
- * The app writes the reminder text and time; a server function just delivers what's due.
- */
 import { useEffect, useRef } from 'react';
 import { supabase } from './supabase';
 import { bool, num, useMeta } from './meta';
@@ -23,8 +19,8 @@ export interface NotifyPrefs {
   bills: boolean;
   payday: boolean;
   invoices: boolean;
-  dates: boolean; // UK paperwork dates
-  hour: number; // local hour to send day-before reminders
+  dates: boolean;
+  hour: number;
 }
 export const normaliseNotify = (raw: unknown): NotifyPrefs => {
   const r = (raw ?? {}) as Record<string, unknown>;
@@ -35,7 +31,6 @@ export type PushSupport = 'ok' | 'install-first' | 'unsupported' | 'not-configur
 export function pushSupport(): PushSupport {
   if (!VAPID_PUBLIC_KEY) return 'not-configured';
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-  // On iPhone, web push only works once the app is on the Home Screen.
   if (ios && !isStandalone()) return 'install-first';
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return 'unsupported';
   return 'ok';
@@ -46,7 +41,6 @@ const b64ToBytes = (b64: string) => {
   return Uint8Array.from(s, (c) => c.charCodeAt(0));
 };
 
-/** Ask permission and register this device. */
 export async function enablePush(): Promise<void> {
   const perm = await Notification.requestPermission();
   if (perm !== 'granted') throw new Error(t('Notifications are blocked – allow them for Kasa in your device settings.'));
@@ -59,7 +53,6 @@ export async function enablePush(): Promise<void> {
   if (error) throw error;
 }
 
-/** Stop notifications on this device and clear the schedule. */
 export async function disablePush(): Promise<void> {
   try {
     const reg = await navigator.serviceWorker.ready;
@@ -87,7 +80,6 @@ const at = (iso: string, hour: number) => {
   return d;
 };
 
-/** Reminders for the next 30 days. Generic wording when end-to-end encryption is on. */
 export function buildReminders(a: {
   prefs: NotifyPrefs;
   bills: { id: string; name: string; amount: number; frequency: Parameters<typeof nextDueDate>[1]; next_due: string }[];
@@ -154,7 +146,6 @@ export function buildReminders(a: {
   return out.slice(0, 150);
 }
 
-/** Keep the server's reminder list in step with your bills, paydays and invoices. */
 export function useReminderSync() {
   const [prefs] = useMeta('notify_prefs', normaliseNotify);
   const [paydays] = useMeta('payday', normalisePaydays);
@@ -179,7 +170,6 @@ export function useReminderSync() {
     if (key === last.current) return;
     last.current = key;
     const timer = setTimeout(async () => {
-      // Replace everything not yet sent; reminders already sent keep their tag, so they're never repeated.
       const del = await supabase.from('scheduled_notifications').delete().is('sent_at', null);
       if (del.error) return;
       if (reminders.length) await supabase.from('scheduled_notifications').upsert(reminders, { onConflict: 'user_id,tag', ignoreDuplicates: true });

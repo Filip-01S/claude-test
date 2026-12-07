@@ -1,10 +1,8 @@
-/** Household sums: who's paid what, and the fewest payments to settle up. Kept pure for tests. */
 export interface HouseholdEntry {
   id: string;
   household_id: string;
   kind: 'expense' | 'settle';
   paid_by: string;
-  /** expense: who it's split between; settle: the one person being paid back. */
   shared_with: string[];
   amount: number;
   date: string;
@@ -16,7 +14,6 @@ export interface HouseholdEntry {
 
 const pennies = (n: number) => Math.round(n * 100);
 
-/** Each person's balance in pounds: positive = they're owed, negative = they owe. */
 export function balancesOf(entries: HouseholdEntry[]): Map<string, number> {
   const p = new Map<string, number>();
   const add = (id: string, n: number) => p.set(id, (p.get(id) ?? 0) + n);
@@ -27,7 +24,6 @@ export function balancesOf(entries: HouseholdEntry[]): Map<string, number> {
       add(e.shared_with[0], -total);
       continue;
     }
-    // Split equally; any odd pennies go to the first people listed.
     const people = [...e.shared_with].sort();
     const share = Math.floor(total / people.length);
     let left = total - share * people.length;
@@ -36,7 +32,6 @@ export function balancesOf(entries: HouseholdEntry[]): Map<string, number> {
   return new Map([...p].map(([k, v]) => [k, v / 100]));
 }
 
-/** The fewest payments that clear everyone's balance: biggest debtor pays biggest creditor. */
 export function settleUp(balances: Map<string, number>): { from: string; to: string; amount: number }[] {
   const owe = [...balances].filter(([, v]) => v < -0.004).map(([k, v]) => ({ k, v: pennies(-v) }));
   const owed = [...balances].filter(([, v]) => v > 0.004).map(([k, v]) => ({ k, v: pennies(v) }));
@@ -55,7 +50,6 @@ export function settleUp(balances: Map<string, number>): { from: string; to: str
   return out;
 }
 
-/** My share of one shared expense (0 if I'm not in it). */
 export function shareOf(e: HouseholdEntry, me: string): number {
   if (e.kind !== 'expense' || !e.shared_with.includes(me)) return 0;
   const people = [...e.shared_with].sort();

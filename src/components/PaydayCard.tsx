@@ -9,7 +9,6 @@ import { t, tx, locale, tp } from '../lib/i18n';
 
 const dayFmt = new Intl.DateTimeFormat(locale(), { weekday: 'short', day: 'numeric', month: 'short' });
 
-/** One line explaining where "safe to spend" comes from. */
 export function SafeBreakdown({ safe }: { safe: SafeToSpend }) {
   const parts = [`${money(safe.left)} left`];
   if (safe.billsDue > 0) parts.push(t("− {0} bills due", [money(safe.billsDue)]));
@@ -21,7 +20,6 @@ export function SafeBreakdown({ safe }: { safe: SafeToSpend }) {
   );
 }
 
-/** "Expecting £X from Salary – Log it" for recent paydays with nothing logged. */
 export function ExpectedPay() {
   const [settings] = useMeta('payday', normalisePaydays);
   const { income, insert, sourceById } = useData();

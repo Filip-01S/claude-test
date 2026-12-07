@@ -5,7 +5,6 @@ import { errorText } from './ui';
 import { t } from '../lib/i18n';
 import { unlockName } from '../lib/unlockName';
 
-/** Covers the app until Face ID / Touch ID / device PIN succeeds. */
 export function AppLock({ children }: { children: React.ReactNode }) {
   const [locked, setLocked] = useState(isLocked);
   const [error, setError] = useState<string | null>(null);

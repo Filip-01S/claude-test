@@ -1,26 +1,12 @@
--- Kasa – promotion codes at checkout, and plans for the new features
--- (accountant pack, monthly PDF report, savings challenges).
--- Run once in Supabase (SQL Editor → New query → paste ALL of this → Run),
--- after 011_tiers_and_admin.sql. Safe to re-run.
---
--- Adds:
---   * app_settings.promo_codes – show "Add promotion code" on the Stripe checkout page
---     (the codes themselves are made in Stripe → Product catalogue → Coupons)
---   * app_settings.defaults_version – which set of default feature plans has been applied,
---     so re-running this file never overwrites plans you've changed in Admin → Plans
-
 alter table public.app_settings add column if not exists promo_codes boolean not null default false;
 alter table public.app_settings add column if not exists defaults_version int not null default 11;
 
--- New features get a plan once: the accountant pack is Pro, the others Plus.
 update public.app_settings
    set feature_tiers = feature_tiers || '{"tax_pack": "pro", "month_report": "plus", "challenges": "plus"}'::jsonb,
        premium_features = array(select jsonb_object_keys(feature_tiers || '{"tax_pack": "pro", "month_report": "plus", "challenges": "plus"}'::jsonb)),
        defaults_version = 12
  where defaults_version < 12;
 
--- Premium settings in one go. cfg holds any of: paywall, bypass, feature_tiers, plans,
--- trial_days, nudge_days, promo_codes, pay_link, portal.
 create or replace function public.admin_update_premium(cfg jsonb) returns void
 language plpgsql security definer set search_path = public as $$
 declare

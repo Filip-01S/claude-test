@@ -1,6 +1,5 @@
 import { LANGS, lang, setLang } from '../lib/i18n';
 
-/** English / Polski switch. Choosing one reloads the app in that language. */
 export function LanguagePicker({ compact = false }: { compact?: boolean }) {
   const cur = lang();
   if (compact)

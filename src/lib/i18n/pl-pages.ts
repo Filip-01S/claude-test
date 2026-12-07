@@ -1,6 +1,4 @@
-/** Polish – pages. Keys are the English text. */
 export const plPages: Record<string, string | string[]> = {
-  // AccessGate
   "Contact": "Kontakt",
   "Terms": "Regulamin",
   "Privacy": "Prywatność",
@@ -38,7 +36,6 @@ export const plPages: Record<string, string | string[]> = {
   "Those don't match.": "Hasła się nie zgadzają.",
   "Save password": "Zapisz hasło",
 
-  // Admin
   "never": "nigdy",
   "today": "dziś",
   "yesterday": "wczoraj",
@@ -119,7 +116,6 @@ export const plPages: Record<string, string | string[]> = {
   "approved": "zatwierdzone",
   "declined": "odrzucone",
 
-  // AdminInbox
   "Marked resolved": "Oznaczono jako rozwiązane",
   "Acknowledged": "Potwierdzono otrzymanie",
   "Reopened": "Otwarto ponownie",
@@ -144,7 +140,6 @@ export const plPages: Record<string, string | string[]> = {
   "Admins": "Administratorzy",
   "Declined": "Odrzucone",
 
-  // Debt planner
   "Debt": "Długi",
   "Debt payoff planner": "Plan spłaty długów",
   "Add your credit cards and loans as accounts (with what you owe) and Kasa will plan the fastest, cheapest way to clear them.": "Dodaj karty kredytowe i pożyczki jako konta (z kwotą zadłużenia), a Kasa zaplanuje najszybszy i najtańszy sposób ich spłaty.",
@@ -167,7 +162,6 @@ export const plPages: Record<string, string | string[]> = {
   "Both orders cost about the same here – pick whichever keeps you motivated.": "Obie kolejności kosztują tu podobnie – wybierz tę, która lepiej Cię motywuje.",
   "Estimates only, assuming rates stay the same and no new borrowing.": "To tylko szacunki – zakładają stałe oprocentowanie i brak nowych pożyczek.",
 
-  // Bills
   "{n} day overdue|{n} days overdue": ["{n} dzień po terminie", "{n} dni po terminie", "{n} dni po terminie"],
   "Due today": "Termin dziś",
   "Tomorrow": "Jutro",
@@ -199,7 +193,6 @@ export const plPages: Record<string, string | string[]> = {
   "How often": "Jak często",
   "Log it as spending automatically on the due date (for direct debits and standing orders)": "Zapisuj automatycznie jako wydatek w dniu płatności (dla poleceń zapłaty i zleceń stałych)",
 
-  // Goals
   "Saved across all goals": "Odłożone na wszystkie cele",
   "of {0} target": "z celu {0}",
   "New goal": "Nowy cel",
@@ -221,7 +214,6 @@ export const plPages: Record<string, string | string[]> = {
   "Saved so far (£)": "Odłożone do tej pory (£)",
   "Target date (optional)": "Data docelowa (opcjonalnie)",
 
-  // Install
   "Add Kasa to your home screen": "Dodaj Kasę do ekranu początkowego",
   "It opens full-screen like any other app – no App Store needed, and nothing to update.": "Otwiera się na pełnym ekranie jak każda aplikacja – bez App Store i bez aktualizacji.",
   "Kasa is already on your home screen. 🎉": "Kasa jest już na ekranie początkowym. 🎉",
@@ -252,7 +244,6 @@ export const plPages: Record<string, string | string[]> = {
   "Send someone a link that shows them how to add Kasa to their home screen. They'll still need to request an account.": "Wyślij komuś link z instrukcją dodania Kasy do ekranu początkowego. Ta osoba nadal musi poprosić o konto.",
   "Share install link": "Udostępnij link",
 
-  // Login
   "Use at least 10 characters for your password.": "Hasło musi mieć co najmniej 10 znaków.",
   "The passwords don't match.": "Hasła się nie zgadzają.",
   "Please confirm you are 18 or over and agree to the terms.": "Potwierdź, że masz ukończone 18 lat i akceptujesz regulamin.",
@@ -296,7 +287,6 @@ export const plPages: Record<string, string | string[]> = {
   "{0} · {1} · No cookies or tracking": "{0} · {1} · Bez cookies i śledzenia",
   "📲 Add Kasa to your home screen": "📲 Dodaj Kasę do ekranu początkowego",
 
-  // Months
   "same as last month": "tak samo jak w zeszłym miesiącu",
   "{0} {1}% vs last month": "{0} {1}% wobec zeszłego miesiąca",
   "Month": "Miesiąc",
@@ -330,7 +320,6 @@ export const plPages: Record<string, string | string[]> = {
   "Add some income or spending to see monthly analytics.": "Dodaj przychody lub wydatki, aby zobaczyć analizę miesięczną.",
   "Comparisons appear once you have a previous month logged.": "Porównania pojawią się, gdy zapiszesz poprzedni miesiąc.",
 
-  // RulesSettings
   "Rule added": "Reguła dodana",
   "Recategorised {n} entry|Recategorised {n} entries": ["Zmieniono kategorię {n} wpisu", "Zmieniono kategorię {n} wpisów", "Zmieniono kategorię {n} wpisów"],
   "Categorisation rules": "Reguły kategorii",
@@ -348,7 +337,6 @@ export const plPages: Record<string, string | string[]> = {
     "Zastosuj do {n} istniejących wpisów",
   ],
 
-  // Savings
   "Potential": "Potencjał",
   "Targets": "Limity",
   "Goals": "Cele",
@@ -396,7 +384,6 @@ export const plPages: Record<string, string | string[]> = {
   "{0} this month": "{0} w tym miesiącu",
   "no target": "bez limitu",
 
-  // Settings
   "Appearance": "Wygląd",
   "Auto": "Auto",
   "Light": "Jasny",
@@ -487,7 +474,6 @@ export const plPages: Record<string, string | string[]> = {
   "New source": "Nowe źródło",
   "Tap a name to rename it.": "Dotknij nazwy, aby ją zmienić.",
 
-  // Transactions
   "Search spending – e.g. Amazon": "Szukaj wydatków – np. Amazon",
   "Search income": "Szukaj przychodów",
   "Search": "Szukaj",
@@ -504,7 +490,6 @@ export const plPages: Record<string, string | string[]> = {
   "Nothing here for this month. Tap + to add income.": "Brak wpisów w tym miesiącu. Dotknij +, aby dodać przychód.",
   "counts for {0}": "liczy się do {0}",
 
-  // SettingsExtras
   "Paydays": "Dni wypłat",
   "Countdown to your next pay and how much you can spend per day. Add one for each way you're paid.": "Odliczanie do kolejnej wypłaty i ile możesz wydać dziennie. Dodaj osobno każde źródło wypłaty.",
   "Payday countdown": "Odliczanie do wypłaty",
@@ -563,7 +548,6 @@ export const plPages: Record<string, string | string[]> = {
   "&category=Groceries": "&category=Groceries",
   "Try it: open a £4.50 coffee entry": "Wypróbuj: otwórz wpis „kawa” za £4.50",
 
-  // Tax
   "Tax pot set up": "Rezerwa podatkowa utworzona",
   "Added {0} to your tax pot": "Dodano {0} do rezerwy podatkowej",
   "Tax pot · {0} tax year": "Rezerwa podatkowa · rok podatkowy {0}",
@@ -590,7 +574,6 @@ export const plPages: Record<string, string | string[]> = {
   "{0}% of company income": "{0}% przychodów spółki",
   "Start tax pot": "Utwórz rezerwę podatkową",
 
-  // YearReview
   "Nothing logged in {0} yet.": "W roku {0} nic jeszcze nie zapisano.",
   "{0}, all told": "{0} – podsumowanie",
   "kept{0}": "odłożono{0}",
@@ -614,7 +597,6 @@ export const plPages: Record<string, string | string[]> = {
   "Where you spent most": "Gdzie wydałeś(-aś) najwięcej",
   "{n} time · avg {avg}|{n} times · avg {avg}": ["{n} raz · śr. {avg}", "{n} razy · śr. {avg}", "{n} razy · śr. {avg}"],
 
-  // Default category / source names (saved for new Polish accounts)
   "Groceries": "Zakupy spożywcze",
   "Eating out": "Jedzenie na mieście",
   "Transport": "Transport",
@@ -628,10 +610,8 @@ export const plPages: Record<string, string | string[]> = {
   "Freelance": "Zlecenia",
   "Limited company": "Spółka (limited company)",
 
-  // Storage list
   "Remembers the language you chose.": "Zapamiętuje wybrany język.",
 
-  // Database / server messages (shown via errorText)
   "Only an admin can do that": "Tylko administrator może to zrobić",
   "Two-factor sign-in needed for admin actions": "Działania administratora wymagają logowania dwuetapowego",
   "You can't revoke your own access": "Nie możesz cofnąć własnego dostępu",

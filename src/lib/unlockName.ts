@@ -1,7 +1,6 @@
 import { t } from './i18n';
 import { deviceUnlock } from './lock';
 
-/** The name of this device's unlock, for buttons and settings ("Face ID", "Windows Hello PIN"…). */
 export function unlockName(): string {
   switch (deviceUnlock()) {
     case 'faceid':

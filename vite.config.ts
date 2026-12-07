@@ -2,7 +2,6 @@ import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
-/** Daily "log your spending" reminders as calendar files (one per half hour), emitted at build time. */
 function reminderCalendars(): Plugin {
   const ics = (hh: string, mm: string) =>
     [
@@ -39,7 +38,6 @@ function reminderCalendars(): Plugin {
   };
 }
 
-/** Only when the optional CAPTCHA is configured: let the Cloudflare Turnstile widget load. */
 function captchaCsp(): Plugin {
   let on = false;
   return {
@@ -55,7 +53,6 @@ function captchaCsp(): Plugin {
   };
 }
 
-/** The website's contact section shows the optional contact email (a build variable, never committed). */
 function siteContactEmail(): Plugin {
   let email = '';
   return {
@@ -74,13 +71,11 @@ function siteContactEmail(): Plugin {
   };
 }
 
-// GitHub Pages serves the app from /<repo-name>/
 const base = process.env.VITE_BASE ?? '/claude-test/';
 
 export default defineConfig({
   base,
   build: {
-    // The app, the website in front of it (welcome/) and the owner's admin page (admin/).
     rollupOptions: { input: { main: 'index.html', welcome: 'welcome/index.html', admin: 'admin/index.html' } },
   },
   plugins: [
@@ -110,13 +105,9 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
-        // Shows push notifications (bills due, payday, overdue invoices).
         importScripts: ['push-sw.js'],
-        // The PDF reader is only needed when importing a statement; don't make every install download it.
         globIgnores: ['**/pdf.worker*', '**/pdf-*.js', '**/pdfImport-*.js', '**/invoicePdf-*.js', '**/splash/**', '**/push-sw.js', '**/welcome/**', '**/admin/**', '**/assets/admin-*', '**/assets/phone-*', '**/assets/welcome-*', '**/assets/site-*'],
         navigateFallback: `${base}index.html`,
-        // Never cache Supabase API responses – financial data always comes live.
-        // Let calendar files and the website load as real pages rather than the app shell.
         navigateFallbackDenylist: [/^\/rest\//, /^\/auth\//, /\/reminders\//, /\.ics$/, /\/welcome\//, /\/admin\//],
       },
     }),

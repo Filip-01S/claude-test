@@ -5,7 +5,6 @@ import { Icon } from './ui';
 
 const KEY = 'announcement-dismissed';
 
-/** The message the admin posted in Admin → Announcements. Each one can be dismissed once. */
 export function AnnouncementBanner() {
   const { settings } = usePremium();
   const a = settings?.announcement;
@@ -22,7 +21,6 @@ export function AnnouncementBanner() {
     try {
       localStorage.setItem(KEY, String(a.id));
     } catch {
-      /* private mode */
     }
     setHidden(String(a.id));
   };

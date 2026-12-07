@@ -1,8 +1,6 @@
-/** Polish – Premium, payments and related legal text. Keys are the English text. */
 export const plPremium: Record<string, string | string[]> = {
   "4 December 2026": "4 grudnia 2026",
 
-  // Feature names and pitches
   "Cash-flow forecast": "Prognoza przepływów",
   "See your balance for the next 3 months and get warned before you go overdrawn.": "Zobacz saldo na najbliższe 3 miesiące i dostań ostrzeżenie, zanim wejdziesz w debet.",
   "The fastest, cheapest way to clear credit cards and loans, with a debt-free date.": "Najszybszy i najtańszy sposób spłaty kart i pożyczek – z datą, kiedy będziesz bez długów.",
@@ -17,7 +15,6 @@ export const plPremium: Record<string, string | string[]> = {
   "Automatic entries": "Automatyczne wpisy",
   "Direct debits and pay logged for you on the day.": "Polecenia zapłaty i wypłata zapisywane za Ciebie w dniu płatności.",
 
-  // Teaser / upgrade
   "Premium": "Premium",
   "Unlock with Premium · {0}": "Odblokuj w Premium · {0}",
   "Kasa Premium": "Kasa Premium",
@@ -30,7 +27,6 @@ export const plPremium: Record<string, string | string[]> = {
   "Continue to secure payment": "Przejdź do bezpiecznej płatności",
   "Premium isn’t on sale just yet – check back soon.": "Premium nie jest jeszcze dostępne – zajrzyj wkrótce.",
 
-  // Settings card
   "Premium for life": "Premium dożywotnio",
   "Premium until {0} (cancelled)": "Premium do {0} (anulowane)",
   "Premium – renews {0}": "Premium – odnowienie {0}",
@@ -42,7 +38,6 @@ export const plPremium: Record<string, string | string[]> = {
   "See Premium · {0}": "Zobacz Premium · {0}",
   "Manage or cancel subscription": "Zarządzaj subskrypcją lub ją anuluj",
 
-  // Admin
   "for life": "dożywotnio",
   "until {0}": "do {0}",
   "none": "brak",
@@ -63,7 +58,6 @@ export const plPremium: Record<string, string | string[]> = {
   "Stripe customer portal link": "Link do portalu klienta Stripe",
   "Save premium settings": "Zapisz ustawienia Premium",
 
-  // Privacy notice
   "{0} if you subscribe: your Premium status, renewal date and Stripe customer and subscription ids – never your card details.":
     "{0} jeśli wykupisz subskrypcję: status Premium, data odnowienia oraz identyfikatory klienta i subskrypcji w Stripe – nigdy dane Twojej karty.",
   "Premium:": "Premium:",
@@ -73,7 +67,6 @@ export const plPremium: Record<string, string | string[]> = {
     "{0} (Stripe Payments Europe / Stripe, Inc.) pobiera płatność, jeśli wykupisz Premium. Stripe obsługuje dane Twojej karty – my ich nigdy nie widzimy – i sam odpowiada za dane płatnicze, które musi przechowywać zgodnie z prawem. Otrzymujemy identyfikatory klienta i subskrypcji w Stripe oraz informację, czy subskrypcja jest aktywna.",
   "Stripe": "Stripe",
 
-  // Terms
   "6. The service and Premium": "6. Usługa i Premium",
   "Kasa's core features are free. Some extra features are part of Kasa Premium, a monthly subscription. The price and what's included are shown before you pay.":
     "Podstawowe funkcje Kasy są bezpłatne. Niektóre dodatkowe funkcje należą do Kasa Premium – miesięcznej subskrypcji. Cenę i zakres zobaczysz przed zapłatą.",
@@ -86,7 +79,6 @@ export const plPremium: Record<string, string | string[]> = {
   "If we ever close Kasa entirely, we'll give you at least 30 days' notice so you can export your data, and refund any Premium you've paid for but not used.":
     "Jeśli kiedykolwiek całkowicie zamkniemy Kasę, uprzedzimy Cię co najmniej 30 dni wcześniej, abyś mógł(-a) wyeksportować dane, i zwrócimy pieniądze za opłacone, a niewykorzystane Premium.",
 
-  // Device unlock names
   "Unlock with {0}": "Odblokuj: {0}",
   "Can't use {0}? Log out and sign in with your password": "Nie możesz użyć opcji {0}? Wyloguj się i zaloguj hasłem",
   "Face ID": "Face ID",
@@ -104,14 +96,12 @@ export const plPremium: Record<string, string | string[]> = {
   "Lock setup was cancelled": "Konfiguracja blokady została anulowana",
   "Lock with {0}": "Blokada: {0}",
   "Asks for {0} when you open Kasa, and again after a minute in the background.": "Prosi o {0} przy otwieraniu Kasy i ponownie po minucie w tle.",
-  // Stripe checkout and portal
   "Opening secure payment…": "Otwieranie bezpiecznej płatności…",
   "You already have a Premium subscription. Manage it in Settings → Premium.": "Masz już subskrypcję Premium. Zarządzaj nią w Ustawieniach → Premium.",
   "Couldn’t open the payment page. Please try again.": "Nie udało się otworzyć strony płatności. Spróbuj ponownie.",
   "Couldn’t open the subscription page. Please try again.": "Nie udało się otworzyć strony subskrypcji. Spróbuj ponownie.",
   "Your last Premium payment didn’t go through. Update your card to keep Premium.": "Ostatnia płatność za Premium nie przeszła. Zaktualizuj kartę, żeby zachować Premium.",
   "Update card": "Zaktualizuj kartę",
-  // Premium prompts
   "Go Premium": "Przejdź na Premium",
   "Get more out of Kasa": "Wyciśnij więcej z Kasy",
   "Welcome to Premium": "Witaj w Premium",
@@ -122,7 +112,6 @@ export const plPremium: Record<string, string | string[]> = {
   "The paywall is off, so nobody sees Premium or locked features. Turn it on in Admin → Premium.": "Paywall jest wyłączony, więc nikt nie widzi Premium ani zablokowanych funkcji. Włącz go w Admin → Premium.",
   "optional": "opcjonalnie",
   "Leave both links empty when the stripe-billing function is set up. Kasa then makes a checkout page for each person and opens their own portal. The links are only used as a backup.": "Zostaw oba linki puste, jeśli funkcja stripe-billing jest skonfigurowana. Kasa sama utworzy stronę płatności dla każdej osoby i otworzy jej własny portal. Linki służą tylko jako zapasowe.",
-  // Admin page and free-user preview
   "Preview the app as a free user": "Podgląd aplikacji jako użytkownik bezpłatny",
   "Only in this browser, for your own account: Premium is treated as off and every Premium feature is locked, even while the paywall is off. Open tabs of the app update straight away. Nobody else is affected.": "Tylko w tej przeglądarce i dla Twojego konta: Premium jest traktowane jako wyłączone, a wszystkie funkcje Premium są zablokowane, nawet gdy paywall jest wyłączony. Otwarte karty aplikacji zmieniają się od razu. Nie dotyczy to nikogo innego.",
   "Previewing as a free user": "Podgląd jako użytkownik bezpłatny",

@@ -33,12 +33,10 @@ function normalise<K extends TableName>(table: K, row: Record<string, unknown>):
   return row as unknown as Tables[K];
 }
 
-/** Rows go out encrypted (when end-to-end encryption is on) and come back readable. */
 const seal = (table: TableName, row: unknown, current?: unknown) =>
   encryptRow(table, row as Record<string, unknown>, current as Record<string, unknown> | undefined);
 const open = async <K extends TableName>(table: K, row: unknown) => normalise(table, await decryptRow(table, row as Record<string, unknown>));
 
-/** Fetch every row (PostgREST caps responses at 1000 rows, so page through). */
 async function fetchAll<K extends TableName>(table: K): Promise<Tables[K][]> {
   const pageSize = 1000;
   const out: Tables[K][] = [];
@@ -54,21 +52,17 @@ async function fetchAll<K extends TableName>(table: K): Promise<Tables[K][]> {
 }
 
 interface DataCtx extends Store {
-  /** Entries added while offline, waiting to be sent. */
   pendingCount: number;
   loading: boolean;
   error: string | null;
   reload: () => Promise<void>;
   insert: <K extends TableName>(table: K, row: Partial<Tables[K]>) => Promise<Tables[K]>;
   update: <K extends TableName>(table: K, id: string, patch: Partial<Tables[K]>) => Promise<Tables[K]>;
-  /** Insert many rows in batches (used by CSV import). */
   insertMany: <K extends TableName>(table: K, rows: Partial<Tables[K]>[]) => Promise<Tables[K][]>;
   remove: (table: TableName, id: string) => Promise<void>;
   categoryById: Map<string, Category>;
   sourceById: Map<string, IncomeSource>;
-  /** Stable colour for a category (matches the dashboard chart). */
   categoryColor: (id: string | null | undefined) => string;
-  /** Permanently delete every row this user owns, then restore default lists. */
   clearAll: () => Promise<void>;
 }
 
@@ -77,7 +71,6 @@ const ALL_TABLES: TableName[] = ['expenses', 'income', 'bills', 'savings_goals',
 
 const Ctx = createContext<DataCtx | null>(null);
 
-// ---- Offline queue: new spending/income added without a connection is kept on this device and sent later.
 type Pending = { tempId: string; table: 'expenses' | 'income'; row: Record<string, unknown> };
 const PENDING_KEY = 'pending-entries';
 const readPending = (): Pending[] => {
@@ -93,7 +86,6 @@ const writePending = (p: Pending[]) => {
     if (p.length) localStorage.setItem(PENDING_KEY, JSON.stringify(p));
     else localStorage.removeItem(PENDING_KEY);
   } catch {
-    /* storage unavailable */
   }
 };
 const isNetworkError = (e: { message?: string } | null | undefined) =>
@@ -147,8 +139,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
       ]);
       let next: Store = { categories, income_sources, income, expenses, bills, savings_goals };
 
-      // First run: seed the editable lists with sensible defaults.
-      // (ignoreDuplicates + re-fetch keeps this safe if it ever runs twice at once.)
       if (categories.length === 0 && expenses.length === 0 && bills.length === 0) {
         const { error } = await supabase
           .from('categories')
@@ -181,7 +171,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
     void reload();
   }, [reload]);
 
-  // Send anything saved offline as soon as we're back online (and on start-up).
   const flushing = useRef(false);
   const flush = useCallback(async () => {
     if (flushing.current || !navigator.onLine) return;
@@ -191,8 +180,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     try {
       for (const p of queue) {
         const { data, error } = await supabase.from(p.table).insert((await seal(p.table, p.row)) as never).select().single();
-        // 23505 = already saved (e.g. sent from another tab or just before a reload) – nothing more to do.
-        if (error && error.code !== '23505') break; // still offline or a real error – try again later
+        if (error && error.code !== '23505') break;
         const created = error ? normalise(p.table, pendingRow(p)) : await open(p.table, data);
         writePending(readPending().filter((x) => x.tempId !== p.tempId));
         setStore((s) => ({ ...s, [p.table]: sortRows(p.table, (s[p.table] as { id: string }[]).map((r) => (r.id === p.tempId ? created : r)) as never) }));
@@ -217,8 +205,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const insert = useCallback(async <K extends TableName>(table: K, row: Partial<Tables[K]>) => {
     const { data, error } = await supabase.from(table).insert((await seal(table, row)) as never).select().single();
     if (error && (table === 'expenses' || table === 'income') && isNetworkError(error)) {
-      // Offline: keep it on this device and show it straight away.
-      // The entry gets its permanent id now, so if it's ever sent twice the database rejects the copy.
       const id = (row as { id?: string }).id ?? crypto.randomUUID();
       const p: Pending = { tempId: id, table, row: { ...(row as Record<string, unknown>), id } };
       const queue = [...readPending(), p];
@@ -279,16 +265,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }
     const { data: gone, error } = await supabase.from(table).delete().eq('id', id).select();
     if (error) throw error;
-    // A deleted entry's receipt photo goes too (best effort: a leftover file is only ever visible to its owner).
     const receipt = (gone?.[0] as { receipt?: string | null } | undefined)?.receipt;
     if (receipt) void removeReceipts([receipt]).catch(() => {});
     setStore((s) => ({ ...s, [table]: (s[table] as { id: string }[]).filter((r) => r.id !== id) }));
   }, []);
 
   const clearAll = useCallback(async () => {
-    // Receipt photos first, while the entries still point at them.
     await removeAllReceipts();
-    // RLS limits every delete to the signed-in user's own rows.
     for (const t of ALL_TABLES) {
       const { error } = await supabase.from(t).delete().not('id', 'is', null);
       if (error) throw error;
@@ -301,7 +284,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const value = useMemo<DataCtx>(
     () => {
       const index = new Map(store.categories.map((c, i) => [c.id, i]));
-      // Default category/source names are shown in the app's language.
       const categories = store.categories.map((c) => ({ ...c, name: displayName(c.name) }));
       const income_sources = store.income_sources.map((x) => ({ ...x, name: displayName(x.name) }));
       return {

@@ -9,7 +9,6 @@ import { PremiumTeaser, usePremium } from '../lib/premium';
 
 export const useBillsPot = () => useMeta('bills_pot', normaliseBillsPot);
 
-/** Yearly-bills pot: put a little aside each month so once-a-year bills are never a shock. */
 export function BillsPotCard() {
   const { bills } = useData();
   const [pot, setPot] = useBillsPot();

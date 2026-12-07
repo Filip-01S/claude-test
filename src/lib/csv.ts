@@ -5,7 +5,6 @@ import { t } from './i18n';
 function cell(v: unknown): string {
   if (v === null || v === undefined) return '';
   const s = String(v);
-  // Quote when needed; neutralise spreadsheet formula injection.
   const safe = /^[=+\-@\t\r]/.test(s) && !/^-?\d/.test(s) ? `'${s}` : s;
   return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
@@ -21,14 +20,12 @@ interface All {
   savings_goals: SavingsGoal[];
   categoryById: Map<string, Category>;
   sourceById: Map<string, IncomeSource>;
-  /** Budget month (YYYY-MM) each entry counts towards. */
   incomeMonth?: (i: Income) => string;
   expenseMonth?: (e: Expense) => string;
 }
 
 const ym = (s: string | undefined) => (s ? `${s.slice(5, 7)}/${s.slice(0, 4)}` : '');
 
-/** One spreadsheet-friendly file containing every record. */
 export function exportAllCSV(d: All): string {
   const header = [
     t("Type"),
@@ -56,8 +53,6 @@ export function exportAllCSV(d: All): string {
   return toCSV(header, rows);
 }
 
-/** Save a file. On iPhone (incl. home-screen app) the share sheet is the most reliable route. */
-/** File names: plain letters only – some browsers drop names with accents (Ż, ł…) and save "download". */
 export const safeFileName = (name: string) =>
   name
     .replace(/[łŁ]/g, (c) => (c === 'ł' ? 'l' : 'L'))
@@ -69,7 +64,6 @@ export const safeFileName = (name: string) =>
 
 export async function saveFile(filename: string, content: string | Uint8Array, type = 'text/csv') {
   filename = safeFileName(filename);
-  // CSVs get a byte-order mark so Excel reads £ correctly. Binary (e.g. PDF) is saved as-is.
   const blob =
     typeof content === 'string'
       ? new Blob([type === 'text/csv' ? '\uFEFF' + content : content], { type: `${type};charset=utf-8` })

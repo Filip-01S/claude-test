@@ -1,4 +1,3 @@
-// Invite friends (referrals) and gift codes (migration 015).
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { money, plansOf, usePremium, type Tier } from '../lib/premium';
@@ -17,11 +16,9 @@ async function shareText(text: string, url: string | undefined, copied: string, 
       toast({ text: copied });
     }
   } catch {
-    /* cancelled */
   }
 }
 
-/** After signing in: claim the invite link this person arrived with, once. */
 export function ClaimReferral() {
   const { profile } = useProfile();
   useEffect(() => {
@@ -34,12 +31,10 @@ export function ClaimReferral() {
     }
     if (!code) return;
     void supabase.rpc('claim_referral', { code }).then(({ error }) => {
-      // Keep it for next time only if the request didn't get through.
       if (!error || !/fetch|network/i.test(error.message)) {
         try {
           localStorage.removeItem('kasa-ref');
         } catch {
-          /* ignore */
         }
       }
     });
@@ -47,7 +42,6 @@ export function ClaimReferral() {
   return null;
 }
 
-/** Settings: your invite link. */
 export function ReferralCard() {
   const { settings } = usePremium();
   const toast = useToast();
@@ -63,7 +57,6 @@ export function ReferralCard() {
       .select('referrer, rewarded_at')
       .then(({ data }) => {
         const mine = (data ?? []) as { referrer: string; rewarded_at: string | null }[];
-        // Rows where I'm the one who was invited don't count.
         void supabase.auth.getSession().then(({ data: s }) => {
           const me = s.session?.user.id;
           const list = mine.filter((r) => r.referrer === me);
@@ -113,7 +106,6 @@ async function myGifts(): Promise<Gift[]> {
 
 const monthsText = (n: number) => tp(n, '{n} month', '{n} months');
 
-/** Settings: buy a gift, see codes you bought, or redeem one. */
 export function GiftCard() {
   const { settings, reload } = usePremium();
   const { profile, refresh } = useProfile();
@@ -246,7 +238,6 @@ function BuyGift({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** Back from paying for a gift: show the new code once the webhook has made it. */
 export function GiftThanks() {
   const { settings } = usePremium();
   const [open, setOpen] = useState(() => location.hash === '#gift-thanks');

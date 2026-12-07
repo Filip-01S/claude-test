@@ -8,5 +8,4 @@ import { plMore } from './pl-more';
 import { plPlans } from './pl-plans';
 import { plExtras } from './pl-extras';
 
-/** Polish translations: English text → Polish (plural entries hold [one, few, many]). */
 export const pl: Record<string, string | string[]> = { ...plApp, ...plPages, ...plLegal, ...plPremium, ...plInvoices, ...plE2E, ...plMore, ...plPlans, ...plExtras };

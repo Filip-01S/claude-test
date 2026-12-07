@@ -3,7 +3,6 @@ import { ACCENTS, applyAccent, saveAccent, savedAccent, type AccentId } from '..
 import { LockBadge, usePremium } from '../lib/premium';
 import { t } from '../lib/i18n';
 
-/** Keeps the colour theme in step with the plan: back to Classic while it's locked or switched off. */
 export function AccentSync() {
   const { locked, enabled, ready } = usePremium();
   const off = !enabled('themes') || locked('themes');
@@ -13,7 +12,6 @@ export function AccentSync() {
   return null;
 }
 
-/** Settings → Appearance: choose a colour (Premium). */
 export function AccentPicker() {
   const { locked, enabled, openUpgrade } = usePremium();
   const [accent, setAccent] = useState<AccentId>(savedAccent);

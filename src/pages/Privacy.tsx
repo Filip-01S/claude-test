@@ -2,7 +2,6 @@ import { Icon } from '../components/ui';
 import { CONTACT_EMAIL, OPERATOR_NAME, POLICY_UPDATED, operatorLabel } from '../lib/legal';
 import { t, tx, lang } from '../lib/i18n';
 
-/** Device-storage keys the app uses – kept here so the policy and the code stay in step. */
 export const STORAGE_ITEMS: { key: string; purpose: string }[] = [
   { key: 'pocket-ledger-auth', purpose: t('Keeps you signed in on this device (removed when you log out).') },
   { key: 'lang', purpose: t('Remembers the language you chose.') },

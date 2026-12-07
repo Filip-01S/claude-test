@@ -6,7 +6,6 @@ import { t, tp } from '../lib/i18n';
 import { Icon, Sheet, errorText, useToast } from './ui';
 import { PremiumTeaser, usePremium } from '../lib/premium';
 
-/** Title, explanation and official page for each date. */
 export function ukDateText(id: UkDateId): { title: string; detail: string; link: string } {
   switch (id) {
     case 'sa-return':
@@ -35,7 +34,6 @@ export function ukDateText(id: UkDateId): { title: string; detail: string; link:
 export const whenText = (days: number) =>
   days === 0 ? t('Today') : days === 1 ? t('Tomorrow') : days > 0 ? tp(days, 'in {n} day', 'in {n} days') : tp(-days, '{n} day ago', '{n} days ago');
 
-/** Bills page: UK deadlines and renewals coming up. */
 export function UkDatesCard() {
   const [prefs, setPrefs] = useMeta('uk_dates', normaliseUkDates);
   const [editing, setEditing] = useState(false);

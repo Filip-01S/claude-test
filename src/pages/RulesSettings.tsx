@@ -5,7 +5,6 @@ import { useData } from '../lib/data';
 import { useMeta } from '../lib/meta';
 import { t, tp } from '../lib/i18n';
 
-/** "Anything containing GREGGS → Eating out" – applied to imports, Siri logging and (on request) existing entries. */
 export function RulesSettings() {
   const { categories, expenses, update } = useData();
   const [rules, setRules] = useMeta('category_rules', normaliseRules);

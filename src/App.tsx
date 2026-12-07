@@ -86,15 +86,12 @@ export default function App() {
       if (t === 'system') localStorage.removeItem('theme');
       else localStorage.setItem('theme', t);
     } catch {
-      /* private mode */
     }
   };
 
-  // Privacy notice and terms: overlays reachable from anywhere (including the login screen) via #privacy / #terms.
   type LegalPage = 'privacy' | 'terms' | 'install';
   const hashPage = (): LegalPage | null =>
     location.hash === '#privacy' ? 'privacy' : location.hash === '#terms' ? 'terms' : location.hash === '#install' && !isStandalone() ? 'install' : null;
-  // Opened from the home screen with an old #install link: nothing to show.
   if (location.hash === '#install' && isStandalone()) history.replaceState(null, '', location.pathname);
   const [legalPage, setLegalPage] = useState<LegalPage | null>(hashPage);
   const [returnHash, setReturnHash] = useState('');
@@ -146,7 +143,6 @@ export default function App() {
 
   return (
     <ToastProvider>
-      {/* key: wipe all in-memory data if the user changes */}
       <ProfileProvider key={`p-${session.user.id}`} userId={session.user.id}>
       <AccessGate email={session.user.email ?? ''} onTerms={openTerms} onPrivacy={openPrivacy}>
       <E2EGate userId={session.user.id} metaConfig={session.user.user_metadata?.e2e}>
@@ -191,14 +187,12 @@ function Shell({ email, theme, setTheme, onPrivacy, onTerms }: { email: string; 
   const [rules] = useMeta('category_rules', normaliseRules);
   useAutoLog();
   useReminderSync();
-  // Decide once, when data first loads – adding bills during set-up mustn't close it.
   const needsOnboarding = useNeedsOnboarding();
   const [onboarding, setOnboarding] = useState<boolean | null>(null);
   useEffect(() => {
     if (!loading && !error && onboarding === null) setOnboarding(needsOnboarding);
   }, [loading, error, needsOnboarding, onboarding]);
 
-  // Deep links for Siri/Shortcuts: #add?amount=4.50&note=Coffee[&category=Groceries][&type=income][&save=1]
   useEffect(() => {
     if (loading || error) return;
     const handle = () => {
@@ -242,8 +236,6 @@ function Shell({ email, theme, setTheme, onPrivacy, onTerms }: { email: string; 
   }, [tab]);
 
   function openQuickAdd() {
-    // iOS only shows the keyboard if focus happens inside the tap handler.
-    // Focus a hidden input now; the sheet then moves focus to the amount field.
     rememberOpener(document.activeElement);
     primer.current?.focus();
     setEntry({ kind: tab === 'income' ? 'income' : 'expense' });
@@ -331,7 +323,6 @@ function Shell({ email, theme, setTheme, onPrivacy, onTerms }: { email: string; 
                   try {
                     sessionStorage.setItem('income-view', 'invoices');
                   } catch {
-                    /* ignore */
                   }
                   setTab('income');
                 }}

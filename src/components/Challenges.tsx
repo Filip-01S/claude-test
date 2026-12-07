@@ -14,7 +14,6 @@ const TYPES: { type: ChallengeType; title: () => string; about: () => string }[]
   { type: 'roundup', title: () => t('Round-ups'), about: () => t('Round every purchase up to the next pound and put the change into a goal.') },
 ];
 
-/** Goals page: savings challenges. */
 export function Challenges() {
   const { locked, enabled } = usePremium();
   const [list, setList] = useMeta('challenges', read);

@@ -1,8 +1,7 @@
-/** Month-end review: what happened last month, in a few lines. Pure, so it's easy to test. */
 import { shiftMonth } from './format';
 
 export interface ReviewInput<E extends { amount: number; category_id: string | null; date: string }, I extends { amount: number; date: string }> {
-  month: string; // YYYY-MM
+  month: string;
   expenses: E[];
   income: I[];
   expenseMonth: (e: E) => string;
@@ -12,9 +11,9 @@ export interface ReviewInput<E extends { amount: number; category_id: string | n
 }
 
 export interface CatLine {
-  id: string; // category id, or '' for uncategorised
+  id: string;
   spent: number;
-  usual: number; // average of the 3 months before (0 if no history)
+  usual: number;
 }
 
 export interface Review {
@@ -24,13 +23,9 @@ export interface Review {
   kept: number;
   keptPct: number | null;
   prevSpending: number;
-  /** Top 3 categories by spending. */
   top: CatLine[];
-  /** Over budget, worst first. */
   over: (CatLine & { budget: number })[];
-  /** Biggest saving against the usual, if at least £10. */
   best: CatLine | null;
-  /** Biggest rise against the usual, if at least £10. */
   rise: CatLine | null;
   tip:
     | { kind: 'over'; id: string; weekly: number }
@@ -44,7 +39,7 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 
 export function monthReview<E extends { amount: number; category_id: string | null; date: string }, I extends { amount: number; date: string }>(a: ReviewInput<E, I>): Review {
   const months = [a.month, shiftMonth(a.month, -1), shiftMonth(a.month, -2), shiftMonth(a.month, -3)];
-  const byCat = new Map<string, number[]>(); // id -> [this, -1, -2, -3]
+  const byCat = new Map<string, number[]>();
   const hadSpending = [false, false, false, false];
   let spending = 0, prevSpending = 0;
   for (const e of a.expenses) {
@@ -88,7 +83,6 @@ export function monthReview<E extends { amount: number; category_id: string | nu
   return { month: a.month, income: r2(income), spending: r2(spending), kept, keptPct, prevSpending: r2(prevSpending), top, over, best, rise, tip };
 }
 
-/** Offer last month's review in the first 10 days of the new month, until it's dismissed. */
 export function reviewDue(todayIso: string, monthStartIso: string, lastMonth: string, seen: string | null, lastMonthHadSpending: boolean): boolean {
   if (!lastMonthHadSpending || seen === lastMonth) return false;
   const days = (Date.parse(todayIso) - Date.parse(monthStartIso)) / 864e5;

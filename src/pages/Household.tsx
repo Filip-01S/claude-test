@@ -8,7 +8,6 @@ import { money, parseAmount, today, ukDate } from '../lib/format';
 import { t, tp } from '../lib/i18n';
 import { Empty, Icon, Sheet, errorText, useToast } from '../components/ui';
 
-/** Spending → Household: a shared list with the people you live with, and who owes who. */
 export function HouseholdView() {
   const hh = useHousehold();
   const { profile } = useProfile();
@@ -174,7 +173,6 @@ function Members({ members, me, owner, invite, onInvite, onRemove, onLeave }: {
         toast({ text: t('Code copied') });
       }
     } catch {
-      /* cancelled */
     }
   };
   return (
@@ -241,7 +239,6 @@ function AddShared({ members, me, onClose, onSave }: {
     setBusy(true);
     try {
       await onSave({ kind: 'expense', paid_by: paidBy, shared_with: split, amount: value, date, note: note.trim() || null, category: null });
-      // Your share also counts as your own spending (kept privately, like any entry).
       if (mineToo && myShare > 0) await insert('expenses', { amount: myShare, date, note: note.trim() ? `${note.trim()} #household` : '#household', category_id: null });
       toast({ text: t('Shared with the household') });
       onClose();

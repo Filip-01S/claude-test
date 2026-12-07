@@ -21,7 +21,6 @@ export function useMonthReview(month: string): Review {
   );
 }
 
-/** Home: "How did November go?" for the first 10 days of a new month. */
 export function MonthReviewCard() {
   const last = shiftMonth(currentMonth(), -1);
   const { spendingRange } = useMonths();
@@ -50,7 +49,6 @@ export function MonthReviewCard() {
   );
 }
 
-/** Months page: review any month. */
 export function MonthReviewButton({ month }: { month: string }) {
   const review = useMonthReview(month);
   const [open, setOpen] = useState(false);

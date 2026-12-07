@@ -1,11 +1,9 @@
-// Admin: revenue overview, sign-up trend, feature switches and the in-app announcement.
 import { useEffect, useMemo, useState } from 'react';
 import { errorText, useToast } from '../components/ui';
 import { PREMIUM_FEATURES, money, plansOf, usePremium, type AppSettings, type Tier } from '../lib/premium';
 import { supabase } from '../lib/supabase';
 import { lang, locale, t, tp } from '../lib/i18n';
 
-/** The account fields the overview needs (from admin_list_users). */
 export interface AccountLite {
   id: string;
   created_at: string;
@@ -22,13 +20,11 @@ const live = (a: AccountLite) => a.premium_source === 'lifetime' || (!!a.premium
 const paying = (a: AccountLite) => a.premium_source === 'stripe' && live(a);
 const cancelling = (a: AccountLite) => a.stripe_status === 'cancel_at_period_end' || a.stripe_status === 'canceled';
 
-/** Who pays for what, and roughly what it brings in each month. */
 export function revenueOf(rows: AccountLite[], s: AppSettings | null) {
   const plans = plansOf(s);
   const subs = rows.filter(paying);
   const by = (tier: Tier, interval: 'month' | 'year') => subs.filter((a) => (a.premium_tier ?? 'plus') === tier && (a.premium_interval ?? 'month') === interval);
   const renewing = subs.filter((a) => !cancelling(a) && a.stripe_status !== 'trialing' && a.stripe_status !== 'past_due');
-  // Monthly recurring revenue: yearly plans count as a twelfth, trials and cancelled plans as nothing.
   const mrr = renewing.reduce((sum, a) => {
     const p = plans[a.premium_tier ?? 'plus'];
     return sum + ((a.premium_interval ?? 'month') === 'year' ? (p.yearly_amount ?? 0) / 12 : (p.monthly_amount ?? 0));
@@ -116,7 +112,6 @@ export function AdminRevenue({ rows }: { rows: AccountLite[] }) {
   );
 }
 
-/** New accounts per week for the last 12 weeks. */
 export function SignupTrend({ rows }: { rows: AccountLite[] }) {
   const weeks = useMemo(() => {
     const now = new Date();
@@ -147,7 +142,6 @@ export function SignupTrend({ rows }: { rows: AccountLite[] }) {
   );
 }
 
-/** Switch whole features off for everyone (they disappear from the app straight away). */
 export function AdminFeatureSwitches() {
   const { settings, reload } = usePremium();
   const toast = useToast();
@@ -191,7 +185,6 @@ export function AdminFeatureSwitches() {
   );
 }
 
-/** Post a message at the top of everyone's app. */
 export function AdminAnnouncement() {
   const { settings, reload } = usePremium();
   const toast = useToast();
@@ -265,8 +258,6 @@ export function AdminAnnouncement() {
   );
 }
 
-/** Referral reward and gift codes (migration 015). */
-/** Admin → Accounts: approve new accounts automatically, or by hand (migration 016). */
 export function AdminSignups({ onChange }: { onChange?: () => void }) {
   const { settings, reload } = usePremium();
   const toast = useToast();
@@ -385,7 +376,6 @@ const cash = (pence: number, cur: string) =>
   new Intl.NumberFormat(locale(), { style: 'currency', currency: cur.toUpperCase() }).format(pence / 100);
 const day = (s: number) => new Date(s * 1000).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' });
 
-/** One subscriber's Stripe billing (Admin → account): invoices, refund, cancel. Billing only, never entries. */
 export function AdminStripe({ target, email }: { target: string; email: string | null }) {
   const toast = useToast();
   const [d, setD] = useState<StripeDetails | null>(null);
@@ -473,11 +463,6 @@ export function AdminStripe({ target, email }: { target: string; email: string |
   );
 }
 
-/**
- * Emails through the send-email function (Resend), e.g. "your account is ready". Only once the
- * VITE_EMAILS build variable is on, so nothing is called before the function is deployed.
- * Never blocks or fails the admin action it follows.
- */
 export function sendEmail(body: { kind: 'approved'; target: string } | { kind: 'reply'; message: string }) {
   if (!import.meta.env?.VITE_EMAILS) return;
   void supabase.functions.invoke('send-email', { body: { ...body, lang: lang() } }).catch(() => undefined);

@@ -9,7 +9,6 @@ const normalise = (row: Record<string, unknown>): Iou => ({ ...(row as unknown a
 
 interface Ctx {
   ious: Iou[];
-  /** False until migration 009 has been run. */
   available: boolean;
   loading: boolean;
   add: (iou: Omit<Iou, 'id' | 'created_at' | 'settled_on'>) => Promise<Iou>;

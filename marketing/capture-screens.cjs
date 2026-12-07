@@ -1,5 +1,3 @@
-// Captures clean app screenshots for marketing, using made-up data only (no real account).
-// Run: npm run marketing (builds the test app, serves it, then runs this).
 const { chromium, devices } = require('playwright');
 const { mockSupabase, d } = require('../tests/e2e/mock.cjs');
 const path = require('node:path');
@@ -7,14 +5,12 @@ const path = require('node:path');
 const BASE = process.env.TEST_BASE || 'http://localhost:4174/claude-test/';
 const OUT = path.join(__dirname, 'screens');
 
-// A believable month for a Pole living in the UK, renting and paid on the 28th.
-// Notes are what they'd type in that language; the złoty entries carry the app's [x zł @ rate] marker.
 const NOTES = {
   en: { mum: 'Money for Mum', flight: 'Ryanair to Kraków', shop: 'Polish shop', gran: 'Gran’s birthday', lunch: 'Lunch with Sam', home: 'Christmas in Poland', fund: 'Emergency fund', rent: 'Rent', phone: 'Phone' },
   pl: { mum: 'Dla mamy', flight: 'Ryanair do Krakowa', shop: 'Polski sklep', gran: 'Urodziny babci', lunch: 'Lunch z Kasią', home: 'Święta w Polsce', fund: 'Poduszka finansowa', rent: 'Czynsz', phone: 'Telefon' },
 };
 const PL_CATS = ['Jedzenie', 'Na mieście', 'Transport', 'Paliwo', 'Rachunki', 'Zakupy', 'Subskrypcje', 'Wyjścia', 'Zdrowie', 'Prezenty', 'Inne'];
-const RATE = 4.98; // demo NBP rate, złoty per £1
+const RATE = 4.98;
 function demoDb(lang) {
   const n = NOTES[lang];
   const zl = (note, pln) => [note + ` [${pln.toFixed(2)} zł @ ${RATE}]`, +(pln / RATE).toFixed(2)];
@@ -28,7 +24,6 @@ function demoDb(lang) {
     [3, 'c1', 24.5, 'Wagamama #friends'], [4, 'c5', 39.99, 'Uniqlo'], [5, 'c7', 31.0, 'Cinema #friends'], [6, 'c0', 52.3, 'Sainsbury’s'],
     [7, 'c3', 48.0, 'Shell'], [8, 'c8', 8.75, 'Boots'], [9, 'c0', 27.15, 'Aldi'], [10, 'c1', 9.8, 'Greggs'], [11, 'c9', 22.0, 'Moonpig'],
   ];
-  // This month only: money home in złoty, a flight and the Polish shop.
   const extra = [[0, 'c0', 23.4, n.shop], [1, 'c10', ...zl(n.mum, 500).reverse()], [2, 'c2', 64.98, n.flight], [4, 'c9', ...zl(n.gran, 200).reverse()]];
   const ym = (back) => { const x = new Date(); x.setDate(1); x.setMonth(x.getMonth() - back); return x; };
   for (let back = 0; back < 6; back++) {
@@ -87,18 +82,15 @@ const meta = {
       const ctx = await browser.newContext({ ...devices['iPhone 15'], deviceScaleFactor: 3, viewport: { width: 393, height: 852 }, locale: lang === 'pl' ? 'pl-PL' : 'en-GB', timezoneId: 'Europe/London', colorScheme: scheme });
       await ctx.addInitScript((l) => { try { localStorage.setItem('lang', l); localStorage.setItem('backup-month', '9999-12'); } catch {} }, lang);
       await mockSupabase(ctx, { db: demoDb(lang), meta });
-      // The NBP exchange-rate API, answered with the demo rate.
       await ctx.route('https://api.nbp.pl/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
         body: JSON.stringify({ table: 'A', currency: 'funt szterling', code: 'GBP', rates: [{ no: '001/A/NBP/2026', effectiveDate: d(-1), mid: RATE }] }) }));
       const page = await ctx.newPage();
-      // Hide the floating + button's shadow clash and any reminders for a tidy shot.
       const shots = [
         ['home', async () => {}],
         ['months', async () => {}],
         ['spending', async () => {}],
         ['bills', async () => {}],
         ['goals', async () => { await page.click('.seg button:nth-child(3), [role="tab"]:has-text("Goals"), [role="tab"]:has-text("Cele")').catch(() => {});
-          // Lead with the goals themselves, not net worth (screenshot only).
           await page.addStyleTag({ content: '.networth{display:none!important}' }); }],
         ['add', async () => {
           await page.goto(BASE + '#spending'); await page.reload(); await page.waitForTimeout(600);
@@ -119,7 +111,7 @@ const meta = {
         }],
         ['ukdates', async () => {
           await page.goto(BASE + '#bills'); await page.reload(); await page.waitForTimeout(900);
-          await page.evaluate(() => { const el = document.querySelector('.uk-dates'); // Show the UK dates card first, under the page title (screenshot only).
+          await page.evaluate(() => { const el = document.querySelector('.uk-dates');
             const parent = el.parentElement; parent.insertBefore(el, parent.children[1]); window.scrollTo(0, 0); });
           await page.waitForTimeout(400);
         }],

@@ -1,4 +1,3 @@
--- Invoices are private to their owner, like every other table.
 \set ON_ERROR_STOP 1
 \set QUIET 1
 set client_min_messages = notice;

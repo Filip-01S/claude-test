@@ -1,12 +1,3 @@
--- Kasa – push notifications
--- Run once in Supabase (SQL Editor → New query → paste ALL of this → Run),
--- after 006_invoices.sql. Safe to re-run. Then follow docs/notifications-setup.md.
---
--- How it works: the app (on your device) works out upcoming reminders – bill due
--- tomorrow, payday today, invoice overdue – and stores only the short message and
--- when to send it. A small server function (supabase/functions/push-send) sends
--- whatever is due to your phone. The server never needs to read your finances.
-
 create table if not exists public.push_subscriptions (
   id         uuid primary key default gen_random_uuid(),
   user_id    uuid not null default auth.uid() references auth.users (id) on delete cascade,
@@ -47,7 +38,6 @@ begin
 end
 $$;
 
--- At most 200 future reminders per account (the app schedules about a month ahead).
 create or replace function public.notifications_limit() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin

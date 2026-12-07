@@ -11,7 +11,6 @@ import { noteTitle, tagQuery, tagTotals, tagsOf } from '../lib/tags';
 import { plnOf } from '../lib/fx';
 import { plnFmt } from '../components/EntrySheet';
 
-/** List of spending or income with month + category/source filters. Tap a row to edit. */
 export function Transactions({ kind, onEdit }: { kind: 'expense' | 'income'; onEdit: (t: EntryTarget) => void }) {
   const { expenses, income, categories, income_sources, categoryById, sourceById, categoryColor } = useData();
   const { incomeMonth, expenseMonth } = useMonths();
@@ -33,21 +32,18 @@ export function Transactions({ kind, onEdit }: { kind: 'expense' | 'income'; onE
     const nameOf = (ref: string | null) => (ref ? (isSpend ? categoryById.get(ref)?.name : sourceById.get(ref)?.name) ?? '' : '');
     return list.filter(
       (r) =>
-        // Searching looks across every month.
         (q ? true : month === 'all' || r.bm === month) &&
         (filter === 'all' || (filter === 'none' ? !r.ref : r.ref === filter)) &&
         (tagQ ? tagsOf(r.note).includes(tagQ) : !q || `${r.note ?? ''} ${nameOf(r.ref)} ${r.amount.toFixed(2)}`.toLowerCase().includes(q)),
     );
   }, [isSpend, expenses, income, month, filter, q, tagQ, incomeMonth, expenseMonth, categoryById, sourceById]);
 
-  // Tags used in the month on screen (or everywhere when searching / showing all months).
   const tags = useMemo(() => {
     const list = isSpend ? expenses.map((e) => ({ ...e, bm: expenseMonth(e) })) : income.map((i) => ({ ...i, bm: incomeMonth(i) }));
     return tagTotals(list.filter((r) => q || month === 'all' || r.bm === month)).slice(0, 12);
   }, [isSpend, expenses, income, month, q, expenseMonth, incomeMonth]);
 
   const total = rows.reduce((s, r) => s + r.amount, 0);
-  // Entries typed in złoty: what they came to in zł and in £.
   const pln = useMemo(() => {
     let zl = 0, gbp = 0, n = 0;
     for (const r of rows) {
@@ -57,7 +53,6 @@ export function Transactions({ kind, onEdit }: { kind: 'expense' | 'income'; onE
     return { zl, gbp, n };
   }, [rows]);
 
-  // Group by day
   const groups = useMemo(() => {
     const g: { date: string; items: typeof rows; total: number }[] = [];
     for (const r of rows) {

@@ -15,7 +15,6 @@ function debtFreeDate(months: number) {
   return new Intl.DateTimeFormat(locale(), { month: 'long', year: 'numeric' }).format(d);
 }
 
-/** Pay off credit cards and loans: smallest first vs highest interest first. */
 export function DebtPlanner({ onAddAccounts }: { onAddAccounts?: () => void }) {
   const [accounts, setAccounts] = useAccounts();
   const [plan, setPlan] = useMeta('debt_plan', normalisePlan);
@@ -71,7 +70,6 @@ export function DebtPlanner({ onAddAccounts }: { onAddAccounts?: () => void }) {
   const missing = debts.some((d) => !d.minPayment);
   const snow = simulate(debts, monthly, 'snowball');
   const ava = simulate(debts, monthly, 'avalanche');
-  // Only crown a winner when one order is genuinely better.
   const best: Strategy | null =
     ava.months !== null && (snow.months === null || ava.totalInterest < snow.totalInterest - 0.5 || ava.months < snow.months)
       ? 'avalanche'

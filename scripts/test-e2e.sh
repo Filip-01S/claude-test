@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Builds the app against a fake Supabase address and runs the browser tests,
-# which answer every Supabase request with a mock (tests/e2e/mock.cjs).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export TEST_SUPABASE_URL="https://kasa-test.supabase.co"
