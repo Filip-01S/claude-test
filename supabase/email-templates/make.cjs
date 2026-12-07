@@ -1,31 +1,45 @@
 // Builds the Supabase Auth email templates in this folder. Run: node supabase/email-templates/make.cjs
-// Each email is English, or Polish when the account's language is Polish ({{ .Data.lang }}).
+// English only. The Polish wording is kept next to each line in case it's wanted later.
 const fs = require('fs');
 const path = require('path');
 
-const PL = '{{ if eq .Data.lang "pl" }}';
-const both = (en, pl) => `${PL}${pl}{{ else }}${en}{{ end }}`;
+const LOGO = 'https://filip-01s.github.io/claude-test/pwa-192.png';
+const SITE = 'https://filip-01s.github.io/claude-test/';
+// eslint-disable-next-line no-unused-vars
+const both = (en, _pl) => en;
 
 const button = (href, en, pl) =>
-  `<p style="margin:24px 0"><a href="${href}" style="display:inline-block;background:#0b0b0c;color:#ffffff;padding:13px 22px;border-radius:12px;text-decoration:none;font-weight:700">${both(en, pl)}</a></p>`;
+  `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0"><tr><td style="background:#12b76a;border-radius:12px"><a href="${href}" style="display:inline-block;padding:13px 24px;color:#ffffff;text-decoration:none;font-weight:700;font-size:16px">${both(en, pl)}</a></td></tr></table>`;
 const code = (en, pl) =>
-  `<p style="margin:0 0 6px;color:#66666e;font-size:14px">${both(en, pl)}</p><p style="margin:0 0 20px;font-size:30px;font-weight:800;letter-spacing:6px;font-family:ui-monospace,Menlo,Consolas,monospace">{{ .Token }}</p>`;
-const p = (en, pl) => `<p style="margin:0 0 14px">${both(en, pl)}</p>`;
+  `<p style="margin:0 0 6px;color:#66666e;font-size:14px">${both(en, pl)}</p><p style="margin:0 0 20px;display:inline-block;background:#e8f8ef;color:#0b0b0c;border-radius:12px;padding:10px 18px;font-size:30px;font-weight:800;letter-spacing:6px;font-family:ui-monospace,Menlo,Consolas,monospace">{{ .Token }}</p>`;
+const p = (en, pl) => `<p style="margin:0 0 14px;font-size:16px;line-height:1.5">${both(en, pl)}</p>`;
 const small = (en, pl) => `<p style="margin:18px 0 0;color:#66666e;font-size:13px">${both(en, pl)}</p>`;
 
 const layout = (title, body) => `<!doctype html>
-<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title></head>
-<body style="margin:0;background:#f4f4f6;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0b0b0c;font-size:16px;line-height:1.5">
-<div style="max-width:520px;margin:0 auto;padding:32px 20px">
-<div style="background:#ffffff;border-radius:18px;padding:28px">
-<p style="font-size:22px;font-weight:800;margin:0 0 22px">kasa <span style="font-weight:500">finance</span><span style="color:#12b76a">.</span></p>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${title}</title></head>
+<body style="margin:0;padding:0;background:#f4f4f6;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0b0b0c;font-size:16px;line-height:1.5">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f4f4f6"><tr><td align="center" style="padding:32px 16px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px">
+<tr><td style="background:#0b0b0c;border-radius:18px 18px 0 0;padding:22px 28px">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+<td style="padding-right:12px;vertical-align:middle"><img src="${LOGO}" width="40" height="40" alt="Kasa Finance" style="display:block;border:0;border-radius:10px"></td>
+<td style="vertical-align:middle;font-size:22px;color:#ffffff;white-space:nowrap"><strong style="font-weight:800">kasa</strong> <span style="font-weight:500">finance</span><span style="color:#32d583;font-weight:800">.</span></td>
+</tr></table>
+</td></tr>
+<tr><td style="height:4px;background:#12b76a;font-size:0;line-height:0">&nbsp;</td></tr>
+<tr><td style="background:#ffffff;border-radius:0 0 18px 18px;padding:28px">
 ${body}
-</div>
-<p style="color:#77777f;font-size:12px;margin:16px 8px">${both(
+</td></tr>
+<tr><td style="padding:18px 8px 0;color:#77777f;font-size:12px;line-height:1.5">
+${both(
   "You're getting this because someone used this address with Kasa Finance. We never ask for your bank login or password by email.",
   'Dostajesz tę wiadomość, bo ktoś użył tego adresu w Kasa Finance. Nigdy nie prosimy e-mailem o login do banku ani hasło.',
-)}</p>
-</div></body></html>
+)}<br>
+<a href="${SITE}" style="color:#77777f">Kasa Finance</a> · Budgeting for life in the UK, in pounds or złoty
+</td></tr>
+</table>
+</td></tr></table>
+</body></html>
 `;
 
 const ignore = small(
@@ -111,7 +125,7 @@ const templates = {
 };
 
 const dir = __dirname;
-let guide = '# Paste these into Supabase\n\nIn Supabase, go to **Authentication → Emails**. For each heading below, open that template, replace the **Subject** and the whole **Body** (Source tab), and press **Save changes**. The Security ones also need their switch turned on if you want them sent.\n';
+let guide = '# Paste these into Supabase\n\nIn Supabase, go to **Authentication → Emails**. For each heading below, open that template, replace the **Subject** and the whole **Body** (Source tab), and press **Save changes**. Use the **Source** tab to paste. The Security ones also need their switch turned on if you want them sent.\n';
 let readme = '';
 for (const [name, tpl] of Object.entries(templates)) {
   fs.writeFileSync(path.join(dir, `${name}.html`), layout('Kasa Finance', tpl.body));

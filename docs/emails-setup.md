@@ -52,7 +52,7 @@ Needed before launch: Supabase's built-in email sender only delivers to your pro
 
 ## 6. Branded sign-in emails
 
-To make Supabase's own emails (confirm sign-up, sign-in link, password reset) match the app, in English or Polish, paste the templates from [`supabase/email-templates/`](../supabase/email-templates/README.md).
+To make Supabase's own emails (confirm sign-up, sign-in link, password reset) match the app's branding, paste the templates from [`supabase/email-templates/`](../supabase/email-templates/README.md).
 
 ## Privacy
 
