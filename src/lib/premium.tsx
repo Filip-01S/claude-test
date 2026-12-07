@@ -36,11 +36,23 @@ interface Ctx {
   locked: (f: FeatureId) => boolean;
   openUpgrade: (f?: FeatureId) => void;
   reload: () => Promise<void>;
+  /** Owner only, this browser only: see the app as a free user with every Premium feature locked. */
+  previewFree: boolean;
+  setPreviewFree: (on: boolean) => void;
 }
 const PremiumCtx = createContext<Ctx | null>(null);
 
-export function premiumActive(p: ReturnType<typeof useProfile>['profile'], s: AppSettings | null): boolean {
-  if (!p) return false;
+const PREVIEW_KEY = 'preview-free';
+const readPreview = (uid?: string) => {
+  try {
+    return !!uid && localStorage.getItem(PREVIEW_KEY) === uid;
+  } catch {
+    return false;
+  }
+};
+
+export function premiumActive(p: ReturnType<typeof useProfile>['profile'], s: AppSettings | null, previewFree = false): boolean {
+  if (!p || previewFree) return false;
   if (p.premium_source === 'lifetime') return true;
   if (p.premium_until && Date.parse(p.premium_until) > Date.now()) return true;
   return !!(p.is_admin && s?.admin_bypass);
@@ -53,6 +65,28 @@ export function PremiumProvider({ children }: { children: ReactNode }) {
   const [upgrade, setUpgrade] = useState<FeatureId | 'any' | null>(null);
   const [celebrate, setCelebrate] = useState(false);
   const [thanks, setThanks] = useState(() => location.hash === '#premium-thanks');
+  const uid = profile?.is_admin ? profile.id : undefined;
+  const [previewFree, setPreview] = useState(() => readPreview(uid));
+  useEffect(() => {
+    setPreview(readPreview(uid));
+    // The admin page and app tabs share this switch: follow changes made in another tab.
+    const onStorage = (e: StorageEvent) => e.key === PREVIEW_KEY && setPreview(readPreview(uid));
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [uid]);
+  const setPreviewFree = useCallback(
+    (on: boolean) => {
+      if (!uid) return;
+      try {
+        if (on) localStorage.setItem(PREVIEW_KEY, uid);
+        else localStorage.removeItem(PREVIEW_KEY);
+      } catch {
+        /* private mode */
+      }
+      setPreview(on);
+    },
+    [uid],
+  );
 
   const reload = useCallback(async () => {
     const { data, error } = await supabase.from('app_settings').select('*').eq('id', 1).maybeSingle();
@@ -75,7 +109,9 @@ export function PremiumProvider({ children }: { children: ReactNode }) {
     return () => clearInterval(id);
   }, [refresh]);
 
-  const isPremium = premiumActive(profile, settings);
+  const isPremium = premiumActive(profile, settings, previewFree);
+  // Premium is on sale (or being previewed): locks and prompts show.
+  const onSale = !!settings && (settings.paywall_enabled || previewFree);
 
   // Once Premium arrives after paying, say thanks and show what's unlocked.
   useEffect(() => {
@@ -87,7 +123,7 @@ export function PremiumProvider({ children }: { children: ReactNode }) {
 
   // Now and then (from the third time Kasa is opened, then at most once a week),
   // remind free users what Premium adds. Never while something else is happening.
-  const selling = !!settings?.paywall_enabled && settings.premium_features.length > 0 && !isPremium && !!profile;
+  const selling = onSale && !!settings?.premium_features.length && !isPremium && !!profile && !previewFree;
   useEffect(() => {
     if (!selling || thanks || location.hash) return;
     try {
@@ -110,11 +146,13 @@ export function PremiumProvider({ children }: { children: ReactNode }) {
       settings,
       ready,
       isPremium,
-      locked: (f) => !!settings?.paywall_enabled && settings.premium_features.includes(f) && !isPremium,
+      locked: (f) => onSale && !!settings?.premium_features.includes(f) && !isPremium,
       openUpgrade: (f) => setUpgrade(f ?? 'any'),
       reload,
+      previewFree,
+      setPreviewFree,
     }),
-    [settings, ready, isPremium, reload],
+    [settings, ready, isPremium, onSale, reload, previewFree, setPreviewFree],
   );
   return (
     <PremiumCtx.Provider value={value}>
@@ -126,7 +164,9 @@ export function PremiumProvider({ children }: { children: ReactNode }) {
 }
 
 export function usePremium(): Ctx {
-  return useContext(PremiumCtx) ?? { settings: null, ready: true, isPremium: false, locked: () => false, openUpgrade: () => {}, reload: async () => {} };
+  return (
+    useContext(PremiumCtx) ?? { settings: null, ready: true, isPremium: false, locked: () => false, openUpgrade: () => {}, reload: async () => {}, previewFree: false, setPreviewFree: () => {} }
+  );
 }
 
 /**
@@ -166,14 +206,46 @@ export function LockBadge({ feature }: { feature: FeatureId }) {
 
 /** Top-bar button for free users while Premium is on sale. */
 export function PremiumChip() {
-  const { settings, isPremium, openUpgrade } = usePremium();
+  const { settings, isPremium, openUpgrade, previewFree } = usePremium();
   const { profile } = useProfile();
-  if (!settings?.paywall_enabled || !settings.premium_features.length || isPremium || !profile) return null;
+  if (!settings || !(settings.paywall_enabled || previewFree) || !settings.premium_features.length || isPremium || !profile) return null;
   return (
     <button type="button" className="premium-chip" onClick={() => openUpgrade()}>
       <Icon name="star" size={15} />
       <span>{t('Go Premium')}</span>
     </button>
+  );
+}
+
+/** Admin tools: see the app as a free user (owner only, this browser only). */
+export function PreviewSwitch() {
+  const { previewFree, setPreviewFree } = usePremium();
+  return (
+    <section className="card">
+      <div className="setting-row">
+        <div className="text">
+          <strong>{t('Preview the app as a free user')}</strong>
+          <span className="muted small">
+            {t('Only in this browser, for your own account: Premium is treated as off and every Premium feature is locked, even while the paywall is off. Open tabs of the app update straight away. Nobody else is affected.')}
+          </span>
+        </div>
+        <button type="button" role="switch" aria-checked={previewFree} aria-label={t('Preview the app as a free user')} className={`switch${previewFree ? ' on' : ''}`} onClick={() => setPreviewFree(!previewFree)} />
+      </div>
+    </section>
+  );
+}
+
+/** In the app: a reminder strip while previewing as a free user. */
+export function PreviewBanner() {
+  const { previewFree, setPreviewFree } = usePremium();
+  if (!previewFree) return null;
+  return (
+    <div className="page">
+      <div className="preview-banner" role="status">
+        <span>{t('Previewing as a free user')}</span>
+        <button type="button" className="link-btn" onClick={() => setPreviewFree(false)}>{t('Stop preview')}</button>
+      </div>
+    </div>
   );
 }
 
@@ -297,7 +369,7 @@ function WelcomeSheet({ settings, onClose }: { settings: AppSettings; onClose: (
 /** Settings card: your Premium status, upgrade, or manage the subscription. */
 export function PremiumCard() {
   const { profile } = useProfile();
-  const { settings, isPremium, openUpgrade } = usePremium();
+  const { settings, isPremium, openUpgrade, previewFree, setPreviewFree } = usePremium();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   if (!settings || !profile) return null;
@@ -313,6 +385,19 @@ export function PremiumCard() {
     setErr(t('Couldn’t open the subscription page. Please try again.'));
   }
 
+  if (previewFree)
+    return (
+      <section className="card premium-card">
+        <div className="card-head">
+          <h3>{t('Kasa Premium')}</h3>
+          <span className="pill">{t('Preview')}</span>
+        </div>
+        <p className="muted small">{t('You’re previewing Kasa as a free user, on this device only.')}</p>
+        <button type="button" className="btn ghost wide" onClick={() => setPreviewFree(false)}>
+          {t('Stop preview')}
+        </button>
+      </section>
+    );
   if (!settings.paywall_enabled && profile.is_admin)
     return (
       <section className="card premium-card">

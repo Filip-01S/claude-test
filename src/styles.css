@@ -1240,3 +1240,20 @@ details.fold[open] > summary { margin-bottom: 12px; }
 .login-headline { margin: 6px 0 4px; font-family: var(--display); font-weight: 760; letter-spacing: -0.03em; font-size: 1.5rem; color: var(--text); }
 .login-tagline { color: var(--text-2); font-size: 1rem; }
 .brand-dot { color: var(--brand); }
+
+/* Admin page (/admin/) */
+.admin-page { min-height: 100vh; background: var(--bg); }
+.admin-top { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--line, rgba(127, 127, 127, 0.15)); padding-top: env(safe-area-inset-top); }
+.admin-top-inner { max-width: 960px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.admin-top-inner .wordmark { font-size: 1.4rem; }
+.admin-who { margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40vw; }
+.admin-top-inner .btn { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--text); }
+.admin-main { max-width: 960px; margin: 0 auto; padding: 8px 0 40px; }
+.admin-main > .page { max-width: none; }
+.admin-open-page { display: flex; align-items: center; gap: 12px; }
+.admin-open-page .text { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.admin-open-page .btn { text-decoration: none; }
+.preview-banner { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-radius: var(--radius); background: var(--income-soft); color: var(--income); font-weight: 650; font-size: 0.9rem; }
+.preview-banner .link-btn { color: inherit; text-decoration: underline; padding: 0; }
+@media (max-width: 560px) { .admin-who { order: 5; flex-basis: 100%; max-width: none; margin-left: 0; } }
