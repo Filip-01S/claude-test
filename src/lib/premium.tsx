@@ -61,6 +61,8 @@ export interface AppSettings {
   /** Migration 015: free days for inviting a paying friend (0 = off), and gift codes on sale. */
   referral_days?: number;
   gifts_enabled?: boolean;
+  /** New accounts approved straight away (migration 016). */
+  open_signups?: boolean;
   nudge_days?: number;
   disabled_features?: string[];
   announcement?: Announcement | null;

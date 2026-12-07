@@ -118,6 +118,8 @@ async function mockSupabase(ctx, { db = sampleDb(), meta = {}, profile, adminToo
       // Invites and gifts (migration 015)
       if (table === 'my_referral_code') return ok('MYC0DE23');
       if (table === 'claim_referral') return ok(true);
+      if (table === 'signups_open') return ok(!!db.app_settings?.[0]?.open_signups);
+      if (table === 'admin_set_open_signups') { db.app_settings[0].open_signups = args.open; let n = 0; if (args.open) for (const p of db.profiles) if (!p.approved && !p.rejected) { p.approved = true; n++; } return ok(n); }
       if (table === 'admin_set_growth') { Object.assign(db.app_settings[0], { referral_days: args.days, gifts_enabled: args.gifts }); return ok(null); }
       if (table === 'redeem_gift') {
         const g = (db.gifts || []).find((x) => x.code === args.gift_code.replace(/\W/g, '').toUpperCase() && !x.redeemed_at);

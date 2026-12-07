@@ -69,7 +69,7 @@ async function test(name, fn) {
     const rest = [];
     const page = await ctx.newPage();
     const errs = errorsOf(page);
-    page.on('request', (r) => r.url().includes('/rest/v1/') && rest.push(r.url()));
+    page.on('request', (r) => r.url().includes('/rest/v1/') && !r.url().includes('/rpc/signups_open') && rest.push(r.url()));
     await page.goto(BASE);
     await page.waitForSelector('input[type=email]');
     ok(await page.isVisible('text=never sees your bank login'), 'login: intro tagline shown');
@@ -628,6 +628,13 @@ async function test(name, fn) {
     await p2.click('.bulk-bar button:has-text("Give Pro for a month")');
     await p2.waitForSelector('.bulk-bar', { state: 'detached' });
     ok(m2.rpcCalls.some((r) => r.fn === 'admin_set_premium' && r.args.target === 'p3' && r.args.tier === 'pro'), 'accounts: bulk give Pro');
+    // Open sign-ups: switch on, everyone waiting gets in.
+    m2.db.app_settings[0].open_signups = false;
+    m2.db.profiles.push({ id: 'p4', email: 'wait@example.com', display_name: 'Wait', approved: false, rejected: false, is_admin: false, must_set_password: false, requested_via_app: true, created_at: new Date().toISOString(), approved_at: null, terms_version: '2026-12-04' });
+    await p2.reload();
+    await p2.click('#admin-signups button[role=switch]');
+    await p2.waitForSelector('#admin-signups button[aria-checked=true]');
+    ok(m2.db.app_settings[0].open_signups === true && m2.db.profiles.find((p) => p.id === 'p4').approved, 'sign-ups: opened, waiting account approved');
     // A Stripe subscriber's billing: invoices, refund, cancel at period end.
     await p2.click('.admin-open:has-text("Sam")');
     await p2.waitForSelector('#admin-stripe .admin-invoices li');

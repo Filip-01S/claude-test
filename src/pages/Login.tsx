@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { markUnlocked } from '../lib/lock';
 import { TERMS_VERSION } from '../lib/legal';
@@ -26,6 +26,12 @@ export function Login({ onPrivacy, onTerms, onInstall }: { onPrivacy: () => void
   const captcha = useRef<CaptchaHandle>(null);
   const needsCaptcha = !!TURNSTILE_SITE_KEY && !(mode === 'link' && sentTo);
 
+  // Sign-ups open to everyone (migration 016), or approved by hand?
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    void supabase.rpc('signups_open').then(({ data }) => setOpen(data === true), () => undefined);
+  }, []);
+
   async function requestAccess() {
     if (password.length < 10) return setMsg({ text: t("Use at least 10 characters for your password."), error: true });
     if (password !== password2) return setMsg({ text: t("The passwords don't match."), error: true });
@@ -45,7 +51,11 @@ export function Login({ onPrivacy, onTerms, onInstall }: { onPrivacy: () => void
         error: true,
       });
     else if (!data.session)
-      setMsg({ text: t("Nearly there – check your email to confirm your address. Then the owner will approve your account and you'll be able to sign in.") });
+      setMsg({
+        text: open
+          ? t("Nearly there – check your email and tap the link to confirm your address. Then you can sign in.")
+          : t("Nearly there – check your email to confirm your address. Then the owner will approve your account and you'll be able to sign in."),
+      });
   }
 
   async function sendLink() {
@@ -101,7 +111,7 @@ export function Login({ onPrivacy, onTerms, onInstall }: { onPrivacy: () => void
   }
 
   const label =
-    mode === 'request' ? t("Request access") : mode === 'password' ? t("Sign in") : sentTo ? t("Sign in with code") : t("Email me a sign-in link");
+    mode === 'request' ? (open ? t("Create account") : t("Request access")) : mode === 'password' ? t("Sign in") : sentTo ? t("Sign in with code") : t("Email me a sign-in link");
 
   return (
     <div className="login">
@@ -117,8 +127,8 @@ export function Login({ onPrivacy, onTerms, onInstall }: { onPrivacy: () => void
         </ul>
       </section>
       <div className="login-card">
-        <h2 className="login-heading">{mode === 'request' ? t("Request an account") : t("Sign in")}</h2>
-        <p className="muted">{mode === 'request' ? t("Accounts are approved by hand while Kasa is in beta.") : t("Welcome back.")}</p>
+        <h2 className="login-heading">{mode === 'request' ? (open ? t("Create an account") : t("Request an account")) : t("Sign in")}</h2>
+        <p className="muted">{mode === 'request' ? (open ? t("Free to start – no card needed.") : t("Accounts are approved by hand while Kasa is in beta.")) : t("Welcome back.")}</p>
         <form onSubmit={submit}>
           {mode === 'request' && (
             <input autoComplete="name" placeholder={t("Your name")} aria-label={t("Your name")} required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
