@@ -29,11 +29,11 @@ import { PremiumProvider, PremiumChip, PreviewBanner } from './lib/premium';
 import { InvoicesProvider } from './lib/invoices';
 import { IousProvider } from './lib/ious';
 import { E2EGate } from './components/Encryption';
+import { SpendingPage } from './pages/SpendingPage';
 import { IncomePage } from './pages/IncomePage';
 import { StorageNotice } from './components/StorageNotice';
 import { Months } from './pages/Months';
 import { Settings, type Theme } from './pages/Settings';
-import { Transactions } from './pages/Transactions';
 import { t, tp } from './lib/i18n';
 import { canonicalName } from './lib/defaults';
 import { AccentSync } from './components/AccentPicker';
@@ -335,7 +335,7 @@ function Shell({ email, theme, setTheme, onPrivacy, onTerms }: { email: string; 
               />
             )}
             {tab === 'months' && <Months />}
-            {tab === 'spending' && <Transactions kind="expense" onEdit={setEntry} />}
+            {tab === 'spending' && <SpendingPage onEdit={setEntry} />}
             {tab === 'income' && <IncomePage onEdit={setEntry} />}
             {tab === 'bills' && <Bills />}
             {tab === 'goals' && <Savings />}

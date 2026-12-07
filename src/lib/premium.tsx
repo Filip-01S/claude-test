@@ -24,6 +24,7 @@ export const PREMIUM_FEATURES = [
   { id: 'tax_pack', label: () => t('Accountant pack'), pitch: () => t('A tax-year summary PDF plus every entry and invoice as spreadsheets, ready for your accountant.') },
   { id: 'month_report', label: () => t('Monthly PDF report'), pitch: () => t('A tidy one-page report of each month to keep or share.') },
   { id: 'receipts', label: () => t('Receipt photos'), pitch: () => t('Snap the receipt and keep it with the spending – handy for returns, warranties and expenses.') },
+  { id: 'household', label: () => t('Shared household'), pitch: () => t('Share spending with the people you live with, see who owes what, and cover everyone with your Pro plan.') },
   { id: 'challenges', label: () => t('Savings challenges'), pitch: () => t('The 52-week challenge, no-spend days and round-ups – little games that build a saving habit.') },
 ] as const;
 export type FeatureId = (typeof PREMIUM_FEATURES)[number]['id'];
@@ -123,6 +124,8 @@ interface Ctx {
   /** Owner only, this browser only: see the app as a free user with every Premium feature locked. */
   previewFree: boolean;
   setPreviewFree: (on: boolean) => void;
+  /** Pro comes from someone else in your household (the family plan). */
+  viaHousehold: boolean;
 }
 const PremiumCtx = createContext<Ctx | null>(null);
 
@@ -179,9 +182,18 @@ export function PremiumProvider({ children }: { children: ReactNode }) {
     [uid],
   );
 
+  const [householdPro, setHouseholdPro] = useState(false);
   const reload = useCallback(async () => {
-    const { data, error } = await supabase.from('app_settings').select('*').eq('id', 1).maybeSingle();
+    const [{ data, error }, hh] = await Promise.all([
+      supabase.from('app_settings').select('*').eq('id', 1).maybeSingle(),
+      // Family plan (migration 014): Pro from someone in your household. Missing function = no.
+      supabase.rpc('my_household_plan').then(
+        (r) => r,
+        () => ({ data: null }),
+      ),
+    ]);
     setSettings(error || !data ? null : (data as AppSettings));
+    setHouseholdPro((hh as { data: unknown }).data === 'pro');
     setReady(true);
   }, []);
   useEffect(() => {
@@ -200,7 +212,9 @@ export function PremiumProvider({ children }: { children: ReactNode }) {
     return () => clearInterval(id);
   }, [refresh]);
 
-  const tier = tierOf(profile, settings, previewFree);
+  const own = tierOf(profile, settings, previewFree);
+  const viaHousehold = householdPro && !previewFree && own !== 'pro' && !!profile;
+  const tier: Tier | null = viaHousehold ? 'pro' : own;
   const isPremium = tier !== null;
   // Premium is on sale (or being previewed): locks and prompts show.
   const onSale = !!settings && (settings.paywall_enabled || previewFree);
@@ -247,8 +261,9 @@ export function PremiumProvider({ children }: { children: ReactNode }) {
       reload,
       previewFree,
       setPreviewFree,
+      viaHousehold,
     }),
-    [settings, ready, isPremium, tier, onSale, reload, previewFree, setPreviewFree],
+    [settings, ready, isPremium, tier, onSale, reload, previewFree, setPreviewFree, viaHousehold],
   );
   return (
     <PremiumCtx.Provider value={value}>
@@ -263,7 +278,7 @@ export function usePremium(): Ctx {
   return (
     useContext(PremiumCtx) ?? {
       settings: null, ready: true, isPremium: false, tier: null, onSale: false, locked: () => false, enabled: () => true,
-      openUpgrade: () => {}, reload: async () => {}, previewFree: false, setPreviewFree: () => {},
+      openUpgrade: () => {}, reload: async () => {}, previewFree: false, setPreviewFree: () => {}, viaHousehold: false,
     }
   );
 }
@@ -534,7 +549,7 @@ function WelcomeSheet({ settings, tier, onClose }: { settings: AppSettings; tier
 /** Settings card: your Premium status, upgrade, or manage the subscription. */
 export function PremiumCard() {
   const { profile } = useProfile();
-  const { settings, isPremium, tier, openUpgrade, previewFree, setPreviewFree } = usePremium();
+  const { settings, isPremium, tier, openUpgrade, previewFree, setPreviewFree, viaHousehold } = usePremium();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   if (!settings || !profile) return null;
@@ -579,8 +594,9 @@ export function PremiumCard() {
   const planName = settings.plans && tier ? plans[tier].name : t('Premium');
   const canUpgrade = !isPremium || (tier === 'plus' && proOffered(settings));
   const yearly = profile.premium_interval === 'year';
-  const status =
-    profile.premium_source === 'lifetime'
+  const status = viaHousehold
+    ? t('{0} through your household', [planName])
+    : profile.premium_source === 'lifetime'
       ? t('{0} for life', [planName])
       : profile.premium_until && Date.parse(profile.premium_until) > Date.now()
         ? profile.premium_source === 'stripe'

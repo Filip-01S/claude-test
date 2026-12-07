@@ -44,6 +44,11 @@ export async function sendDue(db: SupabaseClient, send: Sender, now = new Date()
       const tier = p.is_admin && settings!.admin_bypass ? 'pro' : paid ? (p.premium_tier ?? 'plus') : null;
       if (tier && (needs === 'plus' || tier === 'pro')) allowed.add(p.id);
     }
+    // Family plan (migration 014): someone paying for Pro covers their household.
+    for (const id of users.filter((u) => !allowed.has(u))) {
+      const { data: covered, error } = await db.rpc('household_pro', { uid: id });
+      if (!error && covered) allowed.add(id);
+    }
   }
   const { data: subs } = await db.from('push_subscriptions').select('id, user_id, endpoint, p256dh, auth').in('user_id', users);
 

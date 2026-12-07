@@ -118,6 +118,10 @@ The two secrets live only in Supabase. Never put them in the app, in GitHub or i
 6. To test a failed renewal: in the portal, change the card to `4000 0000 0000 0341` (it can be saved but every charge is declined). Then use a [test clock](https://docs.stripe.com/billing/testing/test-clocks), or wait for the renewal: Kasa shows the *payment didn't go through* warning.
 7. If something doesn't switch on, look at **Stripe → Developers → Webhooks → your endpoint → Event deliveries**, and at **Supabase → Edge Functions → Logs**.
 
+## Family plan (shared household)
+
+With migration 014, a person paying for **Pro** can start a household (Spending → Household) and invite up to 5 others with a single-use code. Everyone in the household gets Pro for as long as the payer stays in it and keeps paying – no extra Stripe setup. Change which plan starting a household needs in **Admin → Plans** (*Shared household*). After running 014, update the `push-send` function so household members get notifications too.
+
 ## Promotion codes (discounts)
 
 1. In **Stripe → Product catalogue → Coupons**, create a coupon, e.g. *50% off, repeating, 3 months*.
