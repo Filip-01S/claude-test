@@ -1278,10 +1278,10 @@ details.fold[open] > summary { margin-bottom: 12px; }
 
 .household .hero { margin: 0; }
 .settle-list, .household-entries, .member-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.settle-list li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.settle-list li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line, rgba(127, 127, 127, 0.15)); }
 .settle-list li:first-child { border-top: 0; }
 .settle-list li > span { flex: 1; min-width: 0; }
-.household-entry { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.household-entry { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line, rgba(127, 127, 127, 0.15)); }
 .household-entry:first-child { border-top: 0; }
 .household-entry .row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .household-entry .row-sub { color: var(--muted); font-size: 0.85rem; }
@@ -1310,3 +1310,13 @@ details.fold[open] > summary { margin-bottom: 12px; }
 .admin-stripe { display: grid; gap: 8px; }
 .admin-invoices { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .admin-invoices li { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.85rem; }
+
+/* Payslip checker */
+.payslip-table { width: 100%; border-collapse: collapse; margin: 4px 0 10px; font-variant-numeric: tabular-nums; }
+.payslip-table th { text-align: left; font-weight: 500; color: var(--muted); padding: 7px 0; }
+.payslip-table td { text-align: right; padding: 7px 0; }
+.payslip-table tr + tr th, .payslip-table tr + tr td { border-top: 1px solid var(--line, rgba(127, 127, 127, 0.15)); }
+.payslip-table tr.total th, .payslip-table tr.total td { color: var(--text); font-weight: 800; font-size: 1.1rem; }
+#payslip-warnings { display: grid; gap: 10px; }
+#payslip-warnings p { margin: 0; }
+.payslip-info { padding: 12px 14px; border-radius: 14px; background: var(--surface-2); font-size: 0.92rem; }
