@@ -468,6 +468,35 @@ async function test(name, fn) {
     await p2.click('.sheet button:has-text("+1 year")');
     await p2.waitForFunction(() => document.querySelector('.sheet')?.textContent.includes('until'));
     ok(m2.db.profiles.find((x) => x.id === 'p2').premium_source === 'admin', 'admin: gave a user a year of Premium');
+
+    // Preview as a free user: switch in Admin, banner in the app, stop from the banner.
+    await p2.goto('about:blank');
+    await p2.goto(BASE + '#admin');
+    await p2.waitForSelector('.admin-open-page');
+    ok((await p2.getAttribute('.admin-open-page a', 'href')).endsWith('/admin/'), 'admin: links to the admin page');
+    await p2.click('button[aria-label="Preview the app as a free user"]');
+    await p2.goto('about:blank');
+    await p2.goto(BASE);
+    await p2.waitForSelector('.preview-banner');
+    await p2.click('.preview-banner button:has-text("Stop preview")');
+    await p2.waitForSelector('.preview-banner', { state: 'detached' });
+    ok(true, 'preview: banner shows and stops');
+
+    // The dedicated admin page keeps its own sign-in.
+    const adm = await c2.newPage();
+    const admErrs = errorsOf(adm);
+    await adm.goto(BASE + 'admin/');
+    await adm.waitForSelector('.login-card input[type="password"]');
+    ok(/separate sign-in/.test(await adm.textContent('.login-card')), 'admin page: own sign-in, separate from the app');
+    await adm.evaluate(() => localStorage.setItem('kasa-admin-auth', localStorage.getItem('pocket-ledger-auth')));
+    await adm.reload();
+    await adm.waitForSelector('.admin-top');
+    await adm.waitForSelector('#premium-admin');
+    ok(!(await adm.isVisible('.admin-open-page')), 'admin page: shows Admin without the in-app link');
+    await adm.click('.admin-top button:has-text("Sign out")');
+    await adm.waitForSelector('.login-card');
+    ok(await adm.evaluate(() => !!localStorage.getItem('pocket-ledger-auth')), 'admin page: signing out keeps the app signed in');
+    ok(admErrs.length === 0, `admin page: no console errors ${admErrs.join(' | ')}`);
     await c2.close();
   });
 

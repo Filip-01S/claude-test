@@ -3,11 +3,11 @@ import { Empty, Sheet, errorText, useToast } from '../components/ui';
 import { saveFile, toCSV } from '../lib/csv';
 import { ukDate } from '../lib/format';
 import { useProfile } from '../lib/profile';
-import { supabase } from '../lib/supabase';
+import { isAdminPage, supabase } from '../lib/supabase';
 import { TwoFactorSettings, useMfa } from '../components/TwoFactor';
 import { AdminInbox } from './AdminInbox';
 import { AdminPremium } from './AdminPremium';
-import { usePremium } from '../lib/premium';
+import { PreviewSwitch, usePremium } from '../lib/premium';
 import { t, tx, locale, tp } from '../lib/i18n';
 
 /** One account as the admin sees it. Counts and dates only – never what anyone entered. */
@@ -65,7 +65,23 @@ export function Admin() {
         />
       </div>
     );
-  return <AdminBody />;
+  return (
+    <>
+      <div className="page" style={{ paddingBottom: 0 }}>
+        {!isAdminPage && (
+          <section className="card admin-open-page">
+            <div className="text">
+              <strong>{t('Admin page')}</strong>
+              <span className="muted small">{t('Has its own sign-in, so you can stay signed in as admin there while you try the app with a test account here.')}</span>
+            </div>
+            <a className="btn small soft" href={`${import.meta.env.BASE_URL}admin/`} target="kasa-admin">{t('Open')}</a>
+          </section>
+        )}
+        <PreviewSwitch />
+      </div>
+      <AdminBody />
+    </>
+  );
 }
 
 function AdminBody() {

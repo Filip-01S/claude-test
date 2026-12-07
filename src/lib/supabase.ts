@@ -13,11 +13,15 @@ export const configError =
       ? 'A secret key was supplied. This app must only use the publishable key.'
       : null;
 
+// The admin page (/admin/) keeps its own sign-in, separate from the app's, so the owner
+// can stay signed in as admin in one tab while using the app as a test account in another.
+export const isAdminPage = typeof location !== 'undefined' && /\/admin\/?$/.test(location.pathname);
+
 export const supabase = createClient(url ?? 'http://localhost', configError ? 'invalid' : publishableKey!, {
   auth: {
     persistSession: true,
     autoRefreshToken: true,
     detectSessionInUrl: true,
-    storageKey: 'pocket-ledger-auth',
+    storageKey: isAdminPage ? 'kasa-admin-auth' : 'pocket-ledger-auth',
   },
 });

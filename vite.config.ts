@@ -80,8 +80,8 @@ const base = process.env.VITE_BASE ?? '/claude-test/';
 export default defineConfig({
   base,
   build: {
-    // The app, plus the website in front of it (welcome/).
-    rollupOptions: { input: { main: 'index.html', welcome: 'welcome/index.html' } },
+    // The app, the website in front of it (welcome/) and the owner's admin page (admin/).
+    rollupOptions: { input: { main: 'index.html', welcome: 'welcome/index.html', admin: 'admin/index.html' } },
   },
   plugins: [
     react(),
@@ -113,11 +113,11 @@ export default defineConfig({
         // Shows push notifications (bills due, payday, overdue invoices).
         importScripts: ['push-sw.js'],
         // The PDF reader is only needed when importing a statement; don't make every install download it.
-        globIgnores: ['**/pdf.worker*', '**/pdf-*.js', '**/pdfImport-*.js', '**/invoicePdf-*.js', '**/splash/**', '**/push-sw.js', '**/welcome/**', '**/assets/phone-*', '**/assets/welcome-*', '**/assets/site-*'],
+        globIgnores: ['**/pdf.worker*', '**/pdf-*.js', '**/pdfImport-*.js', '**/invoicePdf-*.js', '**/splash/**', '**/push-sw.js', '**/welcome/**', '**/admin/**', '**/assets/admin-*', '**/assets/phone-*', '**/assets/welcome-*', '**/assets/site-*'],
         navigateFallback: `${base}index.html`,
         // Never cache Supabase API responses – financial data always comes live.
         // Let calendar files and the website load as real pages rather than the app shell.
-        navigateFallbackDenylist: [/^\/rest\//, /^\/auth\//, /\/reminders\//, /\.ics$/, /\/welcome\//],
+        navigateFallbackDenylist: [/^\/rest\//, /^\/auth\//, /\/reminders\//, /\.ics$/, /\/welcome\//, /\/admin\//],
       },
     }),
   ],

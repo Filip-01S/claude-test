@@ -25,7 +25,7 @@ import { Install, isStandalone } from './pages/Install';
 import { Admin, usePendingCount } from './pages/Admin';
 import { AccessGate } from './pages/AccessGate';
 import { ProfileProvider, useProfile } from './lib/profile';
-import { PremiumProvider, PremiumChip } from './lib/premium';
+import { PremiumProvider, PremiumChip, PreviewBanner } from './lib/premium';
 import { InvoicesProvider } from './lib/invoices';
 import { IousProvider } from './lib/ious';
 import { E2EGate } from './components/Encryption';
@@ -293,6 +293,7 @@ function Shell({ email, theme, setTheme, onPrivacy, onTerms }: { email: string; 
       </header>
 
       <main>
+        <PreviewBanner />
         {pendingCount > 0 && (
           <div className="page">
             <div className="offline-banner" role="status">
