@@ -66,6 +66,29 @@ async function test(name, fn) {
     await ctx.close();
   });
 
+  await test('Polish guides', async () => {
+    const ctx = await newCtx();
+    const page = await ctx.newPage();
+    const errs = errorsOf(page);
+    await page.goto(BASE + 'welcome/');
+    await page.click('#guides a:has-text("Council tax")');
+    await page.waitForSelector('h1');
+    ok((await page.textContent('h1')).includes('Council tax po polsku'), 'guides: website links to a guide');
+    ok((await page.getAttribute('html', 'lang')) === 'pl', 'guides: page is marked as Polish');
+    ok((await page.$$('details')).length >= 3, 'guides: FAQ shown');
+    const ld = JSON.parse(await page.textContent('script[type="application/ld+json"]'));
+    ok(ld['@graph'].some((x) => x['@type'] === 'FAQPage'), 'guides: FAQ structured data for search');
+    ok((await page.$$('a[href^="https://www.gov.uk/"]')).length >= 2, 'guides: gov.uk sources linked');
+    const font = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
+    ok(/Manrope/.test(font), 'guides: styles loaded');
+    await page.click('.g-crumbs a');
+    ok((await page.$$('.g-list li')).length === 6, 'guides: index lists all guides');
+    const sitemap = await (await page.request.get(BASE + 'sitemap.xml')).text();
+    ok(sitemap.includes('poradniki/emergency-tax/'), 'guides: in the sitemap');
+    ok(errs.length === 0, `guides: no console errors (${errs.join('; ')})`);
+    await ctx.close();
+  });
+
   await test('logged out', async () => {
     const ctx = await newCtx();
     const signups = [];
