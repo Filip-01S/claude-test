@@ -655,6 +655,32 @@ async function test(name, fn) {
     await c2.close();
   });
 
+  await test('payslip checker', async () => {
+    const ctx = await newCtx();
+    await mockSupabase(ctx, { meta: { onboarded: true } });
+    const page = await ctx.newPage();
+    const errs = errorsOf(page);
+    await page.goto(BASE + '#income');
+    await page.click('.income-tabs button:has-text("Payslip")');
+    await page.fill('input[aria-label="Gross pay per payslip"]', '2500');
+    await page.waitForSelector('#payslip-result');
+    const res = await page.textContent('#payslip-result');
+    ok(res.includes('£290.50') && res.includes('£116.20') && res.includes('£2,093.30'), `payslip: tax, NI and take-home for £30k (${res.slice(0, 160)})`);
+    ok(await page.isVisible('#payslip-ok'), 'payslip: standard code looks fine');
+    await page.fill('label:has-text("Tax code") input', '1257L M1');
+    await page.waitForSelector('[data-warning="emergency"]');
+    ok(true, 'payslip: emergency code flagged');
+    await page.fill('label:has-text("Tax code") input', '1257L');
+    await page.fill('input[aria-label="Tax on your payslip"]', '420');
+    await page.waitForSelector('[data-warning="overpaying"]');
+    ok((await page.textContent('[data-warning="overpaying"]')).includes('£129.50'), 'payslip: overpaid tax shown');
+    await page.reload();
+    await page.click('.income-tabs button:has-text("Payslip")');
+    ok((await page.inputValue('input[aria-label="Gross pay per payslip"]')) === '2500', 'payslip: remembered on this device');
+    ok(errs.length === 0, `payslip: no console errors (${errs.join('; ')})`);
+    await ctx.close();
+  });
+
   await test('invoices', async () => {
     const ctx = await newCtx({ acceptDownloads: true });
     const mk = await mockSupabase(ctx, { meta: { onboarded: true } });

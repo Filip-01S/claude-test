@@ -7,5 +7,6 @@ import { plE2E } from './pl-e2e';
 import { plMore } from './pl-more';
 import { plPlans } from './pl-plans';
 import { plExtras } from './pl-extras';
+import { plTools } from './pl-tools';
 
-export const pl: Record<string, string | string[]> = { ...plApp, ...plPages, ...plLegal, ...plPremium, ...plInvoices, ...plE2E, ...plMore, ...plPlans, ...plExtras };
+export const pl: Record<string, string | string[]> = { ...plApp, ...plPages, ...plLegal, ...plPremium, ...plInvoices, ...plE2E, ...plMore, ...plPlans, ...plExtras, ...plTools };
