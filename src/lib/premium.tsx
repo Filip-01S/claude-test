@@ -4,7 +4,6 @@ import { useProfile } from './profile';
 import { lang, t } from './i18n';
 import { Icon, Sheet } from '../components/ui';
 
-/** Features that can be put on a paid plan. The admin picks which plan each one needs. */
 export const PREMIUM_FEATURES = [
   { id: 'forecast', label: () => t('Cash-flow forecast'), pitch: () => t('See your balance for the next 3 months and get warned before you go overdrawn.') },
   { id: 'debt', label: () => t('Debt payoff planner'), pitch: () => t('The fastest, cheapest way to clear credit cards and loans, with a debt-free date.') },
@@ -53,15 +52,12 @@ export interface AppSettings {
   price_label: string;
   payment_link: string | null;
   portal_link: string | null;
-  // From migration 011 (absent before it's run):
   plans?: { plus: Plan; pro: Plan };
   feature_tiers?: Record<string, Tier>;
   trial_days?: number;
   promo_codes?: boolean;
-  /** Migration 015: free days for inviting a paying friend (0 = off), and gift codes on sale. */
   referral_days?: number;
   gifts_enabled?: boolean;
-  /** New accounts approved straight away (migration 016). */
   open_signups?: boolean;
   nudge_days?: number;
   disabled_features?: string[];
@@ -71,14 +67,12 @@ export interface AppSettings {
 const RANK = { none: 0, plus: 1, pro: 2 } as const;
 const rank = (x: Tier | null | undefined) => RANK[x ?? 'none'];
 
-/** Which plan a feature needs, or null when it's free. */
 export function featureTier(s: AppSettings | null, f: string): Tier | null {
   if (!s) return null;
   if (s.feature_tiers) return s.feature_tiers[f] ?? null;
   return s.premium_features.includes(f) ? 'plus' : null;
 }
 
-/** Plus and Pro as set in Admin → Premium (before migration 011: one plan called Premium). */
 export function plansOf(s: AppSettings | null): { plus: Plan; pro: Plan } {
   if (s?.plans) return s.plans;
   const amount = Number((s?.price_label ?? '').replace(/[^0-9.]/g, '')) || 2.99;
@@ -88,48 +82,37 @@ export function plansOf(s: AppSettings | null): { plus: Plan; pro: Plan } {
   };
 }
 
-/** Pro is offered: switched on and at least one feature needs it. */
 export const proOffered = (s: AppSettings | null) =>
   !!s?.plans && s.plans.pro.enabled !== false && Object.values(s.feature_tiers ?? {}).includes('pro');
 
 export const money = (n: number) =>
   new Intl.NumberFormat(lang() === 'pl' ? 'pl-PL' : 'en-GB', { style: 'currency', currency: 'GBP', minimumFractionDigits: n % 1 ? 2 : 0 }).format(n);
 
-/** "£2.99/month" or "£29.99/year", or '' if that period isn't offered. */
 export function priceText(p: Plan, i: Interval): string {
   const a = i === 'year' ? p.yearly_amount : p.monthly_amount;
   if (a == null || !(a > 0)) return '';
   return i === 'year' ? t('{0}/year', [money(a)]) : t('{0}/month', [money(a)]);
 }
 
-/** How much cheaper a year is than 12 months, in whole percent (0 if not). */
 export function yearlySaving(p: Plan): number {
   if (!p.monthly_amount || !p.yearly_amount) return 0;
   return Math.max(0, Math.round((1 - p.yearly_amount / (p.monthly_amount * 12)) * 100));
 }
 
-/** The features on a plan (Pro lists only what it adds to Plus). */
 export const featuresOn = (s: AppSettings | null, tier: Tier) => PREMIUM_FEATURES.filter((f) => featureTier(s, f.id) === tier && !(s?.disabled_features ?? []).includes(f.id));
 
 interface Ctx {
-  /** null until loaded or when migration 005 hasn't been run (then nothing is locked). */
   settings: AppSettings | null;
-  /** Settings have been fetched (or found missing). */
   ready: boolean;
   isPremium: boolean;
-  /** The plan you're on: null (free), 'plus' or 'pro'. */
   tier: Tier | null;
   locked: (f: FeatureId) => boolean;
-  /** false when the admin has switched this feature off for everyone. */
   enabled: (f: FeatureId) => boolean;
-  /** Premium is on sale: lock badges and upgrade prompts show. */
   onSale: boolean;
   openUpgrade: (f?: FeatureId) => void;
   reload: () => Promise<void>;
-  /** Owner only, this browser only: see the app as a free user with every Premium feature locked. */
   previewFree: boolean;
   setPreviewFree: (on: boolean) => void;
-  /** Pro comes from someone else in your household (the family plan). */
   viaHousehold: boolean;
 }
 const PremiumCtx = createContext<Ctx | null>(null);
@@ -143,13 +126,11 @@ const readPreview = (uid?: string) => {
   }
 };
 
-/** Your plan: null (free), 'plus' or 'pro'. Admins with the bypass on get everything. */
 export function tierOf(p: ReturnType<typeof useProfile>['profile'], s: AppSettings | null, previewFree = false): Tier | null {
   if (!p || previewFree) return null;
   const paid = p.premium_source === 'lifetime' || (!!p.premium_until && Date.parse(p.premium_until) > Date.now());
   if (p.is_admin && s?.admin_bypass) return 'pro';
   if (!paid) return null;
-  // Before plans existed everyone had one plan: it unlocks Pro features too.
   return s?.plans ? (p.premium_tier ?? 'plus') : 'pro';
 }
 
@@ -168,7 +149,6 @@ export function PremiumProvider({ children }: { children: ReactNode }) {
   const [previewFree, setPreview] = useState(() => readPreview(uid));
   useEffect(() => {
     setPreview(readPreview(uid));
-    // The admin page and app tabs share this switch: follow changes made in another tab.
     const onStorage = (e: StorageEvent) => e.key === PREVIEW_KEY && setPreview(readPreview(uid));
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
@@ -180,7 +160,6 @@ export function PremiumProvider({ children }: { children: ReactNode }) {
         if (on) localStorage.setItem(PREVIEW_KEY, uid);
         else localStorage.removeItem(PREVIEW_KEY);
       } catch {
-        /* private mode */
       }
       setPreview(on);
     },
@@ -191,7 +170,6 @@ export function PremiumProvider({ children }: { children: ReactNode }) {
   const reload = useCallback(async () => {
     const [{ data, error }, hh] = await Promise.all([
       supabase.from('app_settings').select('*').eq('id', 1).maybeSingle(),
-      // Family plan (migration 014): Pro from someone in your household. Missing function = no.
       supabase.rpc('my_household_plan').then(
         (r) => r,
         () => ({ data: null }),
@@ -205,7 +183,6 @@ export function PremiumProvider({ children }: { children: ReactNode }) {
     void reload();
   }, [reload]);
 
-  // Back from Stripe: the webhook may take a few seconds – keep checking.
   useEffect(() => {
     if (!thanks || location.hash !== '#premium-thanks') return;
     history.replaceState(null, '', location.pathname);
@@ -221,10 +198,8 @@ export function PremiumProvider({ children }: { children: ReactNode }) {
   const viaHousehold = householdPro && !previewFree && own !== 'pro' && !!profile;
   const tier: Tier | null = viaHousehold ? 'pro' : own;
   const isPremium = tier !== null;
-  // Premium is on sale (or being previewed): locks and prompts show.
   const onSale = !!settings && (settings.paywall_enabled || previewFree);
 
-  // Once Premium arrives after paying, say thanks and show what's unlocked.
   useEffect(() => {
     if (thanks && isPremium) {
       setThanks(false);
@@ -232,8 +207,6 @@ export function PremiumProvider({ children }: { children: ReactNode }) {
     }
   }, [thanks, isPremium]);
 
-  // Now and then (from the third time Kasa is opened, then at most once a week),
-  // remind free users what Premium adds. Never while something else is happening.
   const nudgeDays = settings?.nudge_days ?? 7;
   const selling = onSale && !!settings?.premium_features.length && !isPremium && !!profile && !previewFree && nudgeDays > 0;
   useEffect(() => {
@@ -249,7 +222,6 @@ export function PremiumProvider({ children }: { children: ReactNode }) {
       }, 4000);
       return () => clearTimeout(id);
     } catch {
-      /* private mode – no reminders */
     }
   }, [selling, thanks, nudgeDays]);
 
@@ -288,11 +260,6 @@ export function usePremium(): Ctx {
   );
 }
 
-/**
- * Opens a Stripe page for the signed-in user via the stripe-billing function:
- * 'checkout' to subscribe, 'portal' to manage. Returns an error code, or navigates away.
- */
-// The function's address in Supabase: stripe-billing, unless it was deployed under another name.
 const BILLING_FUNCTION = (import.meta.env?.VITE_BILLING_FUNCTION as string | undefined)?.trim() || 'stripe-billing';
 
 async function openStripe(action: 'checkout' | 'portal', plan: Tier = 'plus', interval: Interval = 'month'): Promise<string | null> {
@@ -302,7 +269,6 @@ async function openStripe(action: 'checkout' | 'portal', plan: Tier = 'plus', in
       location.href = data.url as string;
       return null;
     }
-    // The function answers with { error: code } – e.g. already_subscribed.
     const ctx = (error as { context?: Response } | null)?.context;
     const body = ctx && typeof ctx.json === 'function' ? await ctx.json().catch(() => null) : null;
     return (body?.error as string) ?? 'unavailable';
@@ -311,7 +277,6 @@ async function openStripe(action: 'checkout' | 'portal', plan: Tier = 'plus', in
   }
 }
 
-/** A small "Premium" lock shown next to a feature's button or tab while it's locked. */
 export function LockBadge({ feature }: { feature: FeatureId }) {
   const { locked, settings } = usePremium();
   if (!locked(feature)) return null;
@@ -325,12 +290,10 @@ export function LockBadge({ feature }: { feature: FeatureId }) {
   );
 }
 
-/** Top-bar button for free users while Premium is on sale. */
 export function PremiumChip() {
   const { settings, tier, onSale, openUpgrade } = usePremium();
   const { profile } = useProfile();
   if (!settings || !onSale || !settings.premium_features.length || !profile) return null;
-  // Free: "Go Premium". On Plus while Pro is offered: "Go Pro".
   if (tier === 'pro' || (tier === 'plus' && !proOffered(settings))) return null;
   return (
     <button type="button" className="premium-chip" onClick={() => openUpgrade()}>
@@ -340,7 +303,6 @@ export function PremiumChip() {
   );
 }
 
-/** Admin tools: see the app as a free user (owner only, this browser only). */
 export function PreviewSwitch() {
   const { previewFree, setPreviewFree } = usePremium();
   return (
@@ -358,7 +320,6 @@ export function PreviewSwitch() {
   );
 }
 
-/** In the app: a reminder strip while previewing as a free user. */
 export function PreviewBanner() {
   const { previewFree, setPreviewFree } = usePremium();
   if (!previewFree) return null;
@@ -372,7 +333,6 @@ export function PreviewBanner() {
   );
 }
 
-/** Shown in place of a Premium feature for people without Premium. */
 export function PremiumTeaser({ feature, compact = false }: { feature: FeatureId; compact?: boolean }) {
   const { openUpgrade, settings } = usePremium();
   const f = PREMIUM_FEATURES.find((x) => x.id === feature)!;
@@ -401,7 +361,6 @@ function UpgradeSheet({ settings, tier, feature, onClose }: { settings: AppSetti
   const plans = plansOf(settings);
   const first = feature === 'any' ? null : PREMIUM_FEATURES.find((f) => f.id === feature);
   const pro = proOffered(settings);
-  // Plans you can move up to.
   const choices: Tier[] = [...(tier === null && featuresOn(settings, 'plus').length ? (['plus'] as Tier[]) : []), ...(pro && tier !== 'pro' ? (['pro'] as Tier[]) : [])];
   const need = first ? featureTier(settings, first.id) : null;
   const [plan, setPlan] = useState<Tier>(() => (need === 'pro' || tier === 'plus' ? 'pro' : choices[0] ?? 'plus'));
@@ -418,13 +377,11 @@ function UpgradeSheet({ settings, tier, feature, onClose }: { settings: AppSetti
     setBusy(true);
     setErr('');
     const code = await openStripe('checkout', plan, interval);
-    if (code === null) return; // on the way to Stripe
+    if (code === null) return;
     setBusy(false);
     if (code === 'already_subscribed') return setErr(t('You already have this plan. Manage it in Settings → Premium.'));
     if (settings.payment_link && plan === 'plus') {
-      // Older setup: a Stripe Payment Link set in Admin → Premium.
       const u = new URL(settings.payment_link);
-      // Lets the webhook know whose account to upgrade.
       u.searchParams.set('client_reference_id', profile.id);
       if (profile.email) u.searchParams.set('prefilled_email', profile.email);
       u.searchParams.set('locale', lang() === 'pl' ? 'pl' : 'en-GB');
@@ -523,7 +480,6 @@ function UpgradeSheet({ settings, tier, feature, onClose }: { settings: AppSetti
   );
 }
 
-/** After paying: thanks, and what's now unlocked. */
 function WelcomeSheet({ settings, tier, onClose }: { settings: AppSettings; tier: Tier | null; onClose: () => void }) {
   const features = [...featuresOn(settings, 'plus'), ...(tier === 'pro' ? featuresOn(settings, 'pro') : [])];
   const name = settings.plans && tier ? plansOf(settings)[tier].name : t('Premium');
@@ -551,7 +507,6 @@ function WelcomeSheet({ settings, tier, onClose }: { settings: AppSettings; tier
   );
 }
 
-/** Settings card: your Premium status, upgrade, or manage the subscription. */
 export function PremiumCard() {
   const { profile } = useProfile();
   const { settings, isPremium, tier, openUpgrade, previewFree, setPreviewFree, viaHousehold } = usePremium();
@@ -565,7 +520,6 @@ export function PremiumCard() {
     const code = await openStripe('portal');
     if (code === null) return;
     setBusy(false);
-    // Older setup: the portal's email sign-in link from Admin → Premium.
     if (settings?.portal_link) return void window.open(settings.portal_link, '_blank', 'noreferrer');
     setErr(t('Couldn’t open the subscription page. Please try again.'));
   }

@@ -16,7 +16,6 @@ export function Login({ onPrivacy, onTerms, onInstall }: { onPrivacy: () => void
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null);
-  // The website's "Get an account" button opens straight on the request form (?signup).
   const [mode, setMode] = useState<Mode>(() => (/[?&]signup\b/.test(location.search) ? 'request' : 'password'));
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [name, setName] = useState('');
@@ -26,7 +25,6 @@ export function Login({ onPrivacy, onTerms, onInstall }: { onPrivacy: () => void
   const captcha = useRef<CaptchaHandle>(null);
   const needsCaptcha = !!TURNSTILE_SITE_KEY && !(mode === 'link' && sentTo);
 
-  // Sign-ups open to everyone (migration 016), or approved by hand?
   const [open, setOpen] = useState(false);
   useEffect(() => {
     void supabase.rpc('signups_open').then(({ data }) => setOpen(data === true), () => undefined);
@@ -62,7 +60,6 @@ export function Login({ onPrivacy, onTerms, onInstall }: { onPrivacy: () => void
     const addr = email.trim();
     const { error } = await supabase.auth.signInWithOtp({
       email: addr,
-      // Never create new accounts from the app.
       options: { shouldCreateUser: false, emailRedirectTo: window.location.origin + import.meta.env.BASE_URL, captchaToken: captchaToken ?? undefined },
     });
     if (error) {
@@ -93,7 +90,7 @@ export function Login({ onPrivacy, onTerms, onInstall }: { onPrivacy: () => void
     } else if (mode === 'password') {
       const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password, options: { captchaToken: captchaToken ?? undefined } });
       if (error) setMsg({ text: t("Incorrect email or password."), error: true });
-      else markUnlocked(); // you've just proved it's you
+      else markUnlocked();
     } else if (sentTo) {
       await verifyCode();
     } else {

@@ -1,5 +1,3 @@
-// Every English string used with t()/tx()/tp() must have a Polish translation,
-// plurals need three forms, and placeholders like {0} or {n} must survive translation.
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';

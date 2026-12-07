@@ -5,7 +5,6 @@ import { usePremium, LockBadge } from '../lib/premium';
 import { t } from '../lib/i18n';
 import { errorText, useToast } from './ui';
 
-/** Settings: phone notifications for bills, payday and overdue invoices. */
 export function NotificationSettings() {
   const [prefs, setPrefs] = useMeta('notify_prefs', normaliseNotify);
   const { locked, enabled, openUpgrade } = usePremium();

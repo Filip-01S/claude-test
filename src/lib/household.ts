@@ -1,4 +1,3 @@
-// Shared household: membership and shared spending (migration 014).
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from './supabase';
 import type { HouseholdEntry } from './householdBalances';

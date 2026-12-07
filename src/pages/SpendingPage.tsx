@@ -5,7 +5,6 @@ import { HouseholdView } from './Household';
 import { usePremium } from '../lib/premium';
 import { t } from '../lib/i18n';
 
-/** Spending tab: your own spending, or the household's shared list. */
 export function SpendingPage({ onEdit }: { onEdit: (e: EntryTarget) => void }) {
   const { enabled } = usePremium();
   const [view, setView] = useState<'mine' | 'household'>(() => {
@@ -20,7 +19,6 @@ export function SpendingPage({ onEdit }: { onEdit: (e: EntryTarget) => void }) {
     try {
       localStorage.setItem('spending-view', v);
     } catch {
-      /* private mode */
     }
   };
   const shown = enabled('household') ? view : 'mine';

@@ -1,9 +1,7 @@
-/** Polish – privacy notice and terms of use. Keys are the English text. */
 export const plLegal: Record<string, string | string[]> = {
   "This Polish translation is provided for convenience. If it differs from the English version, the English version applies.":
     "Tłumaczenie na język polski ma charakter pomocniczy. W razie rozbieżności wiążąca jest wersja angielska.",
 
-  // Storage list
   "Keeps you signed in on this device (removed when you log out).": "Utrzymuje zalogowanie na tym urządzeniu (usuwane po wylogowaniu).",
   "Remembers Light / Dark / Auto if you change it.": "Zapamiętuje wybór motywu Jasny / Ciemny / Auto, jeśli go zmienisz.",
   "Remembers the time you picked for the daily reminder.": "Zapamiętuje godzinę wybraną dla codziennego przypomnienia.",
@@ -14,12 +12,10 @@ export const plLegal: Record<string, string | string[]> = {
   "If you turn on the Face ID lock: the ID of the passkey on this device (no biometric data – Face ID never leaves your phone).": "Jeśli włączysz blokadę Face ID: identyfikator klucza dostępu na tym urządzeniu (bez danych biometrycznych – Face ID nigdy nie opuszcza telefonu).",
   "Session-only timestamps so the lock knows when to ask again. Cleared when the app closes.": "Znaczniki czasu tylko na czas sesji, żeby blokada wiedziała, kiedy znów zapytać. Czyszczone po zamknięciu aplikacji.",
 
-  // Contact lines
   "{0} Settings → Contact & complaints (works even while your account is waiting for approval).": "{0} Ustawienia → Kontakt i skargi (działa także, gdy konto czeka na zatwierdzenie).",
   "In the app:": "W aplikacji:",
   "Email:": "E-mail:",
 
-  // Privacy notice
   "Back": "Wstecz",
   "Privacy notice": "Informacja o prywatności",
   "Last updated {0}": "Ostatnia aktualizacja: {0}",
@@ -118,7 +114,6 @@ export const plLegal: Record<string, string | string[]> = {
   "See also the {0}.": "Zobacz też {0}.",
   "terms of use": "regulamin",
 
-  // Terms
   "Version {0} · last updated {1}": "Wersja {0} · ostatnia aktualizacja: {1}",
   "1. About these terms": "1. O regulaminie",
   "These terms are an agreement between you and {0} (“we”), who runs Kasa. By creating an account you agree to them. They're written to be read – if anything's unclear, ask us.":

@@ -12,11 +12,9 @@ export interface Profile {
   requested_via_app: boolean;
   created_at: string;
   approved_at: string | null;
-  /** Added by migration 004 – undefined before it's run. */
   terms_version?: string | null;
   terms_accepted_at?: string | null;
   age_confirmed?: boolean;
-  /** Added by migration 005. */
   premium_until?: string | null;
   premium_source?: 'stripe' | 'admin' | 'lifetime' | null;
   stripe_status?: string | null;
@@ -29,7 +27,6 @@ interface Ctx {
   profile: Profile | null;
   loading: boolean;
   error: string | null;
-  /** True when the accounts migration hasn't been run yet (single-user mode). */
   legacy: boolean;
   refresh: () => Promise<void>;
 }
@@ -44,7 +41,6 @@ export function ProfileProvider({ userId, children }: { userId: string; children
   const refresh = useCallback(async () => {
     const { data, error } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
     if (error) {
-      // Before the accounts migration there is no profiles table: behave exactly as before.
       if (error.code === 'PGRST205' || error.code === '42P01' || /profiles/.test(error.message) && /schema cache|does not exist/.test(error.message)) {
         setLegacy(true);
         setProfile(null);

@@ -19,7 +19,6 @@ export interface Slice {
   color?: string;
 }
 
-/** Donut chart with a legend. Every category is listed; ones with nothing spent appear muted at the end. */
 export function Donut({ data, centreLabel }: { data: Slice[]; centreLabel: string }) {
   const [active, setActive] = useState<number | null>(null);
   const slices = [...data].filter((d) => d.value > 0).sort((a, b) => b.value - a.value);
@@ -94,7 +93,6 @@ export interface BarGroup {
   spending: number;
 }
 
-/** Grouped bars: income vs spending per month. */
 export function IncomeSpendBars({ data }: { data: BarGroup[] }) {
   const [active, setActive] = useState<number | null>(data.length - 1);
   const max = Math.max(1, ...data.flatMap((d) => [d.income, d.spending]));
@@ -141,7 +139,6 @@ export function IncomeSpendBars({ data }: { data: BarGroup[] }) {
   );
 }
 
-/** Bars for each day of a period, with a dashed daily-average line. */
 export function DailyBars({ days, avg }: { days: { date: string; value: number }[]; avg: number }) {
   const [active, setActive] = useState<number | null>(null);
   const W = 320;

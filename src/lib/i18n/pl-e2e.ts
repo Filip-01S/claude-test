@@ -1,6 +1,4 @@
-/** Polish – end-to-end encryption. Keys are the English text. */
 export const plE2E: Record<string, string | string[]> = {
-  // Unlock screen
   "That passphrase isn’t right.": "To hasło jest nieprawidłowe.",
   "Unlock your data": "Odblokuj swoje dane",
   "Your Kasa data is end-to-end encrypted. Enter your passphrase to read it on this device.": "Twoje dane w Kasie są szyfrowane end-to-end. Wpisz hasło, aby odczytać je na tym urządzeniu.",
@@ -13,7 +11,6 @@ export const plE2E: Record<string, string | string[]> = {
     "Nikt – również my – nie odzyska zaszyfrowanych danych bez hasła. Możesz usunąć wszystko, co zostało zaszyfrowane, i zacząć od nowa; dane zapisane przed włączeniem szyfrowania zostaną zachowane.",
   "Delete encrypted data": "Usuń zaszyfrowane dane",
 
-  // Settings
   "Encryption on – your data is now encrypted": "Szyfrowanie włączone – Twoje dane są teraz zaszyfrowane",
   "Encryption off": "Szyfrowanie wyłączone",
   "End-to-end encryption": "Szyfrowanie end-to-end",

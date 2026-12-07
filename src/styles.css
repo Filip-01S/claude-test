@@ -1,6 +1,3 @@
-/* =====================================================================
-   Kasa – design tokens (sleek & minimal: ink + one emerald accent)
-   ===================================================================== */
 :root {
   --bg: #f6f6f7;
   --bg-elev: #ffffff;
@@ -12,7 +9,6 @@
   --muted: #6a6a74;
   --border: rgba(11, 11, 12, 0.07);
   --border-strong: rgba(11, 11, 12, 0.13);
-  /* Interactive colour is ink (black); the brand accent is used sparingly for money/progress. */
   --accent: #0b0b0c;
   --accent-2: #2a2a30;
   --accent-soft: rgba(11, 11, 12, 0.06);
@@ -30,7 +26,6 @@
   --shadow-sm: 0 1px 2px rgba(11, 11, 12, 0.04);
   --shadow: 0 1px 2px rgba(11, 11, 12, 0.04), 0 8px 24px -10px rgba(11, 11, 12, 0.08);
   --shadow-lg: 0 24px 60px -12px rgba(11, 11, 12, 0.22);
-  /* Hero card: solid ink */
   --hero-from: #0b0b0c;
   --hero-to: #1c1c21;
   --hero-text: #ffffff;
@@ -40,9 +35,7 @@
   --radius-lg: 16px;
   --radius: 12px;
   --radius-sm: 10px;
-  /* Display face for headings and money: a soft, slightly irregular serif. */
   --display: 'Manrope Variable', -apple-system, 'SF Pro Display', 'Segoe UI', sans-serif;
-  /* Figures: a clean geometric sans with even-width digits so amounts line up. */
   --figures: 'Manrope Variable', -apple-system, 'SF Pro Display', 'Segoe UI', sans-serif;
   --tabbar-h: 64px;
   --sidebar-w: 248px;
@@ -124,9 +117,6 @@
   color-scheme: dark;
 }
 
-/* =====================================================================
-   Base
-   ===================================================================== */
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html { -webkit-text-size-adjust: 100%; overscroll-behavior-y: none; }
 body {
@@ -143,8 +133,7 @@ h3 { font-size: 1.02rem; font-weight: 650; }
 button { font: inherit; color: inherit; }
 input, select {
   font: inherit;
-  font-size: 16px; /* stops iOS zooming on focus */
-  color: var(--text);
+  font-size: 16px;  color: var(--text);
   background: var(--surface-2);
   border: 1.5px solid transparent;
   border-radius: var(--radius-sm);
@@ -181,11 +170,7 @@ select {
 .label { display: block; font-size: 0.8rem; color: var(--muted); font-weight: 550; margin-bottom: 2px; }
 .mid { display: block; font-size: 1.4rem; font-weight: 700; letter-spacing: -0.02em; }
 
-/* =====================================================================
-   App shell
-   ===================================================================== */
-.app { min-height: 100dvh; overflow-x: clip; } /* clip (not hidden): stops sideways overflow without creating a scroll box */
-.sidebar { display: none; }
+.app { min-height: 100dvh; overflow-x: clip; }.sidebar { display: none; }
 .content { min-width: 0; }
 
 .topbar {
@@ -214,7 +199,6 @@ main { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 96px
 .card-head h3 { margin: 0; }
 .section-title { font-size: 0.8rem; font-weight: 650; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin: 8px 4px -4px; }
 
-/* ---------- Mobile tab bar & FAB ---------- */
 .tabbar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
   display: flex; justify-content: space-around;
@@ -246,7 +230,6 @@ main { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 96px
 .fab:active { transform: scale(0.92); }
 .kb-primer { position: fixed; top: 0; left: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; padding: 0; min-height: 0; border: 0; }
 
-/* ---------- Desktop: sidebar layout ---------- */
 @media (min-width: 900px) {
   .app { display: grid; grid-template-columns: var(--sidebar-w) 1fr; }
   .tabbar, .fab, .topbar .settings-btn { display: none; }
@@ -282,9 +265,6 @@ main { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 96px
   .toasts { bottom: 28px !important; }
 }
 
-/* =====================================================================
-   Buttons
-   ===================================================================== */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 7px;
   min-height: 46px; padding: 0 18px; border-radius: 14px;
@@ -316,11 +296,7 @@ main { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 96px
 .actions .btn { flex: 1; }
 .stack { display: flex; flex-direction: column; gap: 10px; }
 
-/* =====================================================================
-   Dashboard
-   ===================================================================== */
 .dash { display: flex; flex-direction: column; gap: 14px; }
-/* Phone: one column in a set order. Desktop: two independent columns (no empty gaps). */
 .dash-col { display: contents; }
 .dash .a-hero { order: 1; } .dash .a-backup { order: 2; } .dash .a-payday { order: 3; } .dash .a-stats { order: 4; }
 .dash .a-streaks { order: 5; } .dash .a-nudge { order: 6; } .dash .a-bills { order: 7; } .dash .a-worth { order: 8; }
@@ -371,9 +347,6 @@ main { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 96px
 .stat-value { display: block; font-weight: 720; font-size: 1.05rem; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (min-width: 420px) { .stat-value { font-size: 1.15rem; } }
 
-/* =====================================================================
-   Lists & rows
-   ===================================================================== */
 .list { list-style: none; margin: 0; padding: 0; }
 .row {
   display: flex; align-items: center; gap: 12px;
@@ -404,7 +377,6 @@ main { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 96px
 .day-group { display: flex; flex-direction: column; gap: 6px; }
 .day-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 0.84rem; font-weight: 650; padding: 4px 6px 0; }
 
-/* ---------- Bills ---------- */
 .date-badge {
   width: 46px; height: 48px; flex: none; border-radius: 13px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
@@ -428,7 +400,6 @@ main { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 96px
 
 .summary-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
-/* ---------- Filter bar ---------- */
 .filter-bar { display: flex; gap: 10px; align-items: center; }
 .filter-bar select { flex: 1; background-color: var(--surface); border-color: var(--border); box-shadow: var(--shadow-sm); }
 .total-pill { display: flex; flex-direction: column; align-items: flex-end; flex: none; line-height: 1.25; }
@@ -437,7 +408,6 @@ main { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 96px
 .empty { color: var(--muted); text-align: center; padding: 22px 12px; font-size: 0.92rem; }
 .empty-icon { font-size: 1.8rem; display: block; margin-bottom: 6px; opacity: 0.9; }
 
-/* ---------- Month picker (list pages) ---------- */
 .month-picker {
   display: flex; align-items: center; justify-content: space-between;
   background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 3px;
@@ -446,9 +416,6 @@ main { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 96px
 .month-label { background: none; border: 0; font-weight: 680; padding: 8px 12px; cursor: pointer; border-radius: 10px; }
 .month-label:hover { background: var(--hover); }
 
-/* =====================================================================
-   Goals & progress
-   ===================================================================== */
 .progress { height: 10px; border-radius: 99px; background: var(--track); overflow: hidden; margin: 10px 0 8px; }
 .progress-fill { height: 100%; border-radius: 99px; background: var(--brand); transition: width 0.5s ease; }
 .progress-fill.done { background: var(--income); }
@@ -464,9 +431,6 @@ main { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 96px
 .goal-actions { display: flex; gap: 8px; margin-top: 14px; }
 .goal-actions .btn { flex: 1; }
 
-/* =====================================================================
-   Charts
-   ===================================================================== */
 .donut-wrap { display: flex; flex-direction: column; align-items: center; gap: 14px; }
 @media (min-width: 560px) and (max-width: 1099px) { .donut-wrap { flex-direction: row; align-items: center; } .donut-wrap .legend { flex: 1; } }
 .donut { width: 196px; height: 196px; flex: none; }
@@ -488,9 +452,6 @@ main { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 96px
 .bars-key { display: flex; gap: 16px; font-size: 0.86rem; margin-top: 10px; flex-wrap: wrap; align-items: center; }
 .bars-key > span { display: inline-flex; align-items: center; gap: 6px; }
 
-/* =====================================================================
-   Sheet (bottom sheet on phone, centred dialog on desktop)
-   ===================================================================== */
 .sheet-backdrop {
   position: fixed; inset: 0; z-index: 50;
   background: rgba(5, 6, 12, 0.5);
@@ -549,7 +510,6 @@ main { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 96px
 @keyframes shake { 25% { transform: translateX(-6px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-3px); } }
 .hint { margin: 2px 0 -6px; font-size: 0.8rem; color: var(--muted); font-weight: 650; text-transform: uppercase; letter-spacing: 0.05em; }
 
-/* Category tiles (quick add) */
 .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .tile {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
@@ -570,7 +530,6 @@ main { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 96px
 .tiles.sources .tile { flex-direction: row; justify-content: flex-start; min-height: 56px; padding: 8px 12px; font-size: 0.88rem; gap: 10px; text-align: left; }
 .tiles.sources .tile-icon { width: 34px; height: 34px; font-size: 1rem; }
 
-/* Chips (goal top-ups) */
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {
   display: inline-flex; align-items: center; gap: 6px; justify-content: center;
@@ -581,7 +540,6 @@ main { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 96px
 .chip:active { transform: scale(0.96); }
 .chip.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 
-/* ---------- Settings ---------- */
 .edit-list .row { gap: 4px; padding: 6px 0; }
 .emoji-btn { width: 38px; height: 38px; border-radius: 12px; background: var(--surface-2); border: 0; font-size: 1.1rem; flex: none; margin-right: 8px; cursor: pointer; }
 .add-row { display: flex; gap: 8px; margin-top: 12px; }
@@ -595,9 +553,6 @@ main { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 96px
 .warn-box svg { color: var(--spend); flex: none; margin-top: 1px; }
 @media (min-width: 1100px) { .settings-grid { grid-template-columns: 1fr 1fr; align-items: start; } }
 
-/* =====================================================================
-   Toasts
-   ===================================================================== */
 .toasts {
   position: fixed; left: 0; right: 0; z-index: 60;
   bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 88px);
@@ -615,9 +570,6 @@ main { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 96px
 .toast.error { background: var(--spend); color: #fff; }
 .toast button { background: none; border: 0; color: inherit; font-weight: 760; cursor: pointer; padding: 0; opacity: 0.85; }
 
-/* =====================================================================
-   Login & loading
-   ===================================================================== */
 .login {
   min-height: 100dvh; display: grid; place-items: center; padding: 24px 18px;
   background:
@@ -642,9 +594,6 @@ main { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 96px
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-/* =====================================================================
-   Monthly analytics
-   ===================================================================== */
 .period { margin: -4px 4px 0; text-align: center; }
 .months-grid { display: flex; flex-direction: column; gap: 14px; }
 .months-col { display: contents; }
@@ -696,9 +645,6 @@ main { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 96px
 .switch.on::after { transform: translateX(20px); }
 .rolled-hint { margin: -6px 2px 0; }
 
-/* =====================================================================
-   Bank CSV import
-   ===================================================================== */
 .visually-hidden { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); border: 0; min-height: 0; }
 .import-hero { display: flex; gap: 14px; align-items: flex-start; background: var(--surface-2); border-radius: 16px; padding: 14px; }
 .import-hero p { margin: 0; font-size: 0.92rem; color: var(--text-2); }
@@ -731,9 +677,6 @@ main { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 96px
 .legend li.zero:hover { background: none; }
 .cat-bars li.zero { opacity: 0.5; }
 
-/* =====================================================================
-   Savings: potential, targets
-   ===================================================================== */
 .embedded-stack { display: flex; flex-direction: column; gap: 14px; }
 .hero .per { font-size: 1.1rem; font-weight: 650; opacity: 0.85; margin-left: 4px; letter-spacing: 0; }
 .ideas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
@@ -758,9 +701,6 @@ main { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 96px
 .target .cat-bar-track, .target .cat-bar-meta { margin-left: 42px; }
 .target.over .target-name { color: var(--spend); }
 
-/* =====================================================================
-   Privacy page & storage notice
-   ===================================================================== */
 .legal { position: fixed; inset: 0; z-index: 80; overflow-y: auto; background: var(--bg); -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 .legal-inner { max-width: 720px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 18px) 20px calc(env(safe-area-inset-bottom) + 40px); }
 .legal-back { display: inline-flex; align-items: center; gap: 4px; margin-bottom: 8px; }
@@ -787,9 +727,6 @@ main { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 96px
 .login-foot .link-btn { font-size: inherit; padding: 0; }
 .disclaimer { margin: 10px 2px 0; }
 
-/* =====================================================================
-   Payday, tax pot, lock, shortcuts
-   ===================================================================== */
 .payday { padding: 16px 18px; }
 .payday.setup { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
 .payday-icon { width: 38px; height: 38px; border-radius: 12px; background: var(--surface-2); display: grid; place-items: center; font-size: 1.15rem; flex: none; }
@@ -811,9 +748,6 @@ main { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 96px
 .copy-box { display: flex; align-items: center; gap: 8px; background: var(--surface-2); border-radius: 12px; padding: 8px 8px 8px 12px; margin: 8px 0; }
 .copy-box code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font-size: 0.75rem; background: none; }
 
-/* =====================================================================
-   Insights: search, calendar, streaks, year in review, net worth
-   ===================================================================== */
 .search input { background: var(--surface); border: 1px solid var(--border); padding-left: 38px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%238b8b94' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cpath d='m17 17-4.5-4.5'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: 12px 50%; }
@@ -870,16 +804,11 @@ main { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 96px
 .payday-list { list-style: none; margin: 12px 0 0; padding: 10px 0 0; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px; font-size: 0.86rem; }
 .payday-list li { display: flex; justify-content: space-between; gap: 10px; }
 
-/* =====================================================================
-   Headings: the same clean sans as the figures, heavier and tighter;
-   quieter surfaces, no decorative icon tiles
-   ===================================================================== */
 .topbar h1, .login-card h1, .lock-card h1, .legal h1 {
   font-family: var(--display);
   font-weight: 780;
   letter-spacing: -0.035em;
 }
-/* Money and counts */
 .hero-amount, .big-num, .networth-total, .payday-days, .payday-perday, .goal-amount,
 .wrap-v, .mid, .stat-value, .kpi-value, .streak-n, .total-pill strong, .amount-field input, .amount-field .currency,
 .row-amount, .legend-value, .cat-amount, .imp-amount, .date-badge .d, .months-table td {
@@ -900,7 +829,6 @@ main { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 96px
 .card, .stat, .streak, .wrap-tile { box-shadow: none; }
 .hero { box-shadow: none; }
 .row-icon { border-radius: 10px; }
-/* Numbered ideas instead of emoji icons */
 .idea-n { width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--border-strong); display: grid; place-items: center; flex: none;
   font-family: var(--display); font-weight: 650; font-size: 0.95rem; color: var(--text-2); }
 .idea { background: transparent; border: 1px solid var(--border); }
@@ -908,9 +836,6 @@ main { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 96px
 .empty { font-style: italic; color: var(--muted); }
 .label { letter-spacing: 0.01em; }
 
-/* =====================================================================
-   Accounts: gate, admin, social sign-in
-   ===================================================================== */
 .login-card.gate { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .login-card.gate p { margin: 0; }
 .login-card.gate form { width: 100%; }
@@ -923,7 +848,6 @@ main { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 96px
 .admin-entry { padding-bottom: 0; }
 @media (min-width: 900px) { .admin-entry { display: none; } }
 
-/* Admin tools */
 .admin-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
 .stat.attention { border-color: color-mix(in srgb, var(--brand) 55%, transparent); }
 .stat.attention .stat-value { color: var(--brand); }
@@ -943,7 +867,6 @@ main { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 96px
 .status-text-declined { color: var(--spend); font-weight: 600; }
 .audit .row { padding: 8px 0; }
 
-/* ---------- Sign-in page: short intro beside (desktop) or above (phone) the form ---------- */
 .login { grid-template-columns: minmax(0, 1fr); gap: 22px; align-content: center; }
 .login-intro { max-width: 400px; width: 100%; justify-self: center; text-align: center; }
 .login-intro h1 { font-family: var(--display); font-weight: 800; letter-spacing: -0.04em; font-size: 1.9rem; margin: 12px 0 4px; }
@@ -964,7 +887,6 @@ main { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 96px
 }
 @media (max-height: 700px) and (max-width: 899px) { .login-intro .login-logo { display: none; } }
 
-/* ---------- Forms, messages, two-factor ---------- */
 .field { display: flex; flex-direction: column; gap: 6px; text-align: left; }
 .field > span { font-size: 0.82rem; font-weight: 600; color: var(--muted); }
 textarea {
@@ -995,7 +917,6 @@ textarea:focus { outline: none; border-color: var(--accent); background: var(--s
 .safe-line strong { color: var(--text); font-weight: 650; }
 .a-payday { display: flex; flex-direction: column; gap: 14px; }
 
-/* ---------- First-run set-up ---------- */
 .onboarding { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); overflow-y: auto; }
 .onboarding-card { width: 100%; max-width: 460px; background: var(--surface); border: 1px solid var(--border); border-radius: 24px; padding: 20px 20px 22px; box-shadow: var(--shadow); }
 .onboarding-card h2 { font-family: var(--display); font-weight: 780; letter-spacing: -0.03em; font-size: 1.45rem; margin: 6px 0 0; }
@@ -1014,7 +935,6 @@ textarea:focus { outline: none; border-color: var(--accent); background: var(--s
 .keep-options { display: flex; flex-wrap: wrap; gap: 8px; }
 .code-input::placeholder { letter-spacing: normal; font-size: 1rem; }
 
-/* ---------- Settings: collapsible groups ---------- */
 .settings-list { display: flex; flex-direction: column; gap: 10px; max-width: 720px; margin: 0 auto; width: 100%; }
 .appearance-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .appearance-row h3 { margin: 0; }
@@ -1029,7 +949,6 @@ textarea:focus { outline: none; border-color: var(--accent); background: var(--s
 .sgroup-body > .card + .card { border-top: 1px solid var(--border); }
 .why-btn { border: 0; background: var(--surface-2); color: var(--muted); font-size: 0.7rem; font-weight: 650; padding: 2px 7px; border-radius: 99px; margin-left: 4px; cursor: pointer; vertical-align: 1px; }
 
-/* ---------- Home: hero tiles, slim rows, category bars ---------- */
 .hero-tiles { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 18px; }
 .hero-tile {
   display: flex; flex-direction: column; gap: 3px; text-align: left; min-width: 0;
@@ -1069,7 +988,6 @@ button.hero-tile:hover, .hero-tile[aria-expanded='true'] { background: rgba(255,
 .catbars-list .more .link-btn { padding: 0; font-size: inherit; color: var(--muted); }
 .hero .month-switch .name { min-width: 52px; }
 
-/* ---------- Add to home screen page ---------- */
 .install-inner { max-width: 440px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 14px; padding-top: 40px; }
 .install-inner h1 { margin: 6px 0 0; }
 .install-inner p { margin: 0; }
@@ -1083,14 +1001,12 @@ button.hero-tile:hover, .hero-tile[aria-expanded='true'] { background: rgba(255,
 .lang-compact { margin-top: 12px; font-size: 0.85rem; color: var(--muted); }
 .lang-compact .link-btn { padding: 0; font-size: inherit; color: var(--muted); font-weight: 500; }
 .lang-compact .link-btn.on { color: var(--text); font-weight: 700; }
-/* Polish labels run longer: keep the bottom tab bar on one line */
 html[lang='pl'] .tabbar span { font-size: 0.6rem; letter-spacing: -0.01em; white-space: nowrap; }
 .slim-icon.warn { background: var(--warn-soft); color: var(--warn); }
 .pot-figures { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
 .pot-figures .label { display: block; font-size: 0.78rem; color: var(--muted); font-weight: 600; }
 .pot-big { font-family: var(--figures); font-variant-numeric: tabular-nums; font-size: 1.35rem; font-weight: 760; letter-spacing: -0.02em; }
 
-/* ---------- Debt planner ---------- */
 .debt-row { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-top: 1px solid var(--border); }
 .debt-row:first-child { border-top: 0; }
 .debt-name { display: flex; justify-content: space-between; gap: 8px; }
@@ -1106,7 +1022,6 @@ html[lang='pl'] .tabbar span { font-size: 0.6rem; letter-spacing: -0.01em; white
 .debt-order { margin: 8px 0 0; padding-left: 18px; font-size: 0.82rem; }
 .debt-order li { padding: 2px 0; }
 
-/* ---------- Cash-flow forecast ---------- */
 .dash .a-forecast { order: 4; }
 .dash .a-forecast:empty { display: none; }
 .forecast-chart { width: 100%; height: auto; display: block; margin: 10px 0 4px; }
@@ -1119,7 +1034,6 @@ html[lang='pl'] .tabbar span { font-size: 0.6rem; letter-spacing: -0.01em; white
 .forecast-msg.bad { color: var(--spend); font-weight: 600; }
 .forecast-why .list { margin-top: 6px; }
 
-/* ---------- Premium ---------- */
 .premium-teaser { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; background: linear-gradient(160deg, var(--surface), color-mix(in srgb, var(--income) 7%, var(--surface))); }
 .premium-teaser h3 { margin: 2px 0 0; }
 .premium-teaser p { margin: 0 0 4px; }
@@ -1127,7 +1041,6 @@ html[lang='pl'] .tabbar span { font-size: 0.6rem; letter-spacing: -0.01em; white
 .premium-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; color: var(--income); }
 .premium-pill { background: var(--income-soft); color: var(--income); margin-left: 6px; }
 .upgrade-lead { margin: 0; font-weight: 650; }
-/* Premium: lock badges, top-bar chip, teaser preview, upgrade/welcome sheets */
 .lock-badge { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; padding: 2px 7px 2px 6px; border-radius: 999px; background: var(--income-soft); color: var(--income);
   font-size: 0.64rem; font-weight: 750; letter-spacing: 0.03em; text-transform: uppercase; vertical-align: middle; line-height: 1.4; white-space: nowrap; }
 .btn .lock-badge, [role='tab'] .lock-badge { margin-left: 6px; }
@@ -1158,7 +1071,6 @@ html[lang='pl'] .tabbar span { font-size: 0.6rem; letter-spacing: -0.01em; white
 .premium-admin-row { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--radius); background: var(--surface-2); }
 .premium-card .btn { margin-top: 8px; text-decoration: none; display: inline-flex; justify-content: center; }
 
-/* ---------- Invoices ---------- */
 .income-tabs { max-width: 420px; }
 .invoice-row { width: 100%; text-align: left; }
 .invoice-items { display: flex; flex-direction: column; gap: 8px; }
@@ -1168,7 +1080,6 @@ html[lang='pl'] .tabbar span { font-size: 0.6rem; letter-spacing: -0.01em; white
 .invoice-total strong { font-family: var(--figures); font-size: 1.4rem; letter-spacing: -0.02em; }
 .sheet:focus { outline: none; }
 
-/* Month review */
 .month-review { display: flex; flex-direction: column; gap: 12px; }
 .month-review .kpis { margin-top: 0; }
 .month-review h3 { margin: 4px 0 0; font-size: 0.95rem; }
@@ -1180,7 +1091,6 @@ html[lang='pl'] .tabbar span { font-size: 0.6rem; letter-spacing: -0.01em; white
 .review-tip { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: 12px; background: var(--surface-2); }
 .review-tip p { margin: 0; font-size: 0.92rem; }
 
-/* Tags */
 .tag-strip { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 6px; scrollbar-width: none; }
 .tag-strip::-webkit-scrollbar { display: none; }
 .tag-strip.compact { margin-top: -4px; }
@@ -1189,7 +1099,6 @@ html[lang='pl'] .tabbar span { font-size: 0.6rem; letter-spacing: -0.01em; white
 .tag-chip.on .muted { color: inherit; opacity: 0.8; }
 .tag-mini { margin-left: 6px; font-weight: 600; color: var(--text-2); }
 
-/* IOUs */
 .ious { display: flex; flex-direction: column; gap: 12px; }
 .iou-totals { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .iou-totals > div { display: flex; flex-direction: column; gap: 4px; }
@@ -1200,11 +1109,9 @@ html[lang='pl'] .tabbar span { font-size: 0.6rem; letter-spacing: -0.01em; white
 .iou-detail .iou-what, .iou-settled li > span:first-child { flex: 1; min-width: 0; }
 .iou-settled { margin-top: 10px; }
 
-/* UK dates */
 .sheet-sub { margin: 8px 0 0; font-size: 0.95rem; }
 .uk-date-detail { margin: 0 0 10px; padding: 0 2px; color: var(--text-2); }
 
-/* Złoty entries */
 .cur-toggle { border: 0; background: var(--surface-2); border-radius: 12px; padding: 4px 10px; font: inherit; font-size: 2rem; font-weight: 700; color: var(--text-2); cursor: pointer; margin-right: 6px; }
 .fx-line { margin: -6px 0 4px; text-align: center; color: var(--text-2); }
 .fx-manual { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
@@ -1216,7 +1123,6 @@ html[lang='pl'] .tabbar span { font-size: 0.6rem; letter-spacing: -0.01em; white
 .block { display: block; }
 .imp-amount .block { text-align: right; font-weight: 400; }
 
-/* Calmer pages: fewer things at once */
 .nudge-stack > :nth-child(n + 3) { display: none; }
 .kpi-line { margin: 10px 0 0; }
 .cat-bar-top .delta { margin-left: auto; font-size: 0.78rem; }
@@ -1235,7 +1141,6 @@ details.fold[open] > summary { margin-bottom: 12px; }
 .help-fold > summary { justify-content: center; gap: 6px; }
 .help-fold p { margin: 8px 0 0; text-align: center; }
 
-/* Brand: wordmark and login headline */
 .wordmark { display: inline-flex; align-items: baseline; font-family: var(--display); font-weight: 800; letter-spacing: -0.05em; line-height: 1; }
 .wordmark-dot { width: 0.2em; height: 0.2em; margin-left: 0.06em; border-radius: 50%; background: var(--brand); flex: none; }
 .login-intro h1 { font-size: 2.4rem; }
@@ -1243,7 +1148,6 @@ details.fold[open] > summary { margin-bottom: 12px; }
 .login-tagline { color: var(--text-2); font-size: 1rem; }
 .brand-dot { color: var(--brand); }
 
-/* Admin page (/admin/) */
 .admin-page { min-height: 100vh; background: var(--bg); }
 .admin-top { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--line, rgba(127, 127, 127, 0.15)); padding-top: env(safe-area-inset-top); }
@@ -1262,7 +1166,6 @@ details.fold[open] > summary { margin-bottom: 12px; }
 .brand-link { color: inherit; text-decoration: none; display: inline-flex; }
 .brand-link:hover .wordmark { opacity: 0.8; }
 
-/* Plans: Plus / Pro picker */
 .interval-toggle { align-self: center; }
 .interval-toggle button { display: inline-flex; align-items: center; gap: 6px; }
 .save-pill { font-size: 0.68rem; font-weight: 750; padding: 1px 6px; border-radius: 999px; background: var(--income-soft); color: var(--income); }
@@ -1280,7 +1183,6 @@ details.fold[open] > summary { margin-bottom: 12px; }
 .trial-note { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--income-soft); color: var(--income); font-weight: 650; font-size: 0.88rem; }
 .lock-badge.pro { background: var(--accent-soft); color: var(--text); }
 
-/* Announcement banner */
 .announcement { display: flex; align-items: flex-start; gap: 10px; padding: 11px 12px 11px 14px; border-radius: var(--radius); background: var(--surface-2); font-size: 0.9rem; font-weight: 560; }
 .announcement.warn { background: rgba(245, 158, 11, 0.14); color: #b45309; }
 .announcement.new { background: var(--income-soft); color: var(--income); }
@@ -1290,7 +1192,6 @@ details.fold[open] > summary { margin-bottom: 12px; }
 :root[data-theme="dark"] .announcement.warn { color: #fbbf24; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .announcement.warn { color: #fbbf24; } }
 
-/* Colour themes (Premium) */
 .accent-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; margin-top: 10px; flex-wrap: wrap; }
 .accent-swatches { display: flex; gap: 8px; }
 .accent-swatch { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--line, rgba(127, 127, 127, 0.3)); cursor: pointer; padding: 0; }
@@ -1302,7 +1203,6 @@ details.fold[open] > summary { margin-bottom: 12px; }
 :root[data-accent="rose"] { --accent: #db2777; --accent-2: #be185d; --accent-soft: rgba(219, 39, 119, 0.12); --accent-text: #fff; }
 .appearance-row { flex-wrap: wrap; }
 
-/* Admin: sections, bulk actions, revenue, sign-ups, plans */
 .admin-nav { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px 0 4px; }
 .admin-nav::-webkit-scrollbar { display: none; }
 .admin-nav .chip { flex: none; min-height: 32px; padding: 0 12px; font-size: 0.84rem; }
@@ -1345,7 +1245,6 @@ details.fold[open] > summary { margin-bottom: 12px; }
 .plan-option .upgrade-list { gap: 4px; font-size: 0.9rem; }
 .plan-option .upgrade-list li.hl span { font-weight: 750; color: var(--income); }
 
-/* Savings challenges, month report, accountant pack */
 .challenge-list { display: flex; flex-direction: column; gap: 12px; }
 .challenge { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; }
 .challenge-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
@@ -1365,7 +1264,6 @@ details.fold[open] > summary { margin-bottom: 12px; }
 .month-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .month-actions > * { flex: 1 1 200px; }
 
-/* Receipt photos */
 .receipt-field { display: flex; align-items: center; gap: 12px; }
 .receipt-add { align-self: flex-start; }
 .receipt-thumb { width: 64px; height: 64px; flex: none; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: var(--surface-2, transparent); padding: 0; cursor: zoom-in; display: grid; place-items: center; }
@@ -1377,7 +1275,6 @@ details.fold[open] > summary { margin-bottom: 12px; }
 .receipt-viewer .icon-btn { position: absolute; top: max(16px, env(safe-area-inset-top)); right: 16px; color: #fff; }
 .receipt-mark { display: inline-flex; vertical-align: -2px; margin-left: 6px; color: var(--muted); }
 
-/* Shared household */
 .household .hero { margin: 0; }
 .settle-list, .household-entries, .member-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .settle-list li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
@@ -1400,7 +1297,6 @@ details.fold[open] > summary { margin-bottom: 12px; }
 .split-with legend { font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; }
 .spending-tabs { margin-bottom: 4px; }
 
-/* Invites and gifts */
 .growth-card { display: flex; flex-direction: column; gap: 10px; }
 .growth-card h3 { margin: 0; }
 .invite-link { padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--text) 5%, transparent); overflow-wrap: anywhere; font-size: 0.85rem; }

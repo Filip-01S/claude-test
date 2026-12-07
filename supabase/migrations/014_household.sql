@@ -1,21 +1,3 @@
--- Kasa – shared household (and the family plan: a paying Pro member covers everyone in it).
--- Run once in Supabase (SQL Editor → New query → paste ALL of this → Run),
--- after 013_receipts.sql. Safe to re-run.
---
--- A household is a SEPARATE shared space. Nothing personal is ever shared: members only
--- see the household's own list of shared spending and who's in it – never each other's
--- entries, budgets or settings. Admins can't see households at all.
---
---   households          – name, who made it
---   household_members   – who's in it (one household per person, up to 6), and the name
---                          they show to the others
---   household_invites   – single-use join codes, valid for 7 days
---   household_entries   – shared spending (split equally between chosen members) and
---                          settle-ups (one member paying another back)
---
--- Shared entries are not end-to-end encrypted (everyone in the household must be able to
--- read them); the app says so.
-
 create table if not exists public.households (
   id uuid primary key default gen_random_uuid(),
   name text not null check (char_length(name) between 1 and 40),
@@ -44,7 +26,6 @@ create table if not exists public.household_entries (
   household_id uuid not null references public.households (id) on delete cascade,
   kind text not null default 'expense' check (kind in ('expense', 'settle')),
   paid_by uuid not null,
-  -- expense: who it's split between (equally). settle: the one member being paid back.
   shared_with uuid[] not null check (cardinality(shared_with) between 1 and 6),
   amount numeric(12, 2) not null check (amount > 0 and amount < 1000000),
   date date not null default current_date,
@@ -60,8 +41,6 @@ alter table public.household_members enable row level security;
 alter table public.household_invites enable row level security;
 alter table public.household_entries enable row level security;
 
--- ---------- helpers ----------
-
 create or replace function public.my_household() returns uuid
 language sql stable security definer set search_path = public as $$
   select household_id from public.household_members where user_id = auth.uid()
@@ -69,7 +48,6 @@ $$;
 revoke all on function public.my_household() from public, anon;
 grant execute on function public.my_household() to authenticated;
 
--- Is someone in this person's household paying for Pro? (The family plan.)
 create or replace function public.household_pro(uid uuid default auth.uid()) returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (
@@ -85,7 +63,6 @@ $$;
 revoke all on function public.household_pro(uuid) from public, anon;
 grant execute on function public.household_pro(uuid) to authenticated, service_role;
 
--- Premium now also comes from the household.
 create or replace function public.is_premium(uid uuid default auth.uid()) returns boolean
 language sql stable security definer set search_path = public as $$
   select coalesce((
@@ -113,7 +90,6 @@ language sql stable security definer set search_path = public as $$
   ), false)
 $$;
 
--- Plan coming from the household, for the app: 'pro' or null.
 create or replace function public.my_household_plan() returns text
 language sql stable security definer set search_path = public as $$
   select case when public.household_pro(auth.uid()) then 'pro' end
@@ -121,14 +97,11 @@ $$;
 revoke all on function public.my_household_plan() from public, anon;
 grant execute on function public.my_household_plan() to authenticated;
 
--- A household is a Pro feature (it's the family plan) unless changed in Admin → Plans.
 update public.app_settings
    set feature_tiers = feature_tiers || '{"household": "pro"}'::jsonb,
        premium_features = array(select jsonb_object_keys(feature_tiers || '{"household": "pro"}'::jsonb)),
        defaults_version = 14
  where defaults_version < 14;
-
--- ---------- who can see what ----------
 
 drop policy if exists "members read" on public.households;
 create policy "members read" on public.households for select to authenticated using (id = public.my_household());
@@ -160,8 +133,6 @@ grant select on public.households, public.household_members, public.household_in
 revoke all on public.household_entries from anon;
 grant select, insert, update, delete on public.household_entries to authenticated;
 
--- ---------- actions ----------
-
 create or replace function public.household_create(hh_name text, my_name text) returns uuid
 language plpgsql security definer set search_path = public as $$
 declare h uuid;
@@ -185,7 +156,6 @@ begin
   if (select role from public.household_members where user_id = auth.uid()) <> 'owner' then raise exception 'Only the household''s owner can invite'; end if;
   if (select count(*) from public.household_members where household_id = h) >= 6 then raise exception 'A household can have up to 6 people'; end if;
   delete from public.household_invites where household_id = h;
-  -- 10 characters from an alphabet without look-alikes (0/O, 1/I/L).
   select string_agg(substr('ABCDEFGHJKMNPQRSTUVWXYZ23456789', 1 + (get_byte(b, i) % 31), 1), '')
     into c from (select decode(replace(gen_random_uuid()::text, '-', ''), 'hex') b) x, generate_series(0, 9) i;
   insert into public.household_invites (code, household_id, created_by) values (c, h, auth.uid());
@@ -239,7 +209,6 @@ begin
 end;
 $$;
 
--- When someone leaves (or deletes their account): hand ownership on, or remove an empty household.
 create or replace function public.household_after_leave() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin

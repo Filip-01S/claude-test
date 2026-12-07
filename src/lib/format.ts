@@ -11,10 +11,8 @@ const gbpShort = new Intl.NumberFormat('en-GB', {
 export const money = (n: number) => gbp.format(n || 0);
 export const moneyShort = (n: number) => gbpShort.format(Math.round(n || 0));
 
-/** Parse user input like "£1,234.50" or "12,5" into a number (or NaN). */
 export function parseAmount(input: string): number {
   let s = input.replace(/[£\s]/g, '');
-  // "12,50" (comma as decimal) vs "1,234.50" (comma as thousands)
   if (/^\d+,\d{1,2}$/.test(s)) s = s.replace(',', '.');
   else s = s.replace(/,/g, '');
   const n = Number(s);
@@ -23,7 +21,6 @@ export function parseAmount(input: string): number {
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** Local date as YYYY-MM-DD (no timezone surprises). */
 export const toISODate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const today = () => toISODate(new Date());
 
@@ -32,7 +29,6 @@ export function fromISODate(s: string): Date {
   return new Date(y, m - 1, d);
 }
 
-/** DD/MM/YYYY */
 export function ukDate(iso: string | null | undefined): string {
   if (!iso) return '';
   const [y, m, d] = iso.slice(0, 10).split('-');
@@ -53,7 +49,6 @@ export function addDays(d: Date, n: number): Date {
   return r;
 }
 
-/** Add months, clamping to the end of shorter months (31 Jan + 1 → 28/29 Feb). */
 export function addMonths(d: Date, n: number): Date {
   const day = d.getDate();
   const r = new Date(d.getFullYear(), d.getMonth() + n, 1);
@@ -94,7 +89,6 @@ export const FREQUENCY_LABEL: Record<Frequency, string> = {
   once: t('One-off'),
 };
 
-/** Approximate monthly cost of a recurring bill. */
 export function monthlyEquivalent(amount: number, freq: Frequency): number {
   switch (freq) {
     case 'weekly':
@@ -112,8 +106,6 @@ export function monthlyEquivalent(amount: number, freq: Frequency): number {
   }
 }
 
-// ---- Months: represented as "YYYY-MM" ----
-
 export const currentMonth = () => today().slice(0, 7);
 
 export function shiftMonth(ym: string, n: number): string {
@@ -126,11 +118,7 @@ const monthLong = new Intl.DateTimeFormat(locale(), { month: 'long', year: 'nume
 const monthShortFmt = new Intl.DateTimeFormat(locale(), { month: 'short' });
 
 const cap = (s: string) => s.charAt(0).toLocaleUpperCase(locale()) + s.slice(1);
-// Polish month names are lower-case mid-sentence but start our labels, so capitalise them.
 export const monthLabel = (ym: string) => cap(monthLong.format(fromISODate(`${ym}-01`)));
-// Month names inside sentences. English just uses "December 2026"; Polish needs the right case and lower case:
-//   monthName → "grudzień 2026" (Jak minął grudzień?), monthIn → "grudniu 2026" (Zostało w grudniu),
-//   monthOf → "grudnia 2026" (do grudnia). Pass false to leave the year off.
 const PL_GEN = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
 const PL_LOC = ['styczniu', 'lutym', 'marcu', 'kwietniu', 'maju', 'czerwcu', 'lipcu', 'sierpniu', 'wrześniu', 'październiku', 'listopadzie', 'grudniu'];
 const monthOnly = new Intl.DateTimeFormat(locale(), { month: 'long' });

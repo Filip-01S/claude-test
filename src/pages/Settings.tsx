@@ -36,7 +36,6 @@ export function Settings({ email, theme, setTheme, onPrivacy, onTerms }: { email
   const [deleting, setDeleting] = useState(false);
   const mfa = useMfa();
   const { legacy, profile } = useProfile();
-  // Account deletion arrives with migration 004 (which also adds terms_version).
   const canDeleteAccount = !legacy && profile?.terms_version !== undefined;
 
   async function exportAll() {
@@ -202,7 +201,6 @@ export function Settings({ email, theme, setTheme, onPrivacy, onTerms }: { email
   );
 }
 
-/** A collapsible group of settings. Opens itself if something asked for it (e.g. "Set up payday" on Home). */
 export const OPEN_SETTING_KEY = 'open-setting';
 function SettingsGroup({ id, icon, title, sub, children }: { id: string; icon: string; title: string; sub: string; children: React.ReactNode }) {
   const [open, setOpen] = useState(() => {
@@ -212,7 +210,6 @@ function SettingsGroup({ id, icon, title, sub, children }: { id: string; icon: s
         return true;
       }
     } catch {
-      /* ignore */
     }
     return false;
   });
@@ -242,7 +239,6 @@ function DeleteAccountSheet({ email, onExport, onClose }: { email: string; onExp
     if (!armed) return;
     setBusy(true);
     setErr(null);
-    // Receipt photos aren't removed with the account's rows, so delete them first.
     try {
       await removeAllReceipts();
     } catch (e) {
@@ -256,12 +252,10 @@ function DeleteAccountSheet({ email, onExport, onClose }: { email: string; onExp
       setBusy(false);
       return;
     }
-    // The account no longer exists – clear this device too.
     for (const k of ['pending-entries', 'lock-credential', 'backup-month', 'savings-view', 'reminder-time']) {
       try {
         localStorage.removeItem(k);
       } catch {
-        /* ignore */
       }
     }
     await supabase.auth.signOut({ scope: 'local' });
@@ -404,7 +398,6 @@ function ReminderCard() {
             try {
               localStorage.setItem('reminder-time', e.target.value);
             } catch {
-              /* ignore */
             }
           }}
         >
@@ -438,7 +431,6 @@ function MonthSettings() {
       () => toast({ text: t("Saved") }),
       (e) => toast({ text: errorText(e), error: true }),
     );
-  // English ordinals (25th); Polish strings add their own full stop (25.).
   const ord = (n: number) => lang() === 'pl' ? String(n) : `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`;
 
   return (
@@ -565,7 +557,7 @@ function ListEditor({ kind }: { kind: 'categories' | 'income_sources' }) {
     if (!confirm(msg)) return;
     await run(async () => {
       await data.remove(kind, id);
-      if (used) await data.reload(); // refresh rows whose reference was cleared
+      if (used) await data.reload();
     });
   }
 

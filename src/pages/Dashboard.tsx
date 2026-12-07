@@ -55,7 +55,6 @@ export function Dashboard({
     try {
       sessionStorage.setItem('open-setting', 'pay');
     } catch {
-      /* ignore */
     }
     onOpenSettings();
     setTimeout(() => document.getElementById('payday-settings')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150);
@@ -70,7 +69,6 @@ export function Dashboard({
     const inc = sum.income;
     const out = sum.spending;
 
-    // Start with every category at £0 so none go missing from the breakdown.
     const byCat = new Map<string, { label: string; value: number; color: string }>(
       categories.map((c) => [c.id, { label: c.name, value: 0, color: categoryColor(c.id) }]),
     );
@@ -92,7 +90,6 @@ export function Dashboard({
       return { label: monthShort(m), income: ms.income, spending: ms.spending };
     });
 
-    // Bills still to pay before the end of this month (incl. overdue), counting repeats of weekly bills.
     let billsLeft = 0;
     if (month === currentMonth()) {
       const end = lastDayOfMonth(month);
@@ -178,7 +175,6 @@ export function Dashboard({
             )}
           </section>
 
-          {/* Reminders and tips: most urgent first, never more than two at once (see .nudge-stack). */}
           <div className="a-payday nudge-stack">
             <InvoiceAlert onOpen={onOpenInvoices} />
             <ExpectedPay />

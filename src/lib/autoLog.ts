@@ -1,9 +1,3 @@
-/**
- * Automatic entries: bills marked "log automatically" become spending on their due
- * date, and paydays marked "log automatically" become income. Runs when the app
- * opens. Each entry gets an id derived from (bill or payday, date), so if two
- * devices do it at once the database keeps just one copy.
- */
 import { useEffect, useRef } from 'react';
 import { useData } from './data';
 import { normalisePaydays, paydayIn, type PaydaySettings } from './features';
@@ -17,7 +11,6 @@ import { canonicalName } from './defaults';
 
 export const normaliseAutoBills = (raw: unknown): string[] => (Array.isArray(raw) ? raw.filter((x): x is string => typeof x === 'string').slice(0, 200) : []);
 
-/** Deterministic UUID (v5-style) from a string, so the same bill + date always gets the same id. */
 export async function stableId(input: string): Promise<string> {
   const buf = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`quid:${input}`))).slice(0, 16);
   buf[6] = (buf[6] & 0x0f) | 0x50;
@@ -28,7 +21,6 @@ export async function stableId(input: string): Promise<string> {
 
 const isDuplicate = (e: unknown) => (e as { code?: string })?.code === '23505';
 
-/** Paydays falling in [from, to] for one payday rule. */
 export function paydaysBetween(from: string, to: string, p: Parameters<typeof paydayIn>[1]): string[] {
   const out: string[] = [];
   let d = fromISODate(`${from.slice(0, 7)}-01`);
@@ -59,7 +51,6 @@ export function useAutoLog() {
       const tt = today();
       let logged = 0;
       try {
-        // ---- bills
         const potMoves: { id: string; date: string; amount: number; note: string }[] = [];
         const billsCat = data.categories.find((c) => canonicalName(c.name) === 'bills')?.id ?? null;
         for (const b of data.bills) {
@@ -83,7 +74,6 @@ export function useAutoLog() {
 
         if (potMoves.length) await setPot({ ...pot, moves: [...pot.moves, ...potMoves] });
 
-        // ---- paydays
         if (paydays.enabled) {
           let changed = false;
           const items = [];

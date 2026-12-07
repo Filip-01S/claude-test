@@ -1,21 +1,7 @@
--- Kasa – ready for other people
--- Run once in Supabase (SQL Editor → New query → paste ALL of this → Run),
--- after 003_admin_tools.sql. Safe to re-run.
---
--- Adds:
---   * terms acceptance (which version, when, and the 18+ confirmation)
---   * delete_my_account: anyone can delete their own account and all their data
---   * messages: feedback, bug reports and data-protection complaints, with
---     admin replies and dates (complaints must be acknowledged within 30 days)
---   * admin actions now need two-factor sign-in (an authenticator app code)
-
--- ---------- terms ----------
-
 alter table public.profiles add column if not exists terms_version text check (char_length(terms_version) <= 20);
 alter table public.profiles add column if not exists terms_accepted_at timestamptz;
 alter table public.profiles add column if not exists age_confirmed boolean not null default false;
 
--- The signed-in user accepts the current terms (and confirms they are 18 or over).
 create or replace function public.accept_terms(version text) returns void
 language plpgsql security definer set search_path = public as $$
 begin
@@ -30,7 +16,6 @@ $$;
 revoke all on function public.accept_terms(text) from public, anon;
 grant execute on function public.accept_terms(text) to authenticated;
 
--- New accounts record the terms they agreed to on the sign-up form.
 create or replace function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare
@@ -57,11 +42,6 @@ end;
 $$;
 revoke all on function public.handle_new_user() from public, anon, authenticated;
 
--- ---------- admin actions need two-factor ----------
--- An admin's session only counts as admin once they've entered an authenticator
--- code this session (Supabase marks it "aal2"). A stolen password alone can't
--- see the account list or change anyone's access.
-
 create or replace function public.is_admin() returns boolean
 language sql stable security definer set search_path = public as $$
   select coalesce((select is_admin from public.profiles where id = auth.uid()), false)
@@ -80,8 +60,6 @@ begin
 end;
 $$;
 revoke all on function public.require_admin() from public, anon, authenticated;
-
--- ---------- delete your own account ----------
 
 create or replace function public.delete_my_account(confirm_email text) returns void
 language plpgsql security definer set search_path = public, auth as $$
@@ -102,14 +80,11 @@ begin
   end if;
   insert into public.admin_audit (actor, actor_email, action, target, target_email)
   values (me, e, 'deleted own account', me, e);
-  -- Cascades to the profile, every financial row and their messages.
   delete from auth.users where id = me;
 end;
 $$;
 revoke all on function public.delete_my_account(text) from public, anon;
 grant execute on function public.delete_my_account(text) to authenticated;
-
--- ---------- messages: feedback, bugs and complaints ----------
 
 create table if not exists public.messages (
   id           uuid primary key default gen_random_uuid(),
@@ -129,7 +104,6 @@ revoke all on table public.messages from anon, public, authenticated;
 grant select on table public.messages to authenticated;
 grant insert (kind, body) on table public.messages to authenticated;
 
--- Anyone signed in can write to you – even before approval, so a complaint can always be made.
 drop policy if exists "messages: send own" on public.messages;
 create policy "messages: send own" on public.messages
   for insert to authenticated
@@ -140,7 +114,6 @@ create policy "messages: read own or all if admin" on public.messages
   for select to authenticated
   using (user_id = (select auth.uid()) or (select public.is_admin()));
 
--- At most 10 messages a day per account, so the inbox can't be flooded.
 create or replace function public.messages_rate_limit() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
@@ -155,7 +128,6 @@ drop trigger if exists messages_rate_limit on public.messages;
 create trigger messages_rate_limit before insert on public.messages
   for each row execute function public.messages_rate_limit();
 
--- Admin: mark a message acknowledged/resolved and (optionally) reply.
 create or replace function public.admin_update_message(target uuid, new_status text, reply_text text default null) returns void
 language plpgsql security definer set search_path = public as $$
 declare

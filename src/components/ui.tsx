@@ -2,10 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { currentMonth, monthLabel, shiftMonth } from '../lib/format';
 import { t } from '../lib/i18n';
 
-// ---------- Bottom/top sheet ----------
-
 let nextOpener: HTMLElement | null = null;
-/** Call before opening a sheet when focus has to be moved first (e.g. iPhone keyboard trick): focus returns here on close. */
 export function rememberOpener(el: Element | null) {
   nextOpener = el instanceof HTMLElement ? el : null;
 }
@@ -17,7 +14,6 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
 
-  // Keyboard and screen readers: move focus into the sheet, keep Tab inside it, and give focus back on close.
   useEffect(() => {
     const opener = nextOpener ?? (document.activeElement as HTMLElement | null);
     nextOpener = null;
@@ -61,14 +57,12 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   );
 }
 
-// ---------- Month picker ----------
-
 export function MonthPicker({
   value,
   onChange,
   allowAll = false,
 }: {
-  value: string; // YYYY-MM or 'all'
+  value: string;
   onChange: (v: string) => void;
   allowAll?: boolean;
 }) {
@@ -103,8 +97,6 @@ export function MonthPicker({
   );
 }
 
-// ---------- Progress bar ----------
-
 export function Progress({ value, max }: { value: number; max: number }) {
   const pct = max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0;
   return (
@@ -113,8 +105,6 @@ export function Progress({ value, max }: { value: number; max: number }) {
     </div>
   );
 }
-
-// ---------- Toasts ----------
 
 interface Toast {
   id: number;
@@ -158,16 +148,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/** Error message for people – known server messages are translated. */
 export function errorText(e: unknown): string {
   const msg = e instanceof Error ? e.message : e && typeof e === 'object' && 'message' in e ? String((e as { message: unknown }).message) : String(e);
   if (/failed to fetch|load failed|networkerror/i.test(msg)) return t("Can't reach the server – check your connection.");
   return t(msg);
 }
 
-// ---------- Empty state ----------
-
-/** The Kasa wordmark: lower-case "kasa" with a green full stop. */
 export function Wordmark({ className = '' }: { className?: string }) {
   return (
     <span className={`wordmark ${className}`} role="img" aria-label="Kasa">
@@ -184,8 +170,6 @@ export function Empty({ children }: { children: ReactNode; icon?: string }) {
     </div>
   );
 }
-
-// ---------- Icons (inline SVG, stroke = currentColor) ----------
 
 const PATHS: Record<string, ReactNode> = {
   home: <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,

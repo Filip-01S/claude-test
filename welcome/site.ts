@@ -1,7 +1,6 @@
 import '@fontsource-variable/manrope/wght.css';
 import './site.css';
 
-// The website shares its language with the app (localStorage "lang"), so switching here carries over.
 type Lang = 'en' | 'pl';
 const root = document.documentElement;
 const store = {
@@ -25,7 +24,6 @@ function setLang(lang: Lang, save: boolean) {
   if (save) store.set('lang', lang);
   document.title = lang === 'pl' ? 'Kasa – wiesz, ile zostało do wypłaty' : 'Kasa – know what’s left until payday';
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-set-lang]')) b.setAttribute('aria-pressed', String(b.dataset.setLang === lang));
-  // Links into the app carry the language so it opens in the same one.
   for (const a of document.querySelectorAll<HTMLAnchorElement>('a[data-app]')) {
     const u = new URL(appBase);
     u.search = `?app${a.hasAttribute('data-signup') ? '&signup' : ''}&lang=${lang}`;
@@ -37,7 +35,6 @@ function setLang(lang: Lang, save: boolean) {
 
 for (const b of document.querySelectorAll<HTMLButtonElement>('[data-set-lang]')) b.addEventListener('click', () => setLang(b.dataset.setLang as Lang, true));
 
-// Promo video: muted autoplay of the visible language's cut; a button turns the sound on.
 const soundBtn = document.querySelector<HTMLButtonElement>('.sound');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let soundOn = false;

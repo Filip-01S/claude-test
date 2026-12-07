@@ -1,4 +1,3 @@
-// Run: deno run -A --node-modules-dir=none supabase/functions/push-send/test.ts
 import { createClient } from 'npm:@supabase/supabase-js@2.49.4';
 import { sendDue } from './index.ts';
 

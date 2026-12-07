@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Rebuilds the marketing images and video in marketing/out from the live app UI,
-# using made-up demo data. Needs Playwright's Chromium and ffmpeg.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export TEST_SUPABASE_URL="https://kasa-test.supabase.co"

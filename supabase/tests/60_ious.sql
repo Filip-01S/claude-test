@@ -1,4 +1,3 @@
--- IOUs are private to each account.
 \set ON_ERROR_STOP 1
 \set QUIET 1
 set client_min_messages = notice;

@@ -5,7 +5,6 @@ import { money, today, ukDate } from '../lib/format';
 import { t, tp } from '../lib/i18n';
 import { Empty, Icon, Sheet, errorText, useToast } from '../components/ui';
 
-/** Income → IOUs: who owes you, and what you owe. */
 export function Ious() {
   const { ious, available, loading, update, remove } = useIous();
   const toast = useToast();
@@ -175,7 +174,6 @@ function IouSheet({ onClose }: { onClose: () => void }) {
     if (!valid) return;
     setBusy(true);
     try {
-      // Splitting several ways: everyone else owes you a share – add one IOU per person, comma-separated.
       const who = person.split(',').map((x) => x.trim()).filter(Boolean);
       const autoNote = splitting ? t('Share of {0}', [money(Number(total))]) : '';
       for (const p of who) await add({ person: p, amount: value, direction, date, note: (note.trim() || autoNote) || null });

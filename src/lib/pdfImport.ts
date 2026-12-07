@@ -1,27 +1,15 @@
-/**
- * PDF bank statement import (Lloyds layout first, generic UK statements second).
- *
- * Lloyds statements are tables with headings like:
- *   Date | Description | Type | Money In (£) | Money Out (£) | Balance (£)
- * (older layout: Date | Payment type | Details | Paid out | Paid in | Balance).
- * A PDF has no real table, just text placed at x/y positions, so we:
- *   1. extract every text item with its position (PDF.js, on the device),
- *   2. group items into lines by y position,
- *   3. find the heading line and remember where each column sits,
- *   4. read each following line, assigning amounts to In/Out by x position.
- */
 import { cleanDescription, parseUKDate, type BankTxn, type ParseResult } from './bankImport';
 
 interface Item {
   str: string;
-  x: number; // left
-  r: number; // right
+  x: number;
+  r: number;
   y: number;
 }
 type Line = Item[];
 
 interface Columns {
-  date: number; // right edge of date column area
+  date: number;
   descL: number;
   type?: { l: number; r: number };
   in: { l: number; r: number };
@@ -31,12 +19,10 @@ interface Columns {
 
 const AMOUNT = /^-?£?\d{1,3}(,\d{3})*(\.\d{2})$|^-?£?\d+\.\d{2}$/;
 const SKIP = /balance (brought|carried) forward|opening balance|closing balance|statement (opening|closing)|^total|page \d+ of/i;
-/** Text that marks the end of the transactions table (legends, footers). */
 const TABLE_END = /^(transaction types|key to|important information|if you think something is incorrect|please (check|keep)|your deposit is (eligible|protected)|fscs)/i;
 const TYPE_CODES = new Set(['DEB', 'DD', 'SO', 'FPI', 'FPO', 'BGC', 'TFR', 'CPT', 'PAY', 'CHQ', 'DEP', 'BP', 'COR', 'CHG', 'FEE', 'INT', 'BNS', 'MPI', 'MPO', 'CSH', 'TF']);
 
 async function loadPdfjs() {
-  // Legacy build: works on older iPhones (the modern build needs iOS 18.2+).
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
   const worker = (await import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')).default;
   pdfjs.GlobalWorkerOptions.workerSrc = worker;
@@ -54,14 +40,11 @@ async function extractLines(data: ArrayBuffer): Promise<Line[][]> {
     const items: Item[] = [];
     for (const it of content.items) {
       if (!('str' in it) || !it.str.trim()) continue;
-      // Lloyds/Halifax statements include invisible, zero-width text for screen readers
-      // (cell labels like "Date"/"Money In (£)", "blank." and "." separators) – skip it.
       if (!(it.width > 0.5)) continue;
       const x = it.transform[4];
       const y = it.transform[5];
       items.push({ str: it.str.trim(), x, r: x + (it.width ?? 0), y });
     }
-    // Group by y (top to bottom), tolerance ~3pt
     items.sort((a, b) => b.y - a.y || a.x - b.x);
     const lines: Line[] = [];
     for (const it of items) {
@@ -79,14 +62,12 @@ async function extractLines(data: ArrayBuffer): Promise<Line[][]> {
 const text = (l: Line) => l.map((i) => i.str).join(' ');
 const span = (items: Item[]) => ({ l: Math.min(...items.map((i) => i.x)), r: Math.max(...items.map((i) => i.r)) });
 
-/** Find the column headings in a line, if it is a heading line. */
 function findColumns(line: Line): Columns | null {
   const tt = text(line).toLowerCase();
   const hasIn = /money in|paid in|credits?\b|receipts/.test(tt);
   const hasOut = /money out|paid out|debits?\b|payments|withdrawals/.test(tt);
   if (!(/\bdate\b/.test(tt) && hasIn && hasOut)) return null;
 
-  // Headings can be split across several text items ("Money", "In", "(£)") – merge neighbours.
   const words = line.map((i) => ({ ...i, s: i.str.toLowerCase() }));
   const pick = (re: RegExp) => {
     for (let a = 0; a < words.length; a++) {
@@ -115,7 +96,6 @@ function findColumns(line: Line): Columns | null {
   };
 }
 
-/** Which money column does an amount item belong to? Amounts are usually right-aligned under the heading. */
 function columnFor(it: Item, c: Columns): 'in' | 'out' | 'balance' | null {
   const cand: ['in' | 'out' | 'balance', { l: number; r: number }][] = [
     ['in', c.in],
@@ -135,7 +115,6 @@ function columnFor(it: Item, c: Columns): 'in' | 'out' | 'balance' | null {
   return bestD < 60 ? best : null;
 }
 
-/** Dates like "01 Dec 26", "01 Dec 2026", "01/12/2026", or "01 Dec" (year inferred). */
 function readDate(s: string, fallbackYear: number): string | null {
   const full = parseUKDate(s);
   if (full) return full;
@@ -156,7 +135,6 @@ export async function parseBankPDF(data: ArrayBuffer): Promise<ParseResult> {
   const all = pages.flat();
   if (!all.length) throw new Error('No text found in that PDF – it may be a scanned image. Try downloading the statement again from online banking.');
 
-  // Year for dates printed without one: take the latest 4-digit year mentioned near the top.
   const years = text(all.slice(0, 40).flat()).match(/\b20\d{2}\b/g)?.map(Number) ?? [];
   const fallbackYear = years.length ? Math.max(...years) : new Date().getFullYear();
 
@@ -168,14 +146,13 @@ export async function parseBankPDF(data: ArrayBuffer): Promise<ParseResult> {
   const totals: { in: number | null; out: number | null } = { in: null, out: null };
   const toNum = (v: string) => Number(v.replace(/,/g, ''));
 
-  // Column positions carry over to later pages in case the headings aren't repeated.
   let cols: Columns | null = null;
   for (const lines of pages) {
     let lastDate: string | null = null;
     let inTable = cols !== null;
     let lastRowY = Infinity;
     let current: (BankTxn & { balance?: number }) | null = null;
-    let pending = ''; // description seen on a dated line whose amount is on the next line
+    let pending = '';
 
     const finish = () => {
       if (!current) return;
@@ -198,7 +175,6 @@ export async function parseBankPDF(data: ArrayBuffer): Promise<ParseResult> {
         continue;
       }
       if (!cols) {
-        // Before the table: pick up the statement's own summary totals, e.g. "Money In £298.17".
         const t0 = text(line);
         const mi = t0.match(/(?:money|paid) in\s*£\s?([\d,]+\.\d{2})/i);
         const mo = t0.match(/(?:money|paid) out\s*£\s?([\d,]+\.\d{2})/i);
@@ -220,7 +196,6 @@ export async function parseBankPDF(data: ArrayBuffer): Promise<ParseResult> {
         continue;
       }
 
-      // Split the line into date / description / type / amounts by x position.
       const dateParts: string[] = [];
       const descParts: string[] = [];
       let type = '';
@@ -252,7 +227,6 @@ export async function parseBankPDF(data: ArrayBuffer): Promise<ParseResult> {
         }
         lastDate = d;
         let direction: 'in' | 'out' = money.col === 'in' ? 'in' : 'out';
-        // Sanity check against the running balance when we have one.
         if (bal && lastBalance !== null) {
           const diff = Math.round((bal.v - lastBalance) * 100) / 100;
           if (Math.abs(Math.abs(diff) - money.v) < 0.01) direction = diff > 0 ? 'in' : 'out';
@@ -274,12 +248,10 @@ export async function parseBankPDF(data: ArrayBuffer): Promise<ParseResult> {
       } else if (date && !descParts.length) {
         lastDate = date;
       } else if (descParts.length && current && !date && lastRowY - line[0].y < 16) {
-        // Wrapped description continues on the line just below.
         lastRowY = line[0].y;
         current.raw = `${current.raw} ${descParts.join(' ')}`.trim();
         if (type && !current.type) current.type = type;
       } else if (date) {
-        // A dated line with text but the amount appears on the following line.
         finish();
         lastDate = date;
         pending = descParts.join(' ').trim();

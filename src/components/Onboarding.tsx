@@ -12,14 +12,12 @@ import { canonicalName } from '../lib/defaults';
 const ord = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`;
 const COMMON_BILLS = [t('Rent or mortgage'), t('Council tax'), t('Energy'), t('Phone'), t('Broadband'), t('Streaming')];
 
-/** Has this person finished (or skipped) set-up? Existing users with data never see it. */
 export function useNeedsOnboarding() {
   const [done] = useMeta('onboarded', (v) => bool(v, false));
   const { income, expenses, bills } = useData();
   return !done && income.length === 0 && expenses.length === 0 && bills.length === 0;
 }
 
-/** First-run set-up: payday, regular bills and a savings goal – about a minute. */
 export function Onboarding({ onDone }: { onDone: () => void }) {
   const [, setDone] = useMeta('onboarded', (v) => bool(v, false));
   const [paydays, setPaydays] = useMeta('payday', normalisePaydays);
@@ -30,14 +28,11 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
 
-  // payday
   const [payDay, setPayDay] = useState(28);
   const [payAmount, setPayAmount] = useState('');
   const [payAuto, setPayAuto] = useState(true);
   const [noPayday, setNoPayday] = useState(false);
-  // bills
   const [bills, setBills] = useState(COMMON_BILLS.map((name) => ({ name, amount: '', day: '1', auto: true })));
-  // savings
   const [keep, setKeep] = useState(targets.keepPct);
 
   const finish = async () => {
@@ -77,7 +72,6 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
         const amount = parseAmount(b.amount);
         if (!b.name.trim() || !(amount > 0)) continue;
         const day = Math.min(31, Math.max(1, Number(b.day) || 1));
-        // Next time it's due: this month if the day hasn't passed yet, otherwise next month.
         let due = paydayIn(currentMonth(), { day, weekend: 'none' });
         if (due < today()) due = paydayIn(shiftMonth(currentMonth(), 1), { day, weekend: 'none' });
         const row = await insert('bills', {

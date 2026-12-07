@@ -1,15 +1,3 @@
--- Kasa – invite friends (referrals) and gift subscriptions.
--- Run once in Supabase (SQL Editor → New query → paste ALL of this → Run),
--- after 014_household.sql. Safe to re-run.
---
--- Referrals: everyone gets a personal invite link. When someone who signed up with it starts
--- paying (not on a free trial), the inviter gets a month of Plus free – or, if they already
--- pay through Stripe, a month's credit on their next bill (the webhook adds it in Stripe).
--- Gifts: anyone can buy 1, 3 or 12 months of Plus or Pro as a one-off payment and gets a
--- code to give away. Whoever redeems it gets that plan for that long.
---
--- Settings (Admin → Plans): referral_days (0 = referrals off) and gifts_enabled.
-
 do $$ begin
   alter table public.profiles drop constraint if exists profiles_premium_source_check;
   alter table public.profiles add constraint profiles_premium_source_check check (premium_source in ('stripe', 'admin', 'lifetime', 'gift', 'referral'));
@@ -44,25 +32,20 @@ create table if not exists public.gifts (
 
 alter table public.referrals enable row level security;
 alter table public.gifts enable row level security;
--- Inviters see how many friends joined and were rewarded (account ids only – no names or emails).
 drop policy if exists "own referrals" on public.referrals;
 create policy "own referrals" on public.referrals for select to authenticated using (referrer = auth.uid() or referred = auth.uid());
--- Buyers see the codes they bought; redeemers see the gift they used.
 drop policy if exists "own gifts" on public.gifts;
 create policy "own gifts" on public.gifts for select to authenticated using (buyer = auth.uid() or redeemed_by = auth.uid());
 revoke all on public.referrals, public.gifts from anon;
 revoke insert, update, delete on public.referrals, public.gifts from authenticated;
 grant select on public.referrals, public.gifts to authenticated;
 
--- 8 or 12 easy-to-read characters (no 0/O, 1/I/L).
 create or replace function public.easy_code(len int) returns text
 language sql volatile set search_path = public as $$
   select string_agg(substr('ABCDEFGHJKMNPQRSTUVWXYZ23456789', 1 + (get_byte(b, i) % 31), 1), '')
     from (select decode(replace(gen_random_uuid()::text, '-', ''), 'hex') b) x, generate_series(0, len - 1) i
 $$;
 revoke all on function public.easy_code(int) from public, anon, authenticated;
-
--- ---------- referrals ----------
 
 create or replace function public.my_referral_code() returns text
 language plpgsql security definer set search_path = public as $$
@@ -80,14 +63,12 @@ begin
 end;
 $$;
 
--- Called once by the app after someone signs up with an invite link.
 create or replace function public.claim_referral(code text) returns boolean
 language plpgsql security definer set search_path = public as $$
 declare who uuid;
 begin
   if coalesce((select referral_days from public.app_settings where id = 1), 0) = 0 then return false; end if;
   if exists (select 1 from public.referrals where referred = auth.uid()) then return false; end if;
-  -- Only new accounts (within 30 days of signing up) can be referred.
   if (select created_at from public.profiles where id = auth.uid()) < now() - interval '30 days' then return false; end if;
   select id into who from public.profiles where referral_code = upper(regexp_replace(coalesce(code, ''), '[^A-Za-z0-9]', '', 'g'));
   if who is null or who = auth.uid() then return false; end if;
@@ -96,9 +77,6 @@ begin
 end;
 $$;
 
--- Stripe webhook only: someone who was referred has started paying. Rewards the inviter once.
--- Returns the inviter's Stripe customer and the credit (in pounds) when they already pay,
--- so the webhook can add it to their Stripe balance; otherwise gives free days here.
 create or replace function public.reward_referral(referred_user uuid) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
@@ -125,9 +103,6 @@ begin
 end;
 $$;
 
--- ---------- gifts ----------
-
--- Stripe webhook only: a gift was paid for. Idempotent per checkout session.
 create or replace function public.create_gift(session text, buyer_id uuid, gift_tier text, gift_months int, paid numeric) returns text
 language plpgsql security definer set search_path = public as $$
 declare c text;
@@ -173,8 +148,6 @@ begin
   return jsonb_build_object('tier', g.tier, 'months', g.months);
 end;
 $$;
-
--- ---------- admin settings: referral reward and gifts ----------
 
 create or replace function public.admin_set_growth(days int, gifts boolean) returns void
 language plpgsql security definer set search_path = public as $$

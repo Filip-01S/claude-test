@@ -8,7 +8,6 @@ import { useTargets } from './targets';
 import { isBigBill, normaliseBillsPot, potStatus } from './billsPot';
 import type { Bill } from './types';
 
-/** Total of bills due from now (including overdue ones) up to and including `end`, counting repeats. */
 export function billsDueBy(bills: Bill[], end: string): number {
   let total = 0;
   for (const b of bills) {
@@ -23,25 +22,17 @@ export function billsDueBy(bills: Bill[], end: string): number {
 }
 
 export interface SafeToSpend {
-  /** What you can spend today and stay on track. */
   today: number;
-  /** Money available until the period ends, after bills and savings. */
   pot: number;
   left: number;
   billsDue: number;
   keep: number;
   spentToday: number;
-  /** Days including today until the next payday (or the end of the budget month). */
   days: number;
-  until: string; // YYYY-MM-DD the period ends (exclusive: payday, or the day after month end)
+  until: string;
   byPayday: boolean;
 }
 
-/**
- * "Safe to spend today": money left this month, minus bills still due before
- * payday, minus the share of income you aim to keep, spread over the days left.
- * Today's spending is added back first so the figure doesn't jump around as you log.
- */
 export function calcSafeToSpend(a: {
   left: number;
   income: number;
@@ -49,9 +40,8 @@ export function calcSafeToSpend(a: {
   bills: Bill[];
   spentToday: number;
   todayIso: string;
-  until: string; // exclusive end
+  until: string;
   byPayday: boolean;
-  /** Fixed amount to set aside on top of the keep percentage (e.g. the yearly bills pot). */
   extraKeep?: number;
 }): SafeToSpend {
   const lastDay = toISODate(addDays(fromISODate(a.until), -1));
@@ -88,14 +78,11 @@ export function useSafeToSpend(): SafeToSpend {
     let byPayday = false;
     if (paydays.enabled && paydays.items.length) {
       const next = upcomingPaydays(t, paydays.items)[0].date;
-      // Payday is today: the new month's money has (or is about to) come in – plan to the one after.
       until = next === t ? upcomingPaydays(toISODate(addDays(fromISODate(t), 1)), paydays.items)[0].date : next;
       byPayday = true;
     } else {
       until = toISODate(addDays(fromISODate(spendingRange(currentMonth()).end), 1));
     }
-    // Yearly/quarterly bills are covered by the pot, so leave them out of "bills due"
-    // and set this month's pot contribution aside instead.
     const potOn = pot.enabled;
     const due = potOn ? bills.filter((b) => !isBigBill(b)) : bills;
     const extraKeep = potOn ? potStatus(bills, pot, t).monthly : 0;

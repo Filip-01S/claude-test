@@ -58,7 +58,6 @@ export function BillRow({ bill, compact, onEdit }: { bill: Bill; compact?: boole
       await insert('expenses', { amount: bill.amount, date: today(), category_id: billsCat, note: bill.name });
       if (bill.frequency === 'once') await remove('bills', bill.id);
       else await update('bills', bill.id, { next_due: next });
-      // Yearly/quarterly bills are paid from the yearly bills pot.
       if (pot.enabled && isBigBill(bill))
         await setPot({ ...pot, moves: [...pot.moves, { id: `m-${Date.now().toString(36)}`, date: today(), amount: -bill.amount, note: bill.name }] });
       toast({ text: t("Paid {0}", [bill.name]) });
@@ -158,7 +157,6 @@ export function Bills() {
   );
 }
 
-/** Regular payments found in your spending that aren't bills yet – usually subscriptions. */
 function SpottedRepeats() {
   const { bills, expenses, insert } = useData();
   const analysis = useAnalysis();
@@ -169,7 +167,6 @@ function SpottedRepeats() {
 
   async function add(r: (typeof spotted)[number]) {
     setBusy(r.key);
-    // Next due: a month after the latest payment to this merchant.
     const last = expenses.filter((e) => e.note && merchantKey(e.note) === r.key).reduce((m, e) => (e.date > m ? e.date : m), '');
     const next = last ? nextDueDate(last, 'monthly') : today();
     try {

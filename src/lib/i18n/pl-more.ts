@@ -1,8 +1,6 @@
-/** Polish – accessibility labels and later features. Keys are the English text. */
 export const plMore: Record<string, string | string[]> = {
   "not yet": "jeszcze nie",
   "Spending or income": "Wydatek czy przychód",
-  // Month review
   "How did {0} go?": "Jak minął {0}?",
   "Month review": "Podsumowanie miesiąca",
   "You kept {0} of what came in.": "Z tego, co wpłynęło, zostało Ci {0}.",
@@ -18,11 +16,9 @@ export const plMore: Record<string, string | string[]> = {
   "{0}: {1} less than usual.": "{0}: o {1} mniej niż zwykle.",
   "{0}: {1} of a {2} budget.": "{0}: {1} z budżetu {2}.",
   "Done": "Gotowe",
-  // Tags
   "Add a tag": "Dodaj tag",
   "Tags": "Tagi",
   "Note or #tag (optional)": "Notatka lub #tag (opcjonalnie)",
-  // IOUs
   "IOUs": "Rozliczenia",
   "IOUs need a one-off database update (supabase/migrations/009_ious.sql).": "Rozliczenia wymagają jednorazowej aktualizacji bazy danych (supabase/migrations/009_ious.sql).",
   "IOU deleted": "Usunięto",
@@ -51,7 +47,6 @@ export const plMore: Record<string, string | string[]> = {
   "People, including you": "Liczba osób, razem z Tobą",
   "Each share: {0}": "Każda część: {0}",
   "What for (optional)": "Za co (opcjonalnie)",
-  // UK dates
   "UK dates – a week before and the day before": "Terminy w UK – tydzień i dzień wcześniej",
   "Self Assessment: file and pay": "Self Assessment: zeznanie i płatność",
   "Your online tax return and any tax owed (including a first payment on account) are due by 31 January.": "Zeznanie podatkowe online i należny podatek (wraz z pierwszą zaliczką) trzeba złożyć i zapłacić do 31 stycznia.",
@@ -89,7 +84,6 @@ export const plMore: Record<string, string | string[]> = {
   "Tomorrow: {0}": "Jutro: {0}",
   "In a week: {0}": "Za tydzień: {0}",
   "Due {0}. Open Kasa for what to do.": "Termin {0}. Otwórz Kasę, aby zobaczyć, co zrobić.",
-  // Złoty entries
   "Pounds – switch to złoty": "Funty – przełącz na złote",
   "Złoty – switch to pounds": "Złote – przełącz na funty",
   "Amount in złoty": "Kwota w złotych",
@@ -103,17 +97,14 @@ export const plMore: Record<string, string | string[]> = {
   "{0} publishes the exchange rates Kasa uses when you enter an amount in złoty. Your device asks the NBP's public website for the pound rate on a date – nothing about you or your money is sent, though like any website it sees your IP address.": "{0} publikuje kursy walut, których Kasa używa, gdy wpisujesz kwotę w złotych. Twoje urządzenie pyta publiczną stronę NBP o kurs funta z danego dnia – nie wysyła nic o Tobie ani o Twoich pieniądzach, choć jak każda strona internetowa NBP widzi Twój adres IP.",
   "Narodowy Bank Polski (NBP)": "Narodowy Bank Polski (NBP)",
   "In złoty: {0} ({1}) · {2}": "W złotych: {0} ({1}) · {2}",
-  // Polish bank imports
   "{0} transaction history → export as CSV. Złoty amounts are converted to pounds at the NBP rate for each day.": "{0} historia transakcji → eksport do CSV. Kwoty w złotych są przeliczane na funty po kursie NBP z danego dnia.",
   "PKO BP, mBank, ING, Santander, Pekao, Millennium:": "PKO BP, mBank, ING, Santander, Pekao, Millennium:",
   "Polish bank CSV": "CSV z polskiego banku",
   "This statement mixes currencies. Export one account at a time.": "Ten wyciąg zawiera różne waluty. Wyeksportuj każde konto osobno.",
   "Kasa can import statements in pounds or złoty.": "Kasa importuje wyciągi w funtach lub złotych.",
   "This is a złoty statement, and the NBP exchange rates needed to convert it could not be fetched. Check your connection and try again.": "To wyciąg w złotych, a nie udało się pobrać kursów NBP potrzebnych do przeliczenia. Sprawdź połączenie i spróbuj ponownie.",
-  // Set password
   "Temporary password": "Hasło tymczasowe",
   "That temporary password isn't right. Use the one you signed in with.": "To hasło tymczasowe jest nieprawidłowe. Użyj tego, którym się zalogowałeś(-aś).",
-  // Calmer pages
   "Nothing due in the next two weeks.": "Nic do zapłaty w ciągu dwóch tygodni.",
   "You kept {0}% of income · {1} a day on average": "Zostało Ci {0}% przychodów · średnio {1} dziennie",
   "{0} a day on average": "Średnio {0} dziennie",
@@ -124,8 +115,6 @@ export const plMore: Record<string, string | string[]> = {
   "less": "mniej",
   "How bills work": "Jak działają rachunki",
   "About {0} a month ({1} a year).": "Około {0} miesięcznie ({1} rocznie).",
-  // Brand
   "Know what's left.": "Wiesz, ile zostało.",
-  // Login
   "About Kasa – features and pricing": "O Kasie – funkcje i cennik",
 };

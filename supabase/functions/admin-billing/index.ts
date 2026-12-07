@@ -1,20 +1,3 @@
-// Kasa – admin billing (Supabase Edge Function, Deno).
-//
-// Lets an admin (signed in with two-factor) look after one subscriber's Stripe billing from
-// Admin → Accounts, without opening the Stripe dashboard:
-//   { action: 'details', target }              → subscription status, renewal date, last 12 invoices
-//   { action: 'refund', target, invoice }      → refunds that invoice's payment in full
-//   { action: 'cancel', target, now?: boolean }→ cancels at the end of the period (or straight away)
-//   { action: 'resume', target }               → undoes a cancel that hasn't happened yet
-// Only billing is read here – never anyone's entries. Every refund and cancel is written to the
-// admin log.
-//
-// Deploy with "Verify JWT" ON (the default).
-//
-// Secrets (Supabase → Edge Functions → Secrets), never in the app or this repo:
-//   STRIPE_SECRET_KEY – the same restricted key as stripe-billing, with these extra permissions:
-//                       Invoices read, Charges & Refunds write, Subscriptions write
-// SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
 import Stripe from 'npm:stripe@23.2.0';
 import { createClient } from 'npm:@supabase/supabase-js@2.49.4';
 
@@ -43,8 +26,6 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return reply('ok', 200, origin);
   if (req.method !== 'POST') return reply({ error: 'method' }, 405, origin);
 
-  // Is the caller an admin who used their second factor this session? is_admin() reads the
-  // caller's own token, so ask the database as them.
   const authHeader = req.headers.get('Authorization') ?? '';
   const asCaller = createClient(env('SUPABASE_URL'), env('SUPABASE_ANON_KEY'), {
     auth: { persistSession: false },
@@ -126,7 +107,6 @@ Deno.serve(async (req) => {
     if (action === 'refund') {
       if (!/^in_[A-Za-z0-9]+$/.test(invoice)) return reply({ error: 'bad_request' }, 400, origin);
       const inv = await stripe.invoices.retrieve(invoice);
-      // Only this subscriber's own invoices.
       if (inv.customer !== customer) return reply({ error: 'not_found' }, 404, origin);
       if (!(inv.amount_paid > 0)) return reply({ error: 'nothing_paid' }, 409, origin);
       const pays = await stripe.invoicePayments.list({ invoice, status: 'paid', limit: 5 });
@@ -156,7 +136,6 @@ Deno.serve(async (req) => {
         await stripe.subscriptions.update(sub, { cancel_at_period_end: false });
         await log('stripe_resume', sub);
       } else if (now) {
-        // The webhook sees the cancellation and ends Premium.
         await stripe.subscriptions.cancel(sub);
         await log('stripe_cancel', `${sub} (now)`);
       } else {

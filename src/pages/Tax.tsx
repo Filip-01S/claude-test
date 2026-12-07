@@ -6,7 +6,6 @@ import { money, parseAmount, today, ukDate } from '../lib/format';
 import { useMeta } from '../lib/meta';
 import { t, tx } from '../lib/i18n';
 
-/** Limited-company tax pot: how much of this tax year's company income to keep aside, and how much you have. */
 export function Tax() {
   const [tax, setTax] = useMeta('tax_pot', normaliseTax);
   const { income, sourceById } = useData();

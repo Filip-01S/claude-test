@@ -88,7 +88,6 @@ export function Invoices() {
   );
 }
 
-/** Dashboard: overdue invoices. */
 export function InvoiceAlert({ onOpen }: { onOpen: () => void }) {
   const { invoices } = useInvoices();
   const { locked, enabled } = usePremium();

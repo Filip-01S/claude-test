@@ -1,6 +1,4 @@
-/** Polish – accountant pack, monthly PDF report, savings challenges and promotion codes. */
 export const plExtras: Record<string, string | string[]> = {
-  // Features
   "Accountant pack": "Pakiet dla księgowego",
   "A tax-year summary PDF plus every entry and invoice as spreadsheets, ready for your accountant.": "Podsumowanie roku podatkowego w PDF oraz wszystkie wpisy i faktury w arkuszach – gotowe dla księgowego.",
   "Monthly PDF report": "Miesięczny raport PDF",
@@ -8,7 +6,6 @@ export const plExtras: Record<string, string | string[]> = {
   "Savings challenges": "Wyzwania oszczędnościowe",
   "The 52-week challenge, no-spend days and round-ups – little games that build a saving habit.": "Wyzwanie 52 tygodni, dni bez wydatków i zaokrąglenia – małe gry, które budują nawyk oszczędzania.",
 
-  // Report PDFs
   "Could not load the report font – check your connection.": "Nie udało się wczytać czcionki raportu – sprawdź połączenie.",
   "Nothing in this period.": "Brak wpisów w tym okresie.",
   "Made with Kasa": "Utworzono w Kasa",
@@ -33,7 +30,6 @@ export const plExtras: Record<string, string | string[]> = {
   "Monthly report – {0}": "Raport miesięczny – {0}",
   "You kept {0}% of what came in.": "Zachowano {0}% wpływów.",
 
-  // Accountant pack
   "Accountant pack – tax year {0}": "Pakiet dla księgowego – rok podatkowy {0}",
   "A tax year’s income, spending and invoices – for your accountant or your Self Assessment return.": "Wpływy, wydatki i faktury z roku podatkowego – dla księgowego lub do zeznania Self Assessment.",
   "Tax year": "Rok podatkowy",
@@ -46,7 +42,6 @@ export const plExtras: Record<string, string | string[]> = {
   "Category or source": "Kategoria lub źródło",
   "Everything you recorded in Kasa between these dates. It isn’t tax advice: your accountant decides which costs are allowable. The CSV files have every entry.": "Wszystko, co zapisano w Kasa w tym okresie. To nie jest porada podatkowa: o tym, które koszty można odliczyć, decyduje księgowy. Pliki CSV zawierają każdy wpis.",
 
-  // Challenges
   "52-week challenge": "Wyzwanie 52 tygodni",
   "Save £1 in week 1, £2 in week 2 and so on. After a year you’ll have £1,378.": "Odłóż 1 £ w 1. tygodniu, 2 £ w 2. i tak dalej. Po roku będziesz mieć 1378 £.",
   "Count the days you don’t spend anything. Kasa ticks them off from your entries.": "Licz dni bez żadnych wydatków. Kasa odhacza je na podstawie wpisów.",
@@ -74,11 +69,9 @@ export const plExtras: Record<string, string | string[]> = {
   "Create a goal to put your round-ups in.": "Utwórz cel, do którego trafią zaokrąglenia.",
   "Move the money in your banking app too – Kasa only keeps track.": "Przelej też pieniądze w aplikacji banku – Kasa tylko to śledzi.",
 
-  // Admin
   "Promotion codes": "Kody promocyjne",
   "Show “Add promotion code” on the payment page. Make the codes in Stripe → Product catalogue → Coupons.": "Pokaż „Dodaj kod promocyjny” na stronie płatności. Kody tworzy się w Stripe → Product catalogue → Coupons.",
 
-  // Receipts
   "Receipt photos": "Zdjęcia paragonów",
   "Snap the receipt and keep it with the spending – handy for returns, warranties and expenses.": "Zrób zdjęcie paragonu i zachowaj je przy wydatku – przyda się przy zwrotach, gwarancji i rozliczeniach.",
   "Add receipt photo": "Dodaj zdjęcie paragonu",
@@ -102,7 +95,6 @@ export const plExtras: Record<string, string | string[]> = {
   "Receipt photos:": "Zdjęcia paragonów:",
   "{0} if you add them: photos of receipts, shrunk on your device and stored in a private folder only your account can open (encrypted on your device first if you use end-to-end encryption). Removing an entry, or your account, deletes its photos.": "{0} jeśli je dodasz: zdjęcia paragonów, zmniejszane na urządzeniu i przechowywane w prywatnym folderze, do którego dostęp ma tylko Twoje konto (przy szyfrowaniu end-to-end najpierw szyfrowane na urządzeniu). Usunięcie wpisu lub konta usuwa jego zdjęcia.",
 
-  // Household
   "A shared household needs a one-off database update (supabase/migrations/014_household.sql).": "Wspólne gospodarstwo wymaga jednorazowej aktualizacji bazy danych (supabase/migrations/014_household.sql).",
   "Add shared spending": "Dodaj wspólny wydatek",
   "Add the big shop, bills and takeaways to one shared list. Kasa splits them and shows who owes who. Your own entries stay private.": "Dodawaj duże zakupy, rachunki i jedzenie na wynos do jednej wspólnej listy. Kasa je dzieli i pokazuje, kto komu jest winien. Twoje własne wpisy pozostają prywatne.",
@@ -168,7 +160,6 @@ export const plExtras: Record<string, string | string[]> = {
   "Shared household:": "Wspólne gospodarstwo:",
   "{0} if you start or join one: the household's name, the name you show its members, and the shared spending its members add. Everyone in that household can see these (they aren't end-to-end encrypted); nothing else of yours is shared. Leaving removes you from it; what you added stays with the household.": "{0} jeśli je utworzysz lub dołączysz: nazwa gospodarstwa, imię widoczne dla jego członków oraz wspólne wydatki dodane przez członków. Widzą je wszyscy w gospodarstwie (nie są szyfrowane end-to-end); nic innego nie jest udostępniane. Opuszczenie gospodarstwa usuwa Cię z niego; dodane przez Ciebie wpisy zostają w gospodarstwie.",
 
-  // Invites and gifts
   "A gift for you: {0} of Kasa {1}. Open Kasa → Settings → Gifts and enter {2}": "Prezent dla Ciebie: {0} Kasa {1}. Otwórz Kasa → Ustawienia → Prezenty i wpisz {2}",
   "After paying you get a code to pass on. Whoever enters it gets {0} for {1}. Codes don’t expire.": "Po zapłacie dostaniesz kod do przekazania. Osoba, która go wpisze, dostanie {0} na {1}. Kody nie wygasają.",
   "Bought {0} · not used yet": "Kupiono {0} · jeszcze nieużyty",

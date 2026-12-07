@@ -1,7 +1,6 @@
 import { money } from '../lib/format';
 import { t, tx } from '../lib/i18n';
 
-/** Compact "where it went": one stacked bar, then the top categories with their share. */
 export function CategoryBars({ data, onMore, top = 5 }: { data: { label: string; value: number; color: string }[]; onMore?: () => void; top?: number }) {
   const sorted = [...data].sort((a, b) => b.value - a.value);
   const total = sorted.reduce((s, c) => s + c.value, 0);

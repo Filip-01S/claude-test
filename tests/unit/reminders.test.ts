@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { buildReminders, normaliseNotify } from '../../src/lib/push';
 
-const now = new Date(2026, 11, 4, 12, 0); // 4 Dec 2026, midday local
+const now = new Date(2026, 11, 4, 12, 0);
 const r = buildReminders({
   prefs: { ...normaliseNotify({ enabled: true }), hour: 9 },
   bills: [
@@ -24,7 +24,6 @@ assert.ok(r.some((x) => x.tag === 'pay:p:2026-12-28' && /£2,000\.00 from Salary
 assert.ok(r.some((x) => x.tag === 'inv:i:2026-12-20' && new Date(x.send_at).getDate() === 21), 'overdue invoice the day after due');
 const priv = buildReminders({ prefs: normaliseNotify({ enabled: true }), bills: [{ id: 'rent', name: 'Rent', amount: 900, frequency: 'monthly', next_due: '2026-12-10' }], paydays: { enabled: false, items: [] }, sourceName: () => '', invoices: [], now, privateText: true });
 assert.ok(priv.every((x) => !/Rent|900/.test(x.body)), 'with encryption on, no names or amounts leave the device');
-// UK dates: a week before and the day before.
 const uk = buildReminders({ prefs: normaliseNotify({ enabled: true }), bills: [], paydays: { enabled: false, items: [] }, sourceName: () => '', invoices: [], now, privateText: false, ukDates: [{ id: 'mot', date: '2026-12-20', title: 'MOT due' }] });
 assert.deepEqual(uk.map((x) => x.tag).sort(), ['uk:mot:2026-12-20:1', 'uk:mot:2026-12-20:7']);
 assert.equal(new Date(uk.find((x) => x.tag.endsWith(':7'))!.send_at).getDate(), 13);

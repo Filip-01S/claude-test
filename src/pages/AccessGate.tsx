@@ -7,10 +7,6 @@ import { TERMS_VERSION } from '../lib/legal';
 import { supabase } from '../lib/supabase';
 import { t, tx } from '../lib/i18n';
 
-/**
- * Decides what a signed-in person sees, in order: the two-factor code (if they've
- * set it up), choosing a password, agreeing to new terms, waiting for approval – or the app.
- */
 export function AccessGate({ email, children, onTerms, onPrivacy }: { email: string; children: ReactNode; onTerms: () => void; onPrivacy: () => void }) {
   const { profile, loading, error, legacy, refresh } = useProfile();
   const mfa = useMfa();
@@ -53,7 +49,6 @@ export function AccessGate({ email, children, onTerms, onPrivacy }: { email: str
   if (!profile)
     return shell(t("Account not set up"), <p className="muted">{t("Your sign-in worked, but there's no profile for it yet. Use Contact below to let us know.")}</p>);
   if (profile.must_set_password) return <SetPassword email={email} onDone={refresh} />;
-  // Only once migration 004 has added the column (undefined before that).
   if (profile.terms_version !== undefined && profile.terms_version !== TERMS_VERSION)
     return shell(profile.terms_version ? t("Updated terms") : t("Before you start"), <AcceptTerms updated={!!profile.terms_version} onTerms={onTerms} onPrivacy={onPrivacy} onDone={refresh} />);
   if (!profile.approved || profile.rejected)
@@ -145,7 +140,6 @@ function SetPassword({ email, onDone }: { email: string; onDone: () => Promise<v
     if (!current || pw.length < 10 || pw !== pw2) return;
     setBusy(true);
     setMsg(null);
-    // Supabase's "secure password change" setting needs the current password too.
     const { error } = await supabase.auth.updateUser({ password: pw, current_password: current });
     if (error) {
       setMsg(

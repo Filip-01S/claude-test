@@ -1,11 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import { supabase } from './supabase';
 
-/**
- * Small per-user settings (payday, tax pot, accounts, rules…) kept in the Supabase
- * user's metadata: private to the account, synced across devices, no SQL needed.
- * Supabase merges top-level keys, so each feature owns its own key.
- */
 type Meta = Record<string, unknown>;
 interface Ctx {
   meta: Meta;
@@ -31,7 +26,6 @@ export function MetaProvider({ userMeta, children }: { userMeta: Meta | undefine
   return <MetaCtx.Provider value={value}>{children}</MetaCtx.Provider>;
 }
 
-/** Read and write one settings key, with a default and a validator/normaliser. */
 export function useMeta<T>(key: string, normalise: (raw: unknown) => T): [T, (v: T) => Promise<void>] {
   const ctx = useContext(MetaCtx);
   if (!ctx) throw new Error('useMeta must be used inside MetaProvider');

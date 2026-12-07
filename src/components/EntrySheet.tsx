@@ -18,10 +18,6 @@ export type EntryTarget =
   | { kind: 'expense'; existing: Expense }
   | { kind: 'income'; existing: Income };
 
-/**
- * Quick add / edit for spending and income.
- * New spending: type amount → tap a category chip → saved (chip tap = save).
- */
 export function EntrySheet({ target, onClose }: { target: EntryTarget; onClose: () => void }) {
   const { categories, income_sources, insert, update, remove, categoryById, sourceById, categoryColor, expenses, income } = useData();
   const { prefs } = useMonths();
@@ -35,7 +31,6 @@ export function EntrySheet({ target, onClose }: { target: EntryTarget; onClose: 
   const [date, setDate] = useState(target.existing?.date ?? today());
   const existingPln = plnOf(target.existing?.note);
   const [note, setNote] = useState(stripPln(target.existing?.note ?? prefill?.note ?? ''));
-  // Złoty entries: type the amount in zł, saved in £ at the NBP rate for that day.
   const [plnOn] = useMeta('pln_entries', plnPref);
   const [currency, setCurrency] = useState<'GBP' | 'PLN'>('GBP');
   const [rate, setRate] = useState<Rate | null>(null);
@@ -47,7 +42,6 @@ export function EntrySheet({ target, onClose }: { target: EntryTarget; onClose: 
   const [busy, setBusy] = useState(false);
   const [shake, setShake] = useState(false);
   const amountRef = useRef<HTMLInputElement>(null);
-  // Recent tags across spending and income, as quick-add chips.
   const recentTags = useMemo(() => tagTotals([...expenses, ...income]).slice(0, 6).map((x) => x.tag), [expenses, income]);
 
   useEffect(() => {
@@ -290,6 +284,5 @@ export function EntrySheet({ target, onClose }: { target: EntryTarget; onClose: 
   );
 }
 
-/** Show the złoty option? On by default in Polish; can be switched in Settings. */
 export const plnPref = (raw: unknown) => (typeof raw === 'boolean' ? raw : lang() === 'pl');
 export const plnFmt = (n: number) => new Intl.NumberFormat(locale(), { style: 'currency', currency: 'PLN' }).format(n);

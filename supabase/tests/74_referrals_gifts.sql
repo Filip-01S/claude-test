@@ -1,4 +1,3 @@
--- Referrals and gift codes.
 \set ON_ERROR_STOP 1
 \set QUIET 1
 set client_min_messages = notice;
@@ -36,7 +35,6 @@ select t.ok((select count(*) = 1 from public.referrals), 'friend sees their own 
 select t.as_user('00000000-0000-0000-0000-0000000009a3');
 select t.ok((select count(*) = 0 from public.referrals), 'others can''t see referrals');
 
--- The friend starts paying: the webhook (service role) rewards the inviter once.
 reset role;
 set role service_role;
 select t.ok((select public.reward_referral('00000000-0000-0000-0000-0000000009a2') ->> 'reward' = 'days'), 'inviter rewarded with free days');
@@ -44,7 +42,6 @@ select t.ok(public.reward_referral('00000000-0000-0000-0000-0000000009a2') is nu
 reset role;
 select t.ok((select premium_source = 'referral' and premium_tier = 'plus' and premium_until > now() + interval '29 days' from public.profiles where id = '00000000-0000-0000-0000-0000000009a1'), 'inviter gets a month of Plus');
 
--- Gifts: paid through Stripe, redeemed by someone else, once.
 set role service_role;
 create temp table g as select public.create_gift('cs_test_1', '00000000-0000-0000-0000-0000000009a3', 'pro', 3, 17.97) c;
 select t.ok((select public.create_gift('cs_test_1', '00000000-0000-0000-0000-0000000009a3', 'pro', 3, 17.97) = c from g), 'same checkout session → same code');

@@ -4,7 +4,6 @@ import { PREMIUM_FEATURES, featureTier, money, usePremium, yearlySaving, type Ap
 import { supabase } from '../lib/supabase';
 import { t } from '../lib/i18n';
 
-/** Before migration 011: one Premium plan. */
 function AdminPremiumLegacy() {
   const { settings, reload } = usePremium();
   const toast = useToast();
@@ -108,7 +107,6 @@ const draftOf = (s: AppSettings): Draft => ({
 });
 const num = (v: string) => (v.trim() === '' ? null : Math.max(0, Math.round(Number(v.replace(',', '.')) * 100) / 100));
 
-/** Admin: paywall, plans (Plus / Pro, monthly / yearly), which plan each feature needs, trial and reminders. */
 export function AdminPremium() {
   const { settings, reload } = usePremium();
   const toast = useToast();
@@ -131,7 +129,6 @@ export function AdminPremium() {
       cfg: {
         paywall: draft.paywall,
         bypass: draft.bypass,
-        // With Pro off, its features are sold as Plus.
         feature_tiers: proOn ? draft.tiers : Object.fromEntries(Object.entries(draft.tiers).map(([k]) => [k, 'plus'])),
         plans: { plus: clean(draft.plans.plus), pro: clean(draft.plans.pro) },
         trial_days: draft.trial_days,

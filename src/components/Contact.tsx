@@ -28,7 +28,6 @@ export const KIND_LABEL: Record<MessageKind, string> = {
 
 export const STATUS_LABEL: Record<Message['status'], string> = { open: t('Sent'), acknowledged: t('Seen'), resolved: t('Resolved') };
 
-/** True when the messages table exists (migration 004 has been run). */
 export function useMyMessages() {
   const [list, setList] = useState<Message[] | null>(null);
   const [available, setAvailable] = useState(true);
@@ -120,7 +119,6 @@ export function ContactSheet({ onClose, initialKind = 'feedback', onSent }: { on
   );
 }
 
-/** Settings card: write to the owner and see replies. */
 export function ContactCard() {
   const { list, available, reload } = useMyMessages();
   const [open, setOpen] = useState(false);

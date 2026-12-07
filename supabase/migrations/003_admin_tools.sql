@@ -1,15 +1,4 @@
--- Kasa – admin tools
--- Run once in Supabase (SQL Editor → New query → paste ALL of this → Run),
--- after 002_accounts_and_approval.sql. Safe to re-run.
---
--- Adds: account details for admins (last sign-in, email confirmed, entry
--- count, last active – counts and dates only, never what anyone entered),
--- private admin notes, admin roles, account deletion and an activity log.
--- Every function checks that the caller is an admin.
-
 alter table public.profiles add column if not exists admin_note text check (char_length(admin_note) <= 500);
-
--- ---------- activity log ----------
 
 create table if not exists public.admin_audit (
   id         bigint generated always as identity primary key,
@@ -45,8 +34,6 @@ end;
 $$;
 revoke all on function public.require_admin() from public, anon, authenticated;
 
--- ---------- existing actions now write to the log ----------
-
 create or replace function public.set_approval(target uuid, approve boolean) returns void
 language plpgsql security definer set search_path = public as $$
 begin
@@ -71,8 +58,6 @@ begin
   perform public.log_admin('asked for a new password', target);
 end;
 $$;
-
--- ---------- new actions ----------
 
 create or replace function public.set_admin(target uuid, make boolean) returns void
 language plpgsql security definer set search_path = public as $$
@@ -99,7 +84,6 @@ begin
 end;
 $$;
 
--- Deletes the sign-in and (through foreign keys) every row of their data.
 create or replace function public.delete_account(target uuid, confirm_email text) returns void
 language plpgsql security definer set search_path = public, auth as $$
 declare
@@ -118,7 +102,6 @@ begin
 end;
 $$;
 
--- Account list with details. Counts and dates only – never anyone's entries.
 create or replace function public.admin_list_users()
 returns table (
   id uuid, email text, display_name text, approved boolean, rejected boolean, is_admin boolean,

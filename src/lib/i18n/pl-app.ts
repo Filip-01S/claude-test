@@ -1,6 +1,4 @@
-/** Polish – app shell, components and libraries. Keys are the English text. */
 export const plApp: Record<string, string | string[]> = {
-  // App.tsx
   "Home": "Start",
   "Months": "Miesiące",
   "Spending": "Wydatki",
@@ -29,14 +27,12 @@ export const plApp: Record<string, string | string[]> = {
   "Accounts, messages and access": "Konta, wiadomości i dostęp",
   "Add spending or income": "Dodaj wydatek lub przychód",
 
-  // PriceRises
   "Bill updated to {0}": "Rachunek zaktualizowany na {0}",
   "{0} went up": "{0} – podwyżka",
   "{0} → {1} · {2} more a year": "{0} → {1} · o {2} więcej rocznie",
   "Update bill": "Zmień rachunek",
   "Dismiss": "Ukryj",
 
-  // BillsPot
   "Yearly bills pot": "Skarbonka na roczne rachunki",
   "Spread once-a-year and quarterly bills over the year: put {0} a month aside and the money is there when they’re due.": "Rozłóż roczne i kwartalne rachunki na cały rok: odkładaj {0} miesięcznie, a pieniądze będą gotowe w terminie.",
   "Yearly bills pot started": "Skarbonka utworzona",
@@ -55,7 +51,6 @@ export const plApp: Record<string, string | string[]> = {
   "Yearly bills pot turned off": "Skarbonka wyłączona",
   "Turn off the pot": "Wyłącz skarbonkę",
 
-  // Forecast
   "Pay": "Wypłata",
   "Expected balance over the next 3 months": "Przewidywane saldo na najbliższe 3 miesiące",
   "Next 3 months": "Najbliższe 3 miesiące",
@@ -67,20 +62,17 @@ export const plApp: Record<string, string | string[]> = {
   "Starts from your current-account balances, adds expected pay, takes off bills on their due dates and everyday spending of about {0} a day.": "Zaczyna od sald kont osobistych, dodaje spodziewane wypłaty, odejmuje rachunki w terminach płatności oraz codzienne wydatki ok. {0} dziennie.",
   "Starts from what’s left this month (add your current account under Net worth for a truer start), adds expected pay, takes off bills on their due dates and everyday spending of about {0} a day.": "Zaczyna od kwoty, która została w tym miesiącu (dodaj konto osobiste w Majątku netto, by start był dokładniejszy), dodaje spodziewane wypłaty, odejmuje rachunki w terminach płatności oraz codzienne wydatki ok. {0} dziennie.",
 
-  // AppLock
   "Not unlocked – try again.": "Nie odblokowano – spróbuj ponownie.",
   "Kasa is locked": "Kasa jest zablokowana",
   "Unlock with Face ID": "Odblokuj za pomocą Face ID",
   "Can't use Face ID? Log out and sign in with your password": "Nie możesz użyć Face ID? Wyloguj się i zaloguj hasłem",
 
-  // BackupNudge
   "Backup saved": "Kopia zapisana",
   "Back up {0}": "Kopia zapasowa za {0}",
   "Everything as a CSV file": "Wszystko w pliku CSV",
   "Download": "Pobierz",
   "Not now": "Nie teraz",
 
-  // CategoryBars / Charts
   "Share of spending by category": "Udział wydatków według kategorii",
   "{0} more": "jeszcze {0}",
   "Spending by category": "Wydatki według kategorii",
@@ -91,7 +83,6 @@ export const plApp: Record<string, string | string[]> = {
   "Tap a day to see its total": "Dotknij dnia, aby zobaczyć sumę",
   "{0} Average {1}/day": "{0} Średnio {1}/dzień",
 
-  // Contact
   "Idea or feedback": "Pomysł lub opinia",
   "Something isn’t working": "Coś nie działa",
   "My data / privacy request": "Moje dane / prywatność",
@@ -118,7 +109,6 @@ export const plApp: Record<string, string | string[]> = {
   "Write a message": "Napisz wiadomość",
   "Reply:": "Odpowiedź:",
 
-  // EntrySheet
   "Undo": "Cofnij",
   "Saved": "Zapisano",
   "Delete this entry?": "Usunąć ten wpis?",
@@ -143,7 +133,6 @@ export const plApp: Record<string, string | string[]> = {
   "Save without a category": "Zapisz bez kategorii",
   "Save without a source": "Zapisz bez źródła",
 
-  // ImportSheet
   " · {0} balance updated": " · zaktualizowano saldo: {0}",
   "Imported {n} entry|Imported {n} entries": ["Zaimportowano {n} wpis", "Zaimportowano {n} wpisy", "Zaimportowano {n} wpisów"],
   "Import bank statement": "Import wyciągu bankowego",
@@ -199,7 +188,6 @@ export const plApp: Record<string, string | string[]> = {
   "Nothing selected": "Nic nie wybrano",
   "{0} out · {1} in": "{0} wydatki · {1} wpływy",
 
-  // NetWorth
   "Add your accounts": "Dodaj swoje konta",
   "See what you're worth overall. Imports keep balances current.": "Zobacz swój łączny majątek. Importy aktualizują salda.",
   "Net worth": "Majątek netto",
@@ -215,7 +203,6 @@ export const plApp: Record<string, string | string[]> = {
   "Remove {0}": "Usuń {0}",
   "Add account": "Dodaj konto",
 
-  // Onboarding
   "Rent or mortgage": "Czynsz lub kredyt hipoteczny",
   "Council tax": "Podatek lokalny (council tax)",
   "Energy": "Energia",
@@ -257,7 +244,6 @@ export const plApp: Record<string, string | string[]> = {
   "Add to Home Screen": "Do ekranu początkowego",
   "Start using Kasa": "Zacznij korzystać z Kasy",
 
-  // PaydayCard
   "− {0} bills due": "− {0} na rachunki",
   "− {0} to keep": "− {0} do odłożenia",
   "{0} = {1} over {2}{3}": "{0} = {1} na {2}{3}",
@@ -267,7 +253,6 @@ export const plApp: Record<string, string | string[]> = {
   "Expected {0} – not logged yet": "Oczekiwano {0} – jeszcze nie zapisano",
   "Log it": "Zapisz",
 
-  // Dashboard
   "{n} day|{n} days": ["{n} dzień", "{n} dni", "{n} dni"],
   "Left this month": "Zostało w tym miesiącu",
   "Left in {0}": "Zostało w {0}",
@@ -294,13 +279,11 @@ export const plApp: Record<string, string | string[]> = {
   "Recent spending": "Ostatnie wydatki",
   "Your latest spending will show here.": "Tu pojawią się Twoje ostatnie wydatki.",
 
-  // SpendCalendar
   "Spending calendar": "Kalendarz wydatków",
   "nothing spent": "bez wydatków",
   "Tap a day for its total": "Dotknij dnia, aby zobaczyć sumę",
   "less {0}{1}{2}{3}{4} more": "mniej {0}{1}{2}{3}{4} więcej",
 
-  // SplitSheet
   "Split into {0} entries": "Podziel na części ({0})",
   "Split {0}{1} into parts with their own categories.": "Podziel {0}{1} na części z własnymi kategoriami.",
   "Part {0} amount": "Kwota części {0}",
@@ -312,17 +295,14 @@ export const plApp: Record<string, string | string[]> = {
   "{0} too much": "O {0} za dużo",
   "Cancel": "Anuluj",
 
-  // StorageNotice
   "Storage notice": "Informacja o przechowywaniu danych",
   "No cookies or tracking here – just your sign-in and settings, kept on this device. {0}": "Bez plików cookie i śledzenia – tylko logowanie i ustawienia zapisane na tym urządzeniu. {0}",
   "Privacy & cookies": "Prywatność i cookies",
   "OK": "OK",
 
-  // Streaks
   "day in a row logged|days in a row logged": ["dzień z rzędu z zapisami", "dni z rzędu z zapisami", "dni z rzędu z zapisami"],
   "no-spend day this month|no-spend days this month": ["dzień bez wydatków w tym miesiącu", "dni bez wydatków w tym miesiącu", "dni bez wydatków w tym miesiącu"],
 
-  // TwoFactor
   "Code from your authenticator app": "Kod z aplikacji uwierzytelniającej",
   "That code didn't work – codes change every 30 seconds, try the current one.": "Ten kod nie zadziałał – kody zmieniają się co 30 sekund, wpisz aktualny.",
   "Checking…": "Sprawdzanie…",
@@ -343,7 +323,6 @@ export const plApp: Record<string, string | string[]> = {
   "Add a code from an authenticator app when you sign in, so a stolen password isn't enough to get into your account.": "Przy logowaniu podawaj też kod z aplikacji uwierzytelniającej – samo skradzione hasło nie wystarczy, by wejść na Twoje konto.",
   "Set up two-factor": "Skonfiguruj logowanie dwuetapowe",
 
-  // ui
   "Close": "Zamknij",
   "Previous month": "Poprzedni miesiąc",
   "Tap to toggle all time": "Dotknij, aby przełączyć na cały okres",
@@ -352,7 +331,6 @@ export const plApp: Record<string, string | string[]> = {
   "Next month": "Następny miesiąc",
   "Can't reach the server – check your connection.": "Brak połączenia z serwerem – sprawdź internet.",
 
-  // autoLog
   "Logged {n} automatic entry|Logged {n} automatic entries": [
     "Zapisano {n} automatyczny wpis",
     "Zapisano {n} automatyczne wpisy",
@@ -360,11 +338,9 @@ export const plApp: Record<string, string | string[]> = {
   ],
   "Couldn't add automatic entries: {0}": "Nie udało się dodać automatycznych wpisów: {0}",
 
-  // bankImport
   "Lloyds / Halifax": "Lloyds / Halifax",
   "Bank CSV": "CSV z banku",
 
-  // csv
   "Type": "Rodzaj",
   "Amount (GBP)": "Kwota (GBP)",
   "Category / Source": "Kategoria / źródło",
@@ -377,14 +353,12 @@ export const plApp: Record<string, string | string[]> = {
   "Bill": "Rachunek",
   "Savings goal": "Cel oszczędnościowy",
 
-  // features – account types
   "Current account": "Konto osobiste",
   "ISA": "ISA (konto oszczędnościowe)",
   "Credit card": "Karta kredytowa",
   "Loan": "Pożyczka",
   "Other": "Inne",
 
-  // format
   "Today": "Dziś",
   "Yesterday": "Wczoraj",
   "Weekly": "Co tydzień",
@@ -394,18 +368,15 @@ export const plApp: Record<string, string | string[]> = {
   "Yearly": "Co rok",
   "One-off": "Jednorazowo",
 
-  // ics
   "Kasa bills": "Rachunki w Kasie",
   "{0} – {1} due": "{0} – do zapłaty {1}",
   "{0} due. Tick it off in Kasa when paid.": "Termin płatności: {0}. Po zapłacie odhacz w Kasie.",
   "{0} ({1}) is due tomorrow": "{0} ({1}) – termin jutro",
 
-  // legal / lock
   "2 December 2026": "2 grudnia 2026",
   "the person who runs Kasa": "osoba prowadząca Kasę",
   "Kasa app lock": "Blokada aplikacji Kasa",
 
-  // savings
   "{0} is running high this month": "{0} – w tym miesiącu więcej niż zwykle",
   "On track for about £{0} vs your usual £{1}. Getting back to normal saves ~£{2}.": "Zmierzasz do około £{0}, a zwykle wydajesz £{1}. Powrót do normy to ok. £{2} oszczędności.",
   "Trim {0} by a quarter": "Ogranicz kategorię „{0}” o jedną czwartą",

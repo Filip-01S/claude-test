@@ -2,18 +2,11 @@ import { useEffect, useState } from 'react';
 import { Icon } from '../components/ui';
 import { t, tx } from '../lib/i18n';
 
-/**
- * "Add Kasa to your home screen" – the page behind the share link (…/#install).
- * Browsers don't let a website add itself to an iPhone home screen, so on iPhone this
- * shows the steps; on Android and desktop Chrome/Edge it offers a real Install button.
- */
-
 interface InstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
-// Chrome/Edge/Android fire this once, early – keep it for the Install button.
 let deferred: InstallPromptEvent | null = null;
 const listeners = new Set<() => void>();
 if (typeof window !== 'undefined') {
@@ -38,7 +31,6 @@ function detect(): Platform {
   const ua = navigator.userAgent;
   const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   if (ios) {
-    // In-app browsers (Instagram, Facebook, Gmail, LinkedIn…) can't add to the home screen.
     const inApp = /FBAN|FBAV|Instagram|LinkedInApp|GSA\/|Line\/|Snapchat|Twitter|musical_ly|TikTok/.test(ua);
     return inApp ? 'ios-other' : 'ios-safari';
   }
@@ -68,7 +60,6 @@ export function Install({ onDone }: { onDone: () => void }) {
       await navigator.clipboard.writeText(installLink());
       setCopied(true);
     } catch {
-      /* ignore */
     }
   }
 
@@ -172,7 +163,6 @@ function ShareGlyph() {
   );
 }
 
-/** Settings: share the install link with someone (they still need an approved account). */
 export function ShareKasa() {
   const [msg, setMsg] = useState<string | null>(null);
   async function share() {

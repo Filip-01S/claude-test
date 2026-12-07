@@ -1,18 +1,3 @@
-// Kasa – emails through Resend (Supabase Edge Function, Deno).
-//
-// Called from Admin by an admin signed in with two-factor, right after they:
-//   { kind: 'approved', target }  → approve an account: "You're in" email to that person
-//   { kind: 'reply', message }    → reply to a message in the inbox: the reply, by email
-// The email goes only to the account's own address, and holds no financial data.
-// Until RESEND_API_KEY is set it does nothing and answers { skipped: 'not_configured' }.
-//
-// Deploy with "Verify JWT" ON (the default).
-//
-// Secrets (Supabase → Edge Functions → Secrets), never in the app or this repo:
-//   RESEND_API_KEY – from resend.com → API Keys ("Sending access" is enough)
-//   EMAIL_FROM     – e.g. "Kasa <hello@your-domain.co.uk>", on a domain verified in Resend.
-//                    Without one, Resend's test sender is used, which only reaches your own address.
-//   APP_URL        – optional, defaults to https://filip-01s.github.io/claude-test/
 import { createClient } from 'npm:@supabase/supabase-js@2.49.4';
 
 const env = (k: string) => Deno.env.get(k) ?? '';
@@ -106,7 +91,7 @@ Deno.serve(async (req) => {
 
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
-    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', 'Idempotency-Key': `kasa-${kind}-${target || message}-${Date.now() >> 16}` },
+    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', 'Idempotency-Key': `kasa-${kind}-${target || message}-${Math.floor(Date.now() / 600_000)}` },
     body: JSON.stringify({ from: env('EMAIL_FROM') || 'Kasa <onboarding@resend.dev>', to: [to], subject, html }),
   });
   if (!res.ok) {

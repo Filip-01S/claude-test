@@ -3,14 +3,12 @@ import { useData } from '../lib/data';
 import { addDays, currentMonth, fromISODate, toISODate, today } from '../lib/format';
 import { tp } from '../lib/i18n';
 
-/** Gentle motivation: in a row logged and no-spend days this month. */
 export function Streaks() {
   const { expenses, income } = useData();
   const s = useMemo(() => {
     const logged = new Set<string>([...expenses.map((e) => e.date), ...income.map((i) => i.date)]);
     const spent = new Set(expenses.map((e) => e.date));
     const t = today();
-    // Logging streak: consecutive days with something logged, ending today (or yesterday if today is still empty).
     let d = fromISODate(t);
     if (!logged.has(t)) d = addDays(d, -1);
     let streak = 0;
@@ -18,7 +16,6 @@ export function Streaks() {
       streak++;
       d = addDays(d, -1);
     }
-    // No-spend days so far this calendar month (only counts once you've started logging).
     const ym = currentMonth();
     const firstLog = [...logged].sort()[0];
     let noSpend = 0;

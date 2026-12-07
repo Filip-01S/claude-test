@@ -1,19 +1,14 @@
-/**
- * Debt payoff planner: simulate paying a monthly amount across your debts, either
- * smallest balance first ("snowball") or highest interest first ("avalanche").
- * Every debt gets its minimum; the rest goes to the target; paid-off minimums roll over.
- */
 export interface Debt {
   id: string;
   name: string;
   balance: number;
-  apr: number; // % per year
-  minPayment: number; // £ per month
+  apr: number;
+  minPayment: number;
 }
 export type Strategy = 'snowball' | 'avalanche';
 
 export interface PayoffResult {
-  months: number | null; // null = never (payments don't cover interest)
+  months: number | null;
   totalInterest: number;
   order: { id: string; name: string; month: number }[];
 }
@@ -26,20 +21,17 @@ export function simulate(debts: Debt[], monthly: number, strategy: Strategy): Pa
   const order: PayoffResult['order'] = [];
   let interest = 0;
   for (let m = 1; m <= MAX_MONTHS; m++) {
-    // Interest first
     for (const d of ds) if (d.bal > 0) {
       const i = (d.bal * d.apr) / 100 / 12;
       d.bal += i;
       interest += i;
     }
     let budget = monthly;
-    // Minimums
     for (const d of ds) if (d.bal > 0) {
       const p = Math.min(d.bal, d.minPayment, budget);
       d.bal -= p;
       budget -= p;
     }
-    // Extra to the target debt(s)
     const live = ds.filter((d) => d.bal > 0.005);
     live.sort((a, b) => (strategy === 'snowball' ? a.bal - b.bal || b.apr - a.apr : b.apr - a.apr || a.bal - b.bal));
     for (const d of live) {

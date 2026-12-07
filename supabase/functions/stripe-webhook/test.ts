@@ -1,6 +1,3 @@
-// Run: deno run -A supabase/functions/stripe-webhook/test.ts
-// Fakes Stripe's API and Supabase's REST API, signs events like Stripe does, and
-// checks the profile updates the webhook makes.
 import Stripe from 'npm:stripe@17.7.0';
 
 const SECRET = 'whsec_test_secret';
@@ -47,7 +44,6 @@ check(patches.length === 1 && patches[0].filter.includes(`id=eq.${USER}`), 'upda
 check(patches[0].body.premium_source === 'stripe' && patches[0].body.stripe_status === 'active', 'marked premium via Stripe');
 check(Math.abs(Date.parse(String(patches[0].body.premium_until)) / 1000 - (now + 30 * 86400)) < 5, 'premium until the end of the paid period');
 
-// The webhook asks Stripe for the subscription again, which now says it's cancelled.
 sub.status = 'canceled';
 r = await send({ id: 'evt_2', type: 'customer.subscription.deleted', data: { object: sub } });
 sub.status = 'active';
@@ -61,6 +57,5 @@ r = await send({ id: 'evt_4', type: 'customer.subscription.updated', data: { obj
 check(r.status === 400 && patches.length === 3, 'forged event (wrong signature) is rejected and changes nothing');
 
 r = await send({ id: 'evt_5', type: 'checkout.session.completed', data: { object: { id: 'cs_2', mode: 'subscription', subscription: 'sub_1', client_reference_id: 'not-a-uuid' } } });
-// A bad id is never used: the account is found by its subscription instead.
 check(r.status === 200 && !patches.some((p) => p.filter.includes('not-a-uuid')) && patches.slice(3).every((p) => p.filter.includes('stripe_subscription_id=eq.sub_1')), 'checkout with a bad account id only updates the subscription\'s own account');
 console.log('All webhook tests passed.');

@@ -1,7 +1,3 @@
-/**
- * Draws an A4 invoice PDF on the device (nothing is uploaded). Loaded only when
- * someone downloads an invoice, so the app itself stays small.
- */
 import { PDFDocument, rgb, type PDFFont, type PDFPage } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import { totals, type Invoice, type InvoiceProfile } from './invoices';
@@ -20,7 +16,6 @@ async function font(name: string) {
   return new Uint8Array(await res.arrayBuffer());
 }
 
-/** Split text into lines that fit `width`. */
 function wrap(text: string, f: PDFFont, size: number, width: number): string[] {
   const out: string[] = [];
   for (const para of text.split(/\r?\n/)) {
@@ -60,7 +55,6 @@ export async function invoicePdf(inv: Invoice, me: InvoiceProfile): Promise<Uint
     return yy - lines.length * (size + 4);
   };
 
-  // Header
   text(t('INVOICE'), M, y - 4, { f: B, size: 24 });
   page.drawRectangle({ x: M, y: y - 14, width: 36, height: 3, color: GREEN });
   let ry = y;
@@ -75,7 +69,6 @@ export async function invoicePdf(inv: Invoice, me: InvoiceProfile): Promise<Uint
   }
   y -= 70;
 
-  // From / To
   const colW = (W - M * 2 - 24) / 2;
   text(t('From'), M, y, { size: 9, color: MUTED });
   text(t('Bill to'), M + colW + 24, y, { size: 9, color: MUTED });
@@ -88,7 +81,6 @@ export async function invoicePdf(inv: Invoice, me: InvoiceProfile): Promise<Uint
   const yTo = block(to.slice(1), M + colW + 24, y2, 10);
   y = Math.min(yFrom, yTo) - 24;
 
-  // Items table
   const cols = { desc: M, qty: W - M - 190, unit: W - M - 100, amt: W - M };
   const header = () => {
     page.drawRectangle({ x: M, y: y - 6, width: W - M * 2, height: 22, color: rgb(0.96, 0.96, 0.97) });
@@ -115,7 +107,6 @@ export async function invoicePdf(inv: Invoice, me: InvoiceProfile): Promise<Uint
     y -= 6;
   }
 
-  // Totals
   const tt = totals(inv);
   y -= 6;
   const row = (label: string, value: string, strong = false) => {
@@ -132,7 +123,6 @@ export async function invoicePdf(inv: Invoice, me: InvoiceProfile): Promise<Uint
   row(t('Total due'), gbp.format(tt.total), true);
   y -= 10;
 
-  // Payment details and notes
   if (me.bank) {
     text(t('How to pay'), M, y, { f: B, size: 10 });
     y = block(wrap(me.bank, R, 10, W - M * 2), M, y - 15, 10) - 6;

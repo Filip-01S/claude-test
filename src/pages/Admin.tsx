@@ -11,7 +11,6 @@ import { PreviewSwitch, plansOf, usePremium, type Tier } from '../lib/premium';
 import { AdminAnnouncement, AdminFeatureSwitches, AdminGrowth, AdminRevenue, AdminSignups, AdminStripe, SignupTrend, sendEmail } from './AdminExtras';
 import { t, tx, locale, tp } from '../lib/i18n';
 
-/** One account as the admin sees it. Counts and dates only – never what anyone entered. */
 interface Account {
   id: string;
   email: string | null;
@@ -52,14 +51,12 @@ const ago = (iso?: string | null) => {
   return days <= 0 ? t('today') : days === 1 ? t('yesterday') : days < 30 ? tp(days, '{n} day ago', '{n} days ago') : ukDate(iso.slice(0, 10));
 };
 
-/** Owner-only: manage who can use Kasa. Needs two-factor once migration 004 is run. */
 export function Admin() {
   const { profile: me } = useProfile();
   const mfa = useMfa();
   if (!me?.is_admin) return <div className="page"><section className="card"><Empty>{t("Only the owner can see this page.")}</Empty></section></div>;
   const needsMfa = me.terms_version !== undefined && !mfa.verified;
   if (mfa.loading) return <div className="page"><div className="skeleton" /></div>;
-  // Two-factor is set up but this sign-in hasn't entered a code yet: ask for it.
   if (needsMfa && mfa.enrolled && mfa.factorId)
     return (
       <div className="page">
@@ -117,7 +114,7 @@ function AdminBody() {
   const { profile: me } = useProfile();
   const toast = useToast();
   const [rows, setRows] = useState<Account[] | null>(null);
-  const [full, setFull] = useState(true); // false until migration 003 is run
+  const [full, setFull] = useState(true);
   const [audit, setAudit] = useState<AuditRow[]>([]);
   const [filter, setFilter] = useState<Filter>('all');
   const [q, setQ] = useState('');
@@ -131,7 +128,6 @@ function AdminBody() {
   const load = useCallback(async () => {
     const r = await supabase.rpc('admin_list_users');
     if (r.error && /admin_list_users|PGRST202|schema cache/i.test(`${r.error.code} ${r.error.message}`)) {
-      // Admin tools migration not run yet – fall back to the basic list.
       setFull(false);
       const b = await supabase.from('profiles').select('*').order('created_at', { ascending: false });
       if (b.error) toast({ text: errorText(b.error), error: true });
@@ -142,7 +138,7 @@ function AdminBody() {
     if (r.error) return toast({ text: errorText(r.error), error: true });
     setFull(true);
     setRows(r.data as Account[]);
-    window.dispatchEvent(new Event('kasa:accounts-changed')); // keep the sidebar badge in step
+    window.dispatchEvent(new Event('kasa:accounts-changed'));
     const a = await supabase.from('admin_audit').select('id, at, actor_email, action, target_email').order('id', { ascending: false }).limit(25);
     if (!a.error) setAudit(a.data as AuditRow[]);
   }, [toast]);
@@ -207,7 +203,6 @@ function AdminBody() {
     setBusy(false);
   }
 
-  /** The same action for every ticked account. */
   async function bulk(fn: string, args: (a: Account) => Record<string, unknown>, label: string) {
     const list = rows!.filter((a) => picked.has(a.id) && a.id !== me!.id);
     if (!list.length || !confirm(tp(list.length, '{0} for {n} account?', '{0} for {n} accounts?').replace('{0}', label))) return;
@@ -565,13 +560,11 @@ function AccountSheet({
   );
 }
 
-/** Number of requests waiting – for the sidebar badge. */
 export function usePendingCount(enabled: boolean) {
   const [n, setN] = useState(0);
   useEffect(() => {
     if (!enabled) return;
     let alive = true;
-    // Accounts waiting for approval + messages not yet looked at.
     const run = () =>
       void Promise.all([
         supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('approved', false).eq('rejected', false),

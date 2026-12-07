@@ -1,4 +1,3 @@
--- Plans (Plus / Pro), Premium settings, feature switches and announcements: admins only.
 \set ON_ERROR_STOP 1
 \set QUIET 1
 set client_min_messages = notice;
@@ -53,6 +52,5 @@ select public.admin_set_announcement('');
 select t.ok((select announcement is null from public.app_settings), 'admin removes the announcement');
 
 reset role;
--- Put the shared settings back for any later test files.
 update public.app_settings set paywall_enabled = false, admin_bypass = true, disabled_features = '{}', trial_days = 0, nudge_days = 7;
 \echo 'All plan and admin-settings tests passed.'

@@ -5,7 +5,6 @@ import type { Expense } from '../lib/types';
 import { Icon, errorText, useToast } from './ui';
 import { t, tx } from '../lib/i18n';
 
-/** Split one spending entry into several parts with different categories (e.g. a Tesco shop: food + household). */
 export function SplitForm({ expense, onDone, onCancel }: { expense: Expense; onDone: () => void; onCancel: () => void }) {
   const { categories, update, insert } = useData();
   const toast = useToast();
@@ -20,7 +19,6 @@ export function SplitForm({ expense, onDone, onCancel }: { expense: Expense; onD
   const valid = parts.length >= 2 && values.every((v) => v > 0) && Math.abs(remaining) < 0.005;
 
   const set = (i: number, p: Partial<(typeof parts)[number]>) => setParts((ps) => ps.map((x, j) => (j === i ? { ...x, ...p } : x)));
-  // Typing a later part takes the amount from the first part, so the total stays the same.
   const setAmount = (i: number, v: string) => {
     setParts((ps) => {
       const next = ps.map((x, j) => (j === i ? { ...x, amount: v } : x));

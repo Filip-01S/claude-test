@@ -27,7 +27,6 @@ export function Savings() {
     try {
       localStorage.setItem('savings-view', v);
     } catch {
-      /* ignore */
     }
   };
   const analysis = useAnalysis();
@@ -87,8 +86,6 @@ export function useAnalysis(): SavingsAnalysis {
     [expenses, categories, bills, expenseMonth, summary, spendingRange, targets.keepPct],
   );
 }
-
-// ------------------------------------------------------------------ Potential
 
 function Potential({ a, onTargets }: { a: SavingsAnalysis; onTargets: () => void }) {
   const { expenses } = useData();
@@ -154,8 +151,6 @@ function Potential({ a, onTargets }: { a: SavingsAnalysis; onTargets: () => void
   );
 }
 
-// ------------------------------------------------------------------ Targets
-
 function TargetsView({ a }: { a: SavingsAnalysis }) {
   const { categories, categoryColor, expenses } = useData();
   const { summary, expenseMonth } = useMonths();
@@ -165,7 +160,6 @@ function TargetsView({ a }: { a: SavingsAnalysis }) {
   const stats = new Map(a.categories.map((c) => [c.id, c]));
   const month = currentMonth();
   const now = summary(month);
-  // Last month's spending per category, for carrying unspent targets over.
   const lastMonth = shiftMonth(month, -1);
   const lastSpent = new Map<string, number>();
   for (const e of expenses) if (e.category_id && expenseMonth(e) === lastMonth) lastSpent.set(e.category_id, (lastSpent.get(e.category_id) ?? 0) + e.amount);
@@ -293,7 +287,6 @@ function TargetsView({ a }: { a: SavingsAnalysis }) {
             const target = base > 0 ? Math.max(0, base + carried) : 0;
             const pct = target > 0 ? (spent / target) * 100 : 0;
             const level = target <= 0 ? '' : pct >= 100 ? 'over' : pct >= 80 ? 'near' : 'ok';
-            // Only project once a third of the month has gone – early extrapolations are wild.
             const projectedOver = a.monthFraction >= 0.33 && target > 0 && st && st.projected > target * 1.05 && spent < target;
             return (
               <li key={c.id} className={`target ${level}`}>

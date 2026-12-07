@@ -16,7 +16,6 @@ const shortDate = new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'sh
 const fmtRange = (r: { start: string; end: string }) =>
   `${shortDate.format(fromISODate(r.start))} – ${shortDate.format(fromISODate(r.end))}`;
 
-/** % change, or null when there's nothing to compare against. */
 function change(now: number, before: number): number | null {
   if (before <= 0.005) return null;
   return ((now - before) / before) * 100;
@@ -27,7 +26,6 @@ function Delta({ pct, goodWhenUp, short }: { pct: number | null; goodWhenUp: boo
   const r = Math.round(pct);
   if (r === 0) return short ? null : <span className="delta muted">{t("same as last month")}</span>;
   const good = r > 0 === goodWhenUp;
-  // Short form ("▼ 7%") for lists; the full wording is kept for screen readers.
   return (
     <span className={`delta ${good ? 'good' : 'bad'}`} aria-label={short ? t("{0}% {1} than last month", [Math.abs(r), r > 0 ? t("more") : t("less")]) : undefined}>
       {short ? `${r > 0 ? '▲' : '▼'} ${Math.abs(r)}%` : tx("{0} {1}% vs last month", [r > 0 ? '▲' : '▼', Math.abs(r)])}
@@ -50,7 +48,6 @@ export function Months() {
     const prevExp = expenses.filter((e) => expenseMonth(e) === shiftMonth(month, -1));
     const monthInc = income.filter((i) => incomeMonth(i) === month);
 
-    // Category breakdown with change vs previous month
     const catTotals = (list: typeof expenses) => {
       const m = new Map<string, number>();
       for (const e of list) m.set(e.category_id ?? 'none', (m.get(e.category_id ?? 'none') ?? 0) + e.amount);
@@ -72,14 +69,12 @@ export function Months() {
       }))
       .sort((a, b) => b.value - a.value || (categoryById.get(a.id)?.sort_order ?? 99) - (categoryById.get(b.id)?.sort_order ?? 99));
 
-    // Income by source
     const srcMap = new Map<string, number>();
     for (const i of monthInc) srcMap.set(i.source_id ?? 'none', (srcMap.get(i.source_id ?? 'none') ?? 0) + i.amount);
     const sources = [...srcMap.entries()]
       .map(([id, value]) => ({ id, name: id === 'none' ? 'No source' : (sourceById.get(id)?.name ?? 'Deleted source'), value }))
       .sort((a, b) => b.value - a.value);
 
-    // Spending per day across the period (up to today for the current month)
     const range = spendingRange(month);
     const last = range.end < today() ? range.end : today() >= range.start ? today() : range.end;
     const perDay = new Map<string, number>();

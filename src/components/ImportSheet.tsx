@@ -12,7 +12,7 @@ import { t, tx, locale, tp } from '../lib/i18n';
 
 interface RowState {
   include: boolean;
-  ref: string | null; // category id (spending) or source id (income)
+  ref: string | null;
   dup: 'exact' | 'likely' | null;
 }
 
@@ -44,7 +44,6 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
         ? await (await import('../lib/pdfImport')).parseBankPDF(await f.arrayBuffer())
         : parseBankCSV(decodeStatement(await f.arrayBuffer()));
       if (res.currency === 'PLN') {
-        // Convert at the NBP rate for each day, keeping the złoty amount in the note.
         const dates = res.txns.map((x) => x.date).sort();
         let rateOn: (d: string) => number;
         try {
@@ -91,7 +90,6 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
   function setRow(key: string, patch: Partial<RowState>) {
     setRows((m) => new Map(m).set(key, { ...m.get(key)!, ...patch }));
   }
-  /** Changing a row's category also updates other rows from the same merchant in this import. */
   function setRef(tt: BankTxn, ref: string | null) {
     const k = merchantKey(tt.description);
     setRows((m) => {

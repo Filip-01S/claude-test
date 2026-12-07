@@ -4,14 +4,6 @@ import { addDays, fromISODate, shiftMonth, toISODate } from './format';
 import { supabase } from './supabase';
 import type { Expense, Income } from './types';
 
-/**
- * How entries are assigned to "budget months".
- * rollDay: income dated on/after this day of the month counts towards the NEXT month
- *          (0 = off, i.e. plain calendar months). Clamped to the month's length,
- *          so 30 still works in February.
- * rollSpending: apply the same boundary to spending (pay-cycle budgeting).
- * carryOver: money left (or overspent) at the end of a month rolls into the next.
- */
 export interface MonthPrefs {
   rollDay: number;
   rollSpending: boolean;
@@ -22,7 +14,6 @@ export const DEFAULT_PREFS: MonthPrefs = { rollDay: 25, rollSpending: false, car
 
 const daysIn = (y: number, m0: number) => new Date(y, m0 + 1, 0).getDate();
 
-/** The day a budget month's boundary falls on in calendar month `ym` (YYYY-MM). */
 function boundaryDay(ym: string, rollDay: number) {
   const [y, m] = ym.split('-').map(Number);
   return Math.min(rollDay, daysIn(y, m - 1));
@@ -35,7 +26,6 @@ export function budgetMonth(dateIso: string, rolls: boolean, rollDay: number): s
   return day >= boundaryDay(ym, rollDay) ? shiftMonth(ym, 1) : ym;
 }
 
-/** First and last date (inclusive) of a budget month for a given kind of entry. */
 export function monthRange(ym: string, rolls: boolean, rollDay: number): { start: string; end: string } {
   if (!rolls || rollDay <= 1) {
     const [y, m] = ym.split('-').map(Number);
@@ -53,7 +43,7 @@ export interface MonthSummary {
   spending: number;
   net: number;
   carriedIn: number;
-  left: number; // net + carriedIn
+  left: number;
 }
 
 interface MonthsCtx {
@@ -63,9 +53,7 @@ interface MonthsCtx {
   expenseMonth: (e: Expense) => string;
   incomeRange: (ym: string) => { start: string; end: string };
   spendingRange: (ym: string) => { start: string; end: string };
-  /** Summary for any month (zeros if nothing logged). */
   summary: (ym: string) => MonthSummary;
-  /** Months that have any income or spending, newest first. */
   activeMonths: string[];
 }
 
@@ -87,7 +75,6 @@ export function MonthsProvider({ userMeta, children }: { userMeta: Record<string
   const setPrefs = useCallback(async (p: MonthPrefs) => {
     const before = prefs;
     setPrefsState(p);
-    // Saved on the Supabase user so it follows you across devices.
     const { error } = await supabase.auth.updateUser({ data: { month_prefs: p } });
     if (error) {
       setPrefsState(before);
@@ -116,7 +103,6 @@ export function MonthsProvider({ userMeta, children }: { userMeta: Record<string
 
     const summary = (ym: string): MonthSummary => {
       const t = totals.get(ym) ?? { income: 0, spending: 0 };
-      // Carry-over = everything left (or overspent) across all earlier months.
       const carriedIn = prefs.carryOver ? sorted.filter((k) => k < ym).reduce((s, k) => s + netOf(k), 0) : 0;
       const net = t.income - t.spending;
       return { month: ym, income: t.income, spending: t.spending, net, carriedIn, left: net + carriedIn };

@@ -17,7 +17,6 @@ interface Props {
   range: { start: string; end: string };
 }
 
-/** Months page: download the month as a one-page PDF report. */
 export function MonthReportButton(p: Props) {
   const { locked, enabled, openUpgrade } = usePremium();
   const { targets } = useTargets();

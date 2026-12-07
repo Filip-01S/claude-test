@@ -1,6 +1,4 @@
-/** Polish – plans (Plus / Pro), colour themes, announcements and the admin tools around them. */
 export const plPlans: Record<string, string | string[]> = {
-  // Colour themes
   "Colour": "Kolor",
   "Classic": "Klasyczny",
   "Emerald": "Szmaragdowy",
@@ -10,7 +8,6 @@ export const plPlans: Record<string, string | string[]> = {
   "Rose": "Różany",
   "More": "Więcej",
 
-  // Features
   "Month-end review": "Podsumowanie miesiąca",
   "A quick look back at each month: what went well and what to change.": "Szybkie spojrzenie na każdy miesiąc: co poszło dobrze, a co zmienić.",
   "Keep track of who owes who, and settle up in a tap.": "Pilnuj, kto komu jest winien, i rozliczaj się jednym dotknięciem.",
@@ -22,7 +19,6 @@ export const plPlans: Record<string, string | string[]> = {
   "Colour themes": "Motywy kolorystyczne",
   "Make Kasa yours with a choice of colours.": "Dopasuj Kasę do siebie, wybierając kolor.",
 
-  // Plans in the app
   "{0}/year": "{0}/rok",
   "{0}/month": "{0}/mies.",
   "Go {0}": "Przejdź na {0}",
@@ -55,7 +51,6 @@ export const plPlans: Record<string, string | string[]> = {
   "Upgrade to {0}": "Przejdź na {0}",
   "See plans": "Zobacz plany",
 
-  // Admin: sections and accounts
   "Admin sections": "Sekcje panelu",
   "Revenue": "Przychody",
   "Plans": "Plany",
@@ -76,7 +71,6 @@ export const plPlans: Record<string, string | string[]> = {
   "Plan changed": "Plan zmieniony",
   "Switch to {0}": "Zmień na {0}",
 
-  // Admin: revenue and sign-ups
   "Paywall off": "Paywall wyłączony",
   "Monthly revenue (est.)": "Przychód miesięczny (szac.)",
   "Yearly run rate": "W skali roku",
@@ -92,12 +86,10 @@ export const plPlans: Record<string, string | string[]> = {
   "New accounts per week for the last 12 weeks": "Nowe konta tygodniowo z ostatnich 12 tygodni",
   "New accounts per week.": "Nowe konta tygodniowo.",
 
-  // Admin: feature switches
   "Switched on": "Włączono",
   "Switched off": "Wyłączono",
   "Hide a feature from everyone – for example while you fix a problem with it. People’s data is kept and comes back when you switch it on.": "Ukryj funkcję przed wszystkimi – na przykład na czas naprawy błędu. Dane użytkowników zostają i wracają po ponownym włączeniu.",
 
-  // Admin: announcement
   "Announcement removed": "Ogłoszenie usunięte",
   "Announcement posted": "Ogłoszenie opublikowane",
   "Live": "Aktywne",
@@ -112,7 +104,6 @@ export const plPlans: Record<string, string | string[]> = {
   "Post update": "Opublikuj zmianę",
   "Post": "Opublikuj",
 
-  // Admin: plans
   "Run supabase/migrations/011_tiers_and_admin.sql in Supabase to add Plus and Pro plans, yearly billing, trials, feature switches and announcements.": "Uruchom supabase/migrations/011_tiers_and_admin.sql w Supabase, aby dodać plany Plus i Pro, płatności roczne, okresy próbne, włączniki funkcji i ogłoszenia.",
   "Plan 1": "Plan 1",
   "Plan 2": "Plan 2",

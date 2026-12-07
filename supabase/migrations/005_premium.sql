@@ -1,23 +1,9 @@
--- Kasa – Premium
--- Run once in Supabase (SQL Editor → New query → paste ALL of this → Run),
--- after 004_public_launch.sql. Safe to re-run.
---
--- Adds:
---   * premium status on each account (from Stripe, or given by an admin)
---   * app_settings: paywall on/off, which features are Premium, admin bypass,
---     price label and the Stripe payment / customer-portal links
---   * admin functions to give or remove Premium and change the settings
--- Nobody can make themselves Premium: profiles can only be changed through
--- these functions (admins) or the Stripe webhook (service role).
-
 alter table public.profiles add column if not exists premium_until timestamptz;
 alter table public.profiles add column if not exists premium_source text check (premium_source in ('stripe', 'admin', 'lifetime'));
 alter table public.profiles add column if not exists stripe_customer_id text;
 alter table public.profiles add column if not exists stripe_subscription_id text;
 alter table public.profiles add column if not exists stripe_status text;
 create index if not exists profiles_stripe_sub_idx on public.profiles (stripe_subscription_id);
-
--- ---------- settings (one row) ----------
 
 create table if not exists public.app_settings (
   id               int primary key default 1 check (id = 1),
@@ -37,8 +23,6 @@ grant select on table public.app_settings to authenticated;
 drop policy if exists "settings: signed-in read" on public.app_settings;
 create policy "settings: signed-in read" on public.app_settings for select to authenticated using (true);
 
--- ---------- is the signed-in person Premium? ----------
-
 create or replace function public.is_premium(uid uuid default auth.uid()) returns boolean
 language sql stable security definer set search_path = public as $$
   select coalesce((
@@ -52,9 +36,6 @@ $$;
 revoke all on function public.is_premium(uuid) from public, anon;
 grant execute on function public.is_premium(uuid) to authenticated;
 
--- ---------- admin actions ----------
-
--- Give or remove Premium. days = null with lifetime = false removes it.
 create or replace function public.admin_set_premium(target uuid, days int default null, lifetime boolean default false) returns void
 language plpgsql security definer set search_path = public as $$
 begin
@@ -98,8 +79,6 @@ revoke all on function public.admin_set_premium(uuid, int, boolean) from public,
 revoke all on function public.admin_update_settings(boolean, boolean, text[], text, text, text) from public, anon;
 grant execute on function public.admin_set_premium(uuid, int, boolean) to authenticated;
 grant execute on function public.admin_update_settings(boolean, boolean, text[], text, text, text) to authenticated;
-
--- ---------- account list now shows Premium ----------
 
 drop function if exists public.admin_list_users();
 create function public.admin_list_users()

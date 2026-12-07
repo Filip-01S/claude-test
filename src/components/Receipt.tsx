@@ -6,13 +6,8 @@ import type { Expense } from '../lib/types';
 import { receiptUrl, removeReceipts, uploadReceipt } from '../lib/receipts';
 import { Icon, errorText, useToast } from './ui';
 
-/**
- * Spending sheet: attach a photo of the receipt. For a new entry the photo is held
- * until the entry is saved (see `attachPending`); for an existing one it uploads straight away.
- */
 export function ReceiptField({ entry: given, pending, onPending }: { entry?: Expense; pending: File | null; onPending: (f: File | null) => void }) {
   const { update, expenses } = useData();
-  // The sheet holds the entry as it was when opened; follow the saved copy.
   const entry = given ? (expenses.find((e) => e.id === given.id) ?? given) : undefined;
   const { locked, enabled, openUpgrade } = usePremium();
   const toast = useToast();
@@ -22,7 +17,6 @@ export function ReceiptField({ entry: given, pending, onPending }: { entry?: Exp
   const [big, setBig] = useState(false);
   const path = entry?.receipt ?? null;
 
-  // Show the saved photo, or a preview of the one waiting to be saved.
   useEffect(() => {
     let alive = true;
     let made: string | null = null;
@@ -126,7 +120,6 @@ export function ReceiptField({ entry: given, pending, onPending }: { entry?: Exp
   );
 }
 
-/** After saving a new entry: upload the photo chosen for it. */
 export async function attachPending(file: File, entryId: string, update: (id: string, receipt: string) => Promise<unknown>) {
   const path = await uploadReceipt(entryId, file);
   await update(entryId, path);

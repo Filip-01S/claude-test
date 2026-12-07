@@ -1,7 +1,3 @@
-/**
- * Simple A4 report PDFs drawn on the device (nothing is uploaded): the monthly report
- * and the accountant pack. Loaded only when someone downloads one.
- */
 import { PDFDocument, rgb, type PDFFont, type PDFPage } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import { lang, t } from './i18n';
@@ -16,9 +12,7 @@ export const gbp = new Intl.NumberFormat('en-GB', { style: 'currency', currency:
 export type Block =
   | { kind: 'heading'; text: string }
   | { kind: 'text'; text: string; muted?: boolean }
-  /** Big figures side by side, e.g. income / spending / kept. */
   | { kind: 'figures'; items: { label: string; value: string }[] }
-  /** A table; numbers right-aligned in columns after the first. */
   | { kind: 'table'; head: string[]; rows: string[][]; total?: string[] };
 
 export interface Report {
@@ -50,7 +44,6 @@ function wrap(text: string, f: PDFFont, size: number, width: number): string[] {
   return out;
 }
 
-/** Shorten text to fit a width, with an ellipsis. */
 function fit(s: string, f: PDFFont, size: number, width: number) {
   if (f.widthOfTextAtSize(s, size) <= width) return s;
   let out = s;
@@ -84,7 +77,6 @@ export async function reportPdf(r: Report): Promise<Uint8Array> {
     }
   };
 
-  // Header
   text('kasa', M, y - 4, { f: B, size: 18 });
   page.drawCircle({ x: M + B.widthOfTextAtSize('kasa', 18) + 4, y: y - 2, size: 2.6, color: GREEN });
   text(r.subtitle, W - M, y - 2, { size: 9, color: MUTED, right: true });
@@ -148,7 +140,6 @@ export async function reportPdf(r: Report): Promise<Uint8Array> {
     }
   }
 
-  // Footer on every page
   const pages = doc.getPages();
   pages.forEach((p, i) => {
     const foot = `${r.footer ?? t('Made with Kasa')} · ${t('Page {0} of {1}', [i + 1, pages.length])}`;

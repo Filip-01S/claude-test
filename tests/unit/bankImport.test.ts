@@ -1,4 +1,3 @@
-// Bank CSV formats: one small sample per bank. Run with `npm run test:unit`.
 import assert from 'node:assert/strict';
 import { bankAmount, decodeStatement, detectDelimiter, parseBankCSV } from '../../src/lib/bankImport';
 
@@ -59,7 +58,6 @@ TOPUP,Current,2026-11-30 09:00:00,2026-11-30 09:00:00,Top-up,100.00,0.00,GBP,COM
 30/11/2026,ACME LTD SALARY,"1,800.00"`,
     rows: [['2026-12-01', 'out', 8.4], ['2026-11-30', 'in', 1800]],
   },
-  // ---- Polish banks (layouts from their "export to CSV" files; amounts stay in złoty here).
   pko: {
     format: 'PKO BP',
     currency: 'PLN',
@@ -138,7 +136,6 @@ for (const [bank, s] of Object.entries(samples)) {
 }
 assert.throws(() => parseBankCSV('hello,world\nfoo,bar'), /header row/);
 
-// Amounts, separators and encodings.
 assert.equal(bankAmount('-1 234,56 PLN'), -1234.56);
 assert.equal(bankAmount('1.234,56'), 1234.56);
 assert.equal(bankAmount('+1500,00 zł'), 1500);
@@ -147,7 +144,7 @@ assert.equal(bankAmount('£1,000.00'), 1000);
 assert.equal(bankAmount('-12.50'), -12.5);
 assert.equal(detectDelimiter('a;b;c\n1;2,5;3'), ';');
 assert.equal(detectDelimiter('a,b,c\n1,"2;5",3'), ',');
-const cp1250 = new Uint8Array([0x53, 0xb3, 0x6f, 0x77, 0x6f, 0x3a, 0x20, 0xbf, 0xf3, 0xb3, 0x74, 0x79]); // "Słowo: żółty"
+const cp1250 = new Uint8Array([0x53, 0xb3, 0x6f, 0x77, 0x6f, 0x3a, 0x20, 0xbf, 0xf3, 0xb3, 0x74, 0x79]);
 assert.equal(decodeStatement(cp1250.buffer), 'Słowo: żółty');
 assert.equal(decodeStatement(new TextEncoder().encode('Zażółć').buffer as ArrayBuffer), 'Zażółć');
 assert.throws(() => parseBankCSV('Date,Description,Amount,Currency\n01/12/2026,Shop,-5,EUR'), /pounds or złoty/);

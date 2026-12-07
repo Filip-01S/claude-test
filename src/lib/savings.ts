@@ -1,15 +1,9 @@
-/**
- * Savings analysis: looks at recent months and suggests where money could be saved.
- * Pure functions – no React – so it's easy to reason about.
- */
 import { merchantKey } from './bankImport';
 import { canonicalName } from './defaults';
 import { fromISODate, monthlyEquivalent, shiftMonth, today } from './format';
 import type { Bill, Category, Expense } from './types';
 import { t, tp } from './i18n';
 
-/** Categories treated as "nice to have" (where cutting back is realistic). */
-/** Polish words for the same kinds of spending, for categories people create themselves. */
 const DISCRETIONARY_PL = /jedzenie na mieście|restaurac|wyjścia|rozrywk|zakupy(?! spożywcze)|subskrypc|abonament|prezent|hobby|ubrani|kaw|inne|przyjemno|gry/i;
 const DISCRETIONARY = /eating|going out|takeaway|shopping|subscription|gift|entertain|hobby|clothes|coffee|other|leisure|treat|gaming/i;
 
@@ -18,16 +12,16 @@ export interface Recurring {
   name: string;
   monthly: number;
   yearly: number;
-  months: number; // how many months it appeared in
+  months: number;
   categoryId: string | null;
 }
 
 export interface CategoryStat {
   id: string | null;
   name: string;
-  avg: number; // average per month over the reference months
-  current: number; // spent so far this month
-  projected: number; // where this month is heading
+  avg: number;
+  current: number;
+  projected: number;
   discretionary: boolean;
   suggestedTarget: number;
 }
@@ -37,7 +31,7 @@ export interface Suggestion {
   icon: string;
   title: string;
   detail: string;
-  monthly: number; // estimated monthly saving
+  monthly: number;
 }
 
 export interface SavingsAnalysis {
@@ -49,11 +43,11 @@ export interface SavingsAnalysis {
   recurring: Recurring[];
   recurringMonthly: number;
   billsMonthly: number;
-  smallCount: number; // small purchases per month
-  smallTotal: number; // £ per month on small purchases
+  smallCount: number;
+  smallTotal: number;
   suggestions: Suggestion[];
   potentialMonthly: number;
-  monthFraction: number; // how far through the current month we are (0–1)
+  monthFraction: number;
 }
 
 const round5 = (n: number) => Math.max(5, Math.round(n / 5) * 5);
@@ -67,7 +61,7 @@ export function analyseSavings(args: {
   expenses: Expense[];
   categories: Category[];
   bills: Bill[];
-  month: string; // current budget month
+  month: string;
   expenseMonth: (e: Expense) => string;
   summary: (ym: string) => { income: number; spending: number };
   spendingRange: (ym: string) => { start: string; end: string };
@@ -75,7 +69,6 @@ export function analyseSavings(args: {
 }): SavingsAnalysis {
   const { expenses, categories, bills, month, expenseMonth, summary, spendingRange, keepPct } = args;
 
-  // Reference period: up to 3 previous months that actually have spending; fall back to this month.
   const withData = new Set(expenses.map(expenseMonth));
   const refMonths: string[] = [];
   for (let i = 1; i <= 12 && refMonths.length < 3; i++) {
@@ -86,7 +79,6 @@ export function analyseSavings(args: {
   const ref = useCurrentOnly ? [month] : refMonths;
   const n = ref.length;
 
-  // How far through this month are we (for projections)?
   const r = spendingRange(month);
   const span = (fromISODate(r.end).getTime() - fromISODate(r.start).getTime()) / 86_400_000 + 1;
   const done = Math.min(span, Math.max(1, (fromISODate(today()).getTime() - fromISODate(r.start).getTime()) / 86_400_000 + 1));
@@ -96,7 +88,6 @@ export function analyseSavings(args: {
   const avgSpending = ref.reduce((s, m) => s + summary(m).spending, 0) / n;
   const keptPct = avgIncome > 0 ? ((avgIncome - avgSpending) / avgIncome) * 100 : null;
 
-  // ---- Categories
   const refSet = new Set(ref);
   const sumBy = (pred: (e: Expense) => boolean) => {
     const m = new Map<string, number>();
@@ -121,7 +112,6 @@ export function analyseSavings(args: {
     };
   });
 
-  // ---- Recurring payments (same merchant, similar amount, in 2+ different months)
   const groups = new Map<string, Expense[]>();
   for (const e of expenses) {
     if (!e.note) continue;
@@ -135,12 +125,9 @@ export function analyseSavings(args: {
     const recent = list.filter((e) => expenseMonth(e) >= lookback);
     const months = new Set(recent.map(expenseMonth));
     if (months.size < 2) continue;
-    // Subscriptions/memberships charge (almost) the same amount about once a month,
-    // unlike shopping trips to the same shop, which vary.
     const med = median(recent.map((e) => e.amount));
     const similar = recent.filter((e) => Math.abs(e.amount - med) <= Math.max(0.5, med * 0.03));
     const similarMonths = new Set(similar.map(expenseMonth)).size;
-    // …and it has to be the same price in most of the months the merchant appears.
     if (similar.length < 2 || similarMonths < Math.max(2, Math.ceil(months.size * 0.75))) continue;
     const perMonth = similar.length / similarMonths;
     if (perMonth > 1.5) continue;
@@ -151,18 +138,15 @@ export function analyseSavings(args: {
   const recurringMonthly = recurring.reduce((s, x) => s + x.monthly, 0);
   const billsMonthly = bills.reduce((s, b) => s + monthlyEquivalent(b.amount, b.frequency), 0);
 
-  // ---- Small purchases (under £5)
   const small = expenses.filter((e) => refSet.has(expenseMonth(e)) && e.amount < 5);
   const smallCount = small.length / n;
   const smallTotal = small.reduce((s, e) => s + e.amount, 0) / n;
 
-  // ---- Suggestions
   const suggestions: Suggestion[] = [];
 
   for (const c of cats) {
     if (!c.id) continue;
     const typical = useCurrentOnly ? 0 : c.avg;
-    // Running hot this month compared with usual
     if (!useCurrentOnly && monthFraction >= 0.33 && c.projected > typical * 1.25 && c.projected - typical >= 20) {
       suggestions.push({
         id: `hot-${c.id}`,
@@ -207,7 +191,6 @@ export function analyseSavings(args: {
   const ranked = suggestions.sort((a, b) => b.monthly - a.monthly);
   const potentialMonthly = ranked.reduce((s, x) => s + x.monthly, 0);
 
-  // How far off the "keep X% of income" target are we?
   if (keptPct !== null && keptPct < keepPct && avgIncome > 0) {
     const gap = (avgIncome * keepPct) / 100 - (avgIncome - avgSpending);
     ranked.push({

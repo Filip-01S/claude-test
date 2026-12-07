@@ -17,7 +17,6 @@ export function usePriceRises() {
   return { fresh, dismiss };
 }
 
-/** "Netflix went up from £10.99 to £12.99" – with a one-tap bill update when there's a matching bill. */
 export function PriceRiseAlerts() {
   const { fresh, dismiss } = usePriceRises();
   const { bills, update } = useData();

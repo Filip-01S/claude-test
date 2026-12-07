@@ -18,11 +18,9 @@ const write = (v: string) => {
   try {
     localStorage.setItem(KEY, v);
   } catch {
-    /* ignore */
   }
 };
 
-/** Early each month, offer a one-tap CSV backup of everything. */
 export function BackupNudge() {
   const data = useData();
   const months = useMonths();

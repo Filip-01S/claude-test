@@ -1,4 +1,3 @@
-/* Kasa – push notifications (loaded by the service worker). */
 self.addEventListener('push', (event) => {
   let data = {};
   try {

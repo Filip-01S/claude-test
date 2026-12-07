@@ -1,12 +1,3 @@
--- Kasa – optional end-to-end encryption
--- Run once in Supabase (SQL Editor → New query → paste ALL of this → Run),
--- after 007_notifications.sql. Safe to re-run.
---
--- Adds an `enc` column to income, spending, bills and savings goals (invoices
--- already have one). When someone turns on encryption in Settings → Security,
--- the app seals amounts, names and notes on their device and stores the result
--- here; the normal columns hold placeholders. The key never reaches the server.
-
 do $$
 declare
   t text;

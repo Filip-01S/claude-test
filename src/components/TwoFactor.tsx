@@ -3,18 +3,10 @@ import { supabase } from '../lib/supabase';
 import { errorText, useToast } from './ui';
 import { t, tx } from '../lib/i18n';
 
-/**
- * Two-factor sign-in with an authenticator app (TOTP, e.g. Apple Passwords,
- * Google Authenticator, 1Password). Supabase does the checking; once a code is
- * entered the session is "aal2", which admin actions require.
- */
-
 export interface MfaState {
   loading: boolean;
-  /** A verified authenticator is set up on the account. */
   enrolled: boolean;
   factorId: string | null;
-  /** This session has passed the two-factor check. */
   verified: boolean;
   refresh: () => Promise<void>;
 }
@@ -43,7 +35,6 @@ export function useMfa(): MfaState {
   return { ...s, refresh };
 }
 
-/** Supabase returns the QR as a raw "data:image/svg+xml;utf-8,<svg…" string; encode it so every browser shows it. */
 function safeSvgDataUri(uri: string): string {
   const m = uri.match(/^data:image\/svg\+xml;(?:charset=)?utf-8,(.*)$/s);
   if (!m || /^%3C/i.test(m[1])) return uri;
@@ -68,7 +59,6 @@ function CodeInput({ value, onChange, autoFocus }: { value: string; onChange: (v
   );
 }
 
-/** Asks for the authenticator code after password / email sign-in. */
 export function MfaChallenge({ factorId, onDone }: { factorId: string; onDone: () => void }) {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
@@ -96,7 +86,6 @@ export function MfaChallenge({ factorId, onDone }: { factorId: string; onDone: (
   );
 }
 
-/** Settings card: turn two-factor on or off. */
 export function TwoFactorSettings({ mfa, intro }: { mfa: MfaState; intro?: string }) {
   const toast = useToast();
   const [setup, setSetup] = useState<{ id: string; qr: string; secret: string } | null>(null);
@@ -108,7 +97,6 @@ export function TwoFactorSettings({ mfa, intro }: { mfa: MfaState; intro?: strin
     setBusy(true);
     setMsg(null);
     try {
-      // Clear out any half-finished set-up first (an unverified factor blocks a new one).
       const { data: list } = await supabase.auth.mfa.listFactors();
       for (const f of list?.all ?? []) if (f.status !== 'verified') await supabase.auth.mfa.unenroll({ factorId: f.id });
       const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: `Kasa ${new Date().toISOString().slice(0, 10)}`, issuer: 'Kasa' });

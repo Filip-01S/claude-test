@@ -1,7 +1,3 @@
-// Kasa Admin – a separate page (/admin/) with its own sign-in.
-//
-// It keeps a separate session from the app (see isAdminPage in lib/supabase.ts), so the owner can
-// stay signed in here as admin while using the app as a test account in another tab.
 import type { Session } from '@supabase/supabase-js';
 import { StrictMode, useEffect, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -21,7 +17,6 @@ try {
   const theme = localStorage.getItem('theme');
   if (theme === 'light' || theme === 'dark') document.documentElement.setAttribute('data-theme', theme);
 } catch {
-  /* ignore */
 }
 
 function AdminSignIn() {

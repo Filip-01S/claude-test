@@ -1,11 +1,5 @@
--- Kasa – open sign-ups (run after 015).
--- While open_signups is on (Admin → Accounts), new accounts are approved straight away, so you
--- no longer approve each one by hand. You can still decline or revoke any account. Turn it off
--- to go back to approving by hand. Safe to run more than once.
-
 alter table public.app_settings add column if not exists open_signups boolean not null default true;
 
--- New accounts: approved at once while sign-ups are open (same as migration 004 otherwise).
 create or replace function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare
@@ -34,7 +28,6 @@ end;
 $$;
 revoke all on function public.handle_new_user() from public, anon, authenticated;
 
--- The sign-up page asks whether sign-ups are open (it's shown before anyone signs in).
 create or replace function public.signups_open() returns boolean
 language sql stable security definer set search_path = public as $$
   select coalesce((select open_signups from public.app_settings where id = 1), false)
@@ -42,7 +35,6 @@ $$;
 revoke all on function public.signups_open() from public;
 grant execute on function public.signups_open() to anon, authenticated;
 
--- Admin switch. Opening sign-ups also lets in everyone still waiting (not anyone declined).
 create or replace function public.admin_set_open_signups(open boolean) returns integer
 language plpgsql security definer set search_path = public as $$
 declare
@@ -62,7 +54,6 @@ $$;
 revoke all on function public.admin_set_open_signups(boolean) from public, anon;
 grant execute on function public.admin_set_open_signups(boolean) to authenticated;
 
--- Everyone waiting right now is let in (declined accounts stay declined).
 update public.profiles set approved = true, approved_at = now()
  where not approved and not rejected
    and coalesce((select open_signups from public.app_settings where id = 1), false);
