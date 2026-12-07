@@ -50,6 +50,10 @@ Needed before launch: Supabase's built-in email sender only delivers to your pro
 - password: a Resend API key (you can make a second one just for this)
 - sender: the same address as `EMAIL_FROM`
 
+## 6. Branded sign-in emails
+
+To make Supabase's own emails (confirm sign-up, sign-in link, password reset) match the app, in English or Polish, paste the templates from [`supabase/email-templates/`](../supabase/email-templates/README.md).
+
 ## Privacy
 
 Resend is a processor that sees the email address and the email's text. Add it to the list of processors in the privacy policy and your records of processing before turning this on.

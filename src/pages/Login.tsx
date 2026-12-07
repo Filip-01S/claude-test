@@ -6,7 +6,7 @@ import { isStandalone } from './Install';
 import { LanguagePicker } from '../components/LanguagePicker';
 import { Captcha, TURNSTILE_SITE_KEY, type CaptchaHandle } from '../components/Captcha';
 import { Wordmark } from '../components/ui';
-import { t, tx } from '../lib/i18n';
+import { lang, t, tx } from '../lib/i18n';
 
 type Mode = 'password' | 'link' | 'request';
 
@@ -38,7 +38,7 @@ export function Login({ onPrivacy, onTerms, onInstall }: { onPrivacy: () => void
       email: email.trim(),
       password,
       options: {
-        data: { signup: 'app', name: name.trim().slice(0, 80), terms_version: TERMS_VERSION },
+        data: { signup: 'app', name: name.trim().slice(0, 80), terms_version: TERMS_VERSION, lang: lang() },
         emailRedirectTo: window.location.origin + import.meta.env.BASE_URL,
         captchaToken: captchaToken ?? undefined,
       },

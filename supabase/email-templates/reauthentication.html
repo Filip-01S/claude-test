@@ -1,0 +1,10 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kasa Finance</title></head>
+<body style="margin:0;background:#f4f4f6;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0b0b0c;font-size:16px;line-height:1.5">
+<div style="max-width:520px;margin:0 auto;padding:32px 20px">
+<div style="background:#ffffff;border-radius:18px;padding:28px">
+<p style="font-size:22px;font-weight:800;margin:0 0 22px">kasa <span style="font-weight:500">finance</span><span style="color:#12b76a">.</span></p>
+<p style="margin:0 0 6px;color:#66666e;font-size:14px">{{ if eq .Data.lang "pl" }}Wpisz ten kod, aby potwierdzić, że to Ty:{{ else }}Enter this code to confirm it’s you:{{ end }}</p><p style="margin:0 0 20px;font-size:30px;font-weight:800;letter-spacing:6px;font-family:ui-monospace,Menlo,Consolas,monospace">{{ .Token }}</p><p style="margin:18px 0 0;color:#66666e;font-size:13px">{{ if eq .Data.lang "pl" }}Jeśli to nie Ty, zignoruj tę wiadomość – nic się nie zmieni.{{ else }}If this wasn't you, ignore this email – nothing changes.{{ end }}</p>
+</div>
+<p style="color:#77777f;font-size:12px;margin:16px 8px">{{ if eq .Data.lang "pl" }}Dostajesz tę wiadomość, bo ktoś użył tego adresu w Kasa Finance. Nigdy nie prosimy e-mailem o login do banku ani hasło.{{ else }}You're getting this because someone used this address with Kasa Finance. We never ask for your bank login or password by email.{{ end }}</p>
+</div></body></html>
