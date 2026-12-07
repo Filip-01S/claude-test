@@ -1,3 +1,4 @@
+import { cautiousIncome, normaliseVariableIncome } from '../lib/variableIncome';
 import { ChangePasswordCard } from '../components/Password';
 import { AccountantPack } from '../components/AccountantPack';
 import { GiftCard, ReferralCard } from '../components/Growth';
@@ -15,7 +16,8 @@ import { Icon, Sheet, errorText, useToast } from '../components/ui';
 import { exportAllCSV, saveFile, toCSV } from '../lib/csv';
 import { useData } from '../lib/data';
 import { useMonths } from '../lib/months';
-import { today, ukDate } from '../lib/format';
+import { currentMonth, money, shiftMonth, today, ukDate } from '../lib/format';
+import { useMeta } from '../lib/meta';
 import { supabase } from '../lib/supabase';
 import { TwoFactorSettings, useMfa } from '../components/TwoFactor';
 import { ContactCard } from '../components/Contact';
@@ -425,6 +427,48 @@ function ReminderCard() {
   );
 }
 
+function VariableIncomeRow() {
+  const [vi, setVi] = useMeta('variable_income', normaliseVariableIncome);
+  const { summary } = useMonths();
+  const toast = useToast();
+  const ym = currentMonth();
+  const planned = cautiousIncome(Array.from({ length: 6 }, (_, i) => summary(shiftMonth(ym, -(i + 1))).income), vi.basis);
+  const save = (v: typeof vi) =>
+    void setVi(v).then(
+      () => toast({ text: t("Saved") }),
+      (e) => toast({ text: errorText(e), error: true }),
+    );
+  return (
+    <>
+      <div className="setting-row" id="variable-income">
+        <div className="text">
+          <strong>{t("My income changes month to month")}</strong>
+          <span className="muted small">
+            {vi.enabled
+              ? planned === null
+                ? t("On. Safe to spend switches to a cautious figure once you have two months of income here.")
+                : t("Safe to spend plans each month on {0}, not on what has arrived so far.", [money(planned)])
+              : t("For agency, shift or self-employed work: plan each month on a cautious income from past months.")}
+          </span>
+        </div>
+        <button type="button" role="switch" aria-checked={vi.enabled} aria-label={t("My income changes month to month")} className={`switch${vi.enabled ? ' on' : ''}`} onClick={() => save({ ...vi, enabled: !vi.enabled })} />
+      </div>
+      {vi.enabled && (
+        <div className="setting-row">
+          <div className="text">
+            <strong>{t("Plan on")}</strong>
+          </div>
+          <select aria-label={t("Plan on")} value={vi.basis} onChange={(e) => save({ ...vi, basis: e.target.value as typeof vi.basis })}>
+            <option value="lowest3">{t("Lowest of the last 3 months")}</option>
+            <option value="avg3">{t("Average of the last 3 months")}</option>
+            <option value="avg6">{t("Average of the last 6 months")}</option>
+          </select>
+        </div>
+      )}
+    </>
+  );
+}
+
 function MonthSettings() {
   const { prefs, setPrefs } = useMonths();
   const toast = useToast();
@@ -490,6 +534,7 @@ function MonthSettings() {
           onClick={() => save({ ...prefs, carryOver: !prefs.carryOver })}
         />
       </div>
+      <VariableIncomeRow />
     </section>
   );
 }

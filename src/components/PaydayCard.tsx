@@ -13,10 +13,23 @@ export function SafeBreakdown({ safe }: { safe: SafeToSpend }) {
   const parts = [`${money(safe.left)} left`];
   if (safe.billsDue > 0) parts.push(t("− {0} bills due", [money(safe.billsDue)]));
   if (safe.keep > 0) parts.push(t("− {0} to keep", [money(safe.keep)]));
+  const v = safe.variable;
   return (
-    <p className="safe-line">
-      {tx("{0} = {1} over {2}{3}", [parts.join(' '), <strong>{money(safe.pot)}</strong>, tp(safe.days, '{n} day', '{n} days'), safe.today < 0 && <span className="spend-text">{' '}{tx("· {0} over today's share", [money(-safe.today)])}</span>])}
-    </p>
+    <>
+      <p className="safe-line">
+        {tx("{0} = {1} over {2}{3}", [parts.join(' '), <strong>{money(safe.pot)}</strong>, tp(safe.days, '{n} day', '{n} days'), safe.today < 0 && <span className="spend-text">{' '}{tx("· {0} over today's share", [money(-safe.today)])}</span>])}
+      </p>
+      {v && (
+        <p className="safe-line muted" id="variable-income-line">
+          {t("Planned on a cautious {0} this month ({1}). So far {2} has come in.", [
+            money(v.planned),
+            v.basis === 'lowest3' ? t("your lowest of the last 3 months") : v.basis === 'avg3' ? t("your average over 3 months") : t("your average over 6 months"),
+            money(v.received),
+          ])}
+          {v.received > v.planned && ' ' + t("The extra {0} is a good start on a buffer for quieter months.", [money(v.received - v.planned)])}
+        </p>
+      )}
+    </>
   );
 }
 
