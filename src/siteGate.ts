@@ -6,6 +6,9 @@
  */
 export const leavingForSite = (() => {
   try {
+    // An invite link (?ref=CODE): remember who invited this person until they're signed in.
+    const ref = new URLSearchParams(location.search).get('ref');
+    if (ref && /^[A-Za-z0-9]{6,12}$/.test(ref)) localStorage.setItem('kasa-ref', ref.toUpperCase());
     const nav = navigator as Navigator & { standalone?: boolean };
     if (matchMedia('(display-mode: standalone)').matches || nav.standalone) return false;
     if (new URLSearchParams(location.search).has('app')) {

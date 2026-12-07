@@ -8,7 +8,7 @@ import { MfaChallenge, TwoFactorSettings, useMfa } from '../components/TwoFactor
 import { AdminInbox } from './AdminInbox';
 import { AdminPremium } from './AdminPremium';
 import { PreviewSwitch, plansOf, usePremium, type Tier } from '../lib/premium';
-import { AdminAnnouncement, AdminFeatureSwitches, AdminRevenue, SignupTrend } from './AdminExtras';
+import { AdminAnnouncement, AdminFeatureSwitches, AdminGrowth, AdminRevenue, SignupTrend } from './AdminExtras';
 import { t, tx, locale, tp } from '../lib/i18n';
 
 /** One account as the admin sees it. Counts and dates only – never what anyone entered. */
@@ -349,6 +349,7 @@ function AdminBody() {
       </section>
 
       <AdminPremium />
+      <AdminGrowth />
       <AdminFeatureSwitches />
       <AdminAnnouncement />
 

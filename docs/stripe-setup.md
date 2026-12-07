@@ -122,6 +122,14 @@ The two secrets live only in Supabase. Never put them in the app, in GitHub or i
 
 With migration 014, a person paying for **Pro** can start a household (Spending → Household) and invite up to 5 others with a single-use code. Everyone in the household gets Pro for as long as the payer stays in it and keeps paying – no extra Stripe setup. Change which plan starting a household needs in **Admin → Plans** (*Shared household*). After running 014, update the `push-send` function so household members get notifications too.
 
+## Invites and gift codes (migration 015)
+
+Nothing extra to set up in Stripe – the same restricted key and webhook work:
+- **Invites:** everyone gets a link in **Settings → Invite friends**. When a friend who signed up with it makes their first real payment (not a free trial), the webhook gives the inviter a month of Plus – or, if they already pay, a month's credit on their Stripe balance (needs the key's **Customers: write**, which it already has). Change the reward, or switch invites off, in **Admin → Invites and gifts**.
+- **Gift codes:** **Settings → Gifts** sells 1, 3 or 12 months of Plus or Pro as a one-off payment (12 months costs the yearly price). The webhook makes the code when `checkout.session.completed` arrives, and the buyer sees it straight away. Gift payments appear in Stripe as ordinary one-off payments.
+- Update `stripe-billing` and `stripe-webhook` after running 015.
+- Before selling gifts for real, add a line to your terms about gift codes (e.g. they don't expire, can be used once, and can't be swapped for cash once used) and have your solicitor check it.
+
 ## Promotion codes (discounts)
 
 1. In **Stripe → Product catalogue → Coupons**, create a coupon, e.g. *50% off, repeating, 3 months*.

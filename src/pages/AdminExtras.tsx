@@ -43,7 +43,7 @@ export function revenueOf(rows: AccountLite[], s: AppSettings | null) {
     trialing: subs.filter((a) => a.stripe_status === 'trialing').length,
     cancelling: subs.filter(cancelling).length,
     pastDue: subs.filter((a) => a.stripe_status === 'past_due').length,
-    gifted: rows.filter((a) => live(a) && a.premium_source === 'admin').length,
+    gifted: rows.filter((a) => live(a) && (a.premium_source === 'admin' || a.premium_source === 'gift' || a.premium_source === 'referral')).length,
     lifetime: rows.filter((a) => a.premium_source === 'lifetime').length,
     mrr,
     conversion: approved ? Math.round((subs.length / approved) * 100) : 0,
@@ -261,6 +261,51 @@ export function AdminAnnouncement() {
           </button>
         </div>
       </div>
+    </section>
+  );
+}
+
+/** Referral reward and gift codes (migration 015). */
+export function AdminGrowth() {
+  const { settings, reload } = usePremium();
+  const toast = useToast();
+  const [days, setDays] = useState(settings?.referral_days ?? 30);
+  const [gifts, setGifts] = useState(settings?.gifts_enabled ?? true);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    setDays(settings?.referral_days ?? 30);
+    setGifts(settings?.gifts_enabled ?? true);
+  }, [settings?.referral_days, settings?.gifts_enabled]);
+  if (!settings || settings.referral_days === undefined) return null;
+  const dirty = days !== settings.referral_days || gifts !== settings.gifts_enabled;
+  async function save() {
+    setBusy(true);
+    const { error } = await supabase.rpc('admin_set_growth', { days, gifts });
+    setBusy(false);
+    if (error) return toast({ text: errorText(error), error: true });
+    await reload();
+    toast({ text: t('Saved') });
+  }
+  return (
+    <section className="card" id="admin-growth">
+      <h3>{t('Invites and gifts')}</h3>
+      <label className="field">
+        <span>{t('Reward for inviting a paying friend (days of Plus)')}</span>
+        <input inputMode="numeric" value={days || ''} placeholder={t('off')} onChange={(e) => setDays(Math.min(365, Math.max(0, Number(e.target.value.replace(/\D/g, '')) || 0)))} />
+      </label>
+      <p className="muted small" style={{ margin: '4px 0 10px' }}>
+        {t('Given once the friend’s first payment goes through (not during a free trial). People who already pay get a month’s credit on their Stripe bill instead. Leave empty to switch invites off.')}
+      </p>
+      <div className="setting-row">
+        <div className="text">
+          <strong>{t('Sell gift codes')}</strong>
+          <span className="muted small">{t('One-off payments for 1, 3 or 12 months, priced from Plans.')}</span>
+        </div>
+        <button type="button" role="switch" aria-checked={gifts} aria-label={t('Sell gift codes')} className={`switch${gifts ? ' on' : ''}`} onClick={() => setGifts(!gifts)} />
+      </div>
+      <button type="button" className="btn primary wide" disabled={busy || !dirty} onClick={() => void save()}>
+        {t('Save')}
+      </button>
     </section>
   );
 }

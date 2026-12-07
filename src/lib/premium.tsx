@@ -58,6 +58,9 @@ export interface AppSettings {
   feature_tiers?: Record<string, Tier>;
   trial_days?: number;
   promo_codes?: boolean;
+  /** Migration 015: free days for inviting a paying friend (0 = off), and gift codes on sale. */
+  referral_days?: number;
+  gifts_enabled?: boolean;
   nudge_days?: number;
   disabled_features?: string[];
   announcement?: Announcement | null;

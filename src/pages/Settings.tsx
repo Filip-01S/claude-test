@@ -1,4 +1,5 @@
 import { AccountantPack } from '../components/AccountantPack';
+import { GiftCard, ReferralCard } from '../components/Growth';
 import { removeAllReceipts } from '../lib/receipts';
 import { AccentPicker } from '../components/AccentPicker';
 import { useState } from 'react';
@@ -81,6 +82,8 @@ export function Settings({ email, theme, setTheme, onPrivacy, onTerms }: { email
         </section>
 
         <PremiumCard />
+        <ReferralCard />
+        <GiftCard />
 
         <SettingsGroup id="pay" icon="income" title={t("Pay & months")} sub={t("Paydays, when your months start")}>
           <PaydaySettings />

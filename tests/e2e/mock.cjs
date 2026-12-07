@@ -100,6 +100,17 @@ async function mockSupabase(ctx, { db = sampleDb(), meta = {}, profile, adminToo
       // Household (migration 014)
       const ok = (v) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(v) });
       if (table === 'my_household_plan') return ok(db.household_plan ?? null);
+      // Invites and gifts (migration 015)
+      if (table === 'my_referral_code') return ok('MYC0DE23');
+      if (table === 'claim_referral') return ok(true);
+      if (table === 'admin_set_growth') { Object.assign(db.app_settings[0], { referral_days: args.days, gifts_enabled: args.gifts }); return ok(null); }
+      if (table === 'redeem_gift') {
+        const g = (db.gifts || []).find((x) => x.code === args.gift_code.replace(/\W/g, '').toUpperCase() && !x.redeemed_at);
+        if (!g) return route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ code: 'P0001', message: "That gift code isn't valid or has already been used" }) });
+        Object.assign(g, { redeemed_at: new Date().toISOString(), redeemed_by: 'u1' });
+        Object.assign(db.profiles[0], { premium_source: 'gift', premium_tier: g.tier, premium_until: new Date(Date.now() + g.months * 30 * 864e5).toISOString() });
+        return ok({ tier: g.tier, months: g.months });
+      }
       if (table === 'household_create') { db.households.push({ id: 'h1', name: args.hh_name, created_at: new Date().toISOString() }); db.household_members.push({ user_id: 'u1', household_id: 'h1', name: args.my_name, role: 'owner', joined_at: new Date().toISOString() }); return ok('h1'); }
       if (table === 'household_invite') { db.household_invites = [{ code: 'NEWC0DE234', household_id: 'h1', expires_at: new Date(Date.now() + 7 * 864e5).toISOString() }]; return ok('NEWC0DE234'); }
       if (table === 'household_join') {
