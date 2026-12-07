@@ -47,7 +47,10 @@ check(patches.length === 1 && patches[0].filter.includes(`id=eq.${USER}`), 'upda
 check(patches[0].body.premium_source === 'stripe' && patches[0].body.stripe_status === 'active', 'marked premium via Stripe');
 check(Math.abs(Date.parse(String(patches[0].body.premium_until)) / 1000 - (now + 30 * 86400)) < 5, 'premium until the end of the paid period');
 
-r = await send({ id: 'evt_2', type: 'customer.subscription.deleted', data: { object: { ...sub, status: 'canceled' } } });
+// The webhook asks Stripe for the subscription again, which now says it's cancelled.
+sub.status = 'canceled';
+r = await send({ id: 'evt_2', type: 'customer.subscription.deleted', data: { object: sub } });
+sub.status = 'active';
 check(r.status === 200 && patches[1].filter.includes('stripe_subscription_id=eq.sub_1'), 'cancellation finds the account by subscription');
 check(Date.parse(String(patches[1].body.premium_until)) <= Date.now() + 1000, 'cancelled subscription ends premium');
 
@@ -58,5 +61,6 @@ r = await send({ id: 'evt_4', type: 'customer.subscription.updated', data: { obj
 check(r.status === 400 && patches.length === 3, 'forged event (wrong signature) is rejected and changes nothing');
 
 r = await send({ id: 'evt_5', type: 'checkout.session.completed', data: { object: { id: 'cs_2', mode: 'subscription', subscription: 'sub_1', client_reference_id: 'not-a-uuid' } } });
-check(r.status === 200 && patches.length === 3, 'checkout without a valid account id changes nothing');
+// A bad id is never used: the account is found by its subscription instead.
+check(r.status === 200 && !patches.some((p) => p.filter.includes('not-a-uuid')) && patches.slice(3).every((p) => p.filter.includes('stripe_subscription_id=eq.sub_1')), 'checkout with a bad account id only updates the subscription\'s own account');
 console.log('All webhook tests passed.');
