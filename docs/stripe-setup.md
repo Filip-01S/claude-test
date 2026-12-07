@@ -97,7 +97,7 @@ The two secrets live only in Supabase. Never put them in the app, in GitHub or i
 
 ## 9. Switch it on in Kasa
 
-1. Run `supabase/migrations/005_premium.sql` in the Supabase SQL editor, if you haven't already, then `010_server_function_grants.sql` and `011_tiers_and_admin.sql`. Without 010, newer Supabase projects block the functions with "permission denied" (42501). 011 adds the plans.
+1. Run `supabase/migrations/005_premium.sql` in the Supabase SQL editor, if you haven't already, then `010_server_function_grants.sql`, `011_tiers_and_admin.sql` and `012_promo_and_new_features.sql`. Without 010, newer Supabase projects block the functions with "permission denied" (42501). 011 adds the plans; 012 adds promotion codes and the plans for the accountant pack, monthly report and savings challenges.
 2. In Kasa, go to **Admin → Plans and Premium**:
    - name the plans and enter their monthly and yearly prices (what Kasa shows; keep them the same as in Stripe);
    - under **Stripe price ids**, paste the four price IDs from step 2;
@@ -118,6 +118,14 @@ The two secrets live only in Supabase. Never put them in the app, in GitHub or i
 6. To test a failed renewal: in the portal, change the card to `4000 0000 0000 0341` (it can be saved but every charge is declined). Then use a [test clock](https://docs.stripe.com/billing/testing/test-clocks), or wait for the renewal: Kasa shows the *payment didn't go through* warning.
 7. If something doesn't switch on, look at **Stripe → Developers → Webhooks → your endpoint → Event deliveries**, and at **Supabase → Edge Functions → Logs**.
 
+## Promotion codes (discounts)
+
+1. In **Stripe → Product catalogue → Coupons**, create a coupon, e.g. *50% off, repeating, 3 months*.
+2. Open the coupon and add a **promotion code** – the word people type, e.g. `LAUNCH50`. Tick *Only eligible for first-time orders* if it's for new subscribers only, and set an expiry date or a limit if you want one.
+3. In **Kasa → Admin → Plans**, switch on **Promotion codes** and save. The payment page now shows *Add promotion code*.
+
+The sandbox already has `LAUNCH50` (50% off the first 3 months, first-time subscribers only) for testing. In live mode, create the coupon again – sandbox coupons don't carry over.
+
 ## Before taking real money
 
 See `docs/launch-checklist.md`:
@@ -130,4 +138,4 @@ VAT is only due once your turnover passes £90,000.
 
 ## Updating the functions
 
-When the code in `supabase/functions/` changes, paste the new `index.ts` into the same function in **Supabase → Edge Functions** and deploy it again. Keep the same name and the same **Verify JWT** setting. For the plans (migration 011), update `stripe-billing`, `stripe-webhook` and, if you use notifications, `push-send`.
+When the code in `supabase/functions/` changes, paste the new `index.ts` into the same function in **Supabase → Edge Functions** and deploy it again. Keep the same name and the same **Verify JWT** setting. For the plans (migration 011), update `stripe-billing`, `stripe-webhook` and, if you use notifications, `push-send`. For promotion codes (migration 012), update `stripe-billing`.

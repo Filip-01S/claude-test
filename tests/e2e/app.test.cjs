@@ -986,6 +986,54 @@ async function test(name, fn) {
     await ctx.close();
   });
 
+  await test('reports, accountant pack and savings challenges', async () => {
+    const ctx = await newCtx({ acceptDownloads: true });
+    const started = new Date(Date.now() - 15 * 864e5).toISOString().slice(0, 10);
+    const mk = await mockSupabase(ctx, { db: withPlans(sampleDb()), meta: { onboarded: true, challenges: { items: [{ id: 'c1', type: 'week52', started, ticks: [1], unit: 1 }, { id: 'c2', type: 'roundup', started: '2020-01-01', moved: 0 }] } } });
+    const page = await ctx.newPage();
+    const errs = errorsOf(page);
+    page.on('dialog', (dlg) => void dlg.accept());
+
+    // Monthly PDF report from Months.
+    await page.goto(BASE + '#months');
+    await page.waitForSelector('#month-report');
+    const [rep] = await Promise.all([page.waitForEvent('download'), page.click('#month-report')]);
+    const head = require('fs').readFileSync(await rep.path()).subarray(0, 5).toString();
+    ok(/\.pdf$/.test(rep.suggestedFilename()) && head === '%PDF-', 'month report: downloads a PDF');
+
+    // Accountant pack in Settings → Import & export.
+    await page.goto('about:blank');
+    await page.goto(BASE + '#settings');
+    await page.click('#settings-data .sgroup-head');
+    await page.waitForSelector('#accountant-pack');
+    const [pack] = await Promise.all([page.waitForEvent('download'), page.click('#accountant-pack button:has-text("Summary (PDF)")')]);
+    ok(/accountant-pack.*\.pdf$/.test(pack.suggestedFilename()), 'accountant pack: summary PDF');
+    const [csv] = await Promise.all([page.waitForEvent('download'), page.click('#accountant-pack button:has-text("All entries (CSV)")')]);
+    const body = require('fs').readFileSync(await csv.path(), 'utf8');
+    ok(/Date,Type,Category or source,Amount,Note/.test(body), 'accountant pack: entries CSV');
+
+    // Challenges on Goals.
+    await page.goto('about:blank');
+    await page.goto(BASE + '#goals');
+    await page.click('.savings-tabs button:has-text("Goals")');
+    await page.waitForSelector('#challenges .challenge[data-type="week52"]');
+    ok(/£1\.00/.test(await page.textContent('.challenge[data-type="week52"] .challenge-big')) && /Week 3 of 52/.test(await page.textContent('.challenge[data-type="week52"]')), '52 weeks: progress and current week');
+    await page.click('.challenge[data-type="week52"] .btn.primary');
+    await page.waitForFunction(() => /£3\.00/.test(document.querySelector('.challenge[data-type="week52"] .challenge-big')?.textContent ?? ''));
+    ok(mk.authPuts.some((p) => p.challenges?.[0]?.ticks?.includes(2)), '52 weeks: week ticked off and saved');
+    const waiting = await page.textContent('.challenge[data-type="roundup"] .challenge-big');
+    ok(/£\d+\.\d\d/.test(waiting) && waiting !== '£0.00', 'round-ups: change waiting to be saved');
+    await page.click('.challenge[data-type="roundup"] button:has-text("Add to goal")');
+    await page.waitForFunction(() => document.querySelector('.challenge[data-type="roundup"] .challenge-big')?.textContent === '£0.00');
+    ok(mk.db.savings_goals[0].saved_amount > 1240, 'round-ups: added to the goal');
+    await page.click('#challenges button:has-text("Start one")');
+    await page.click('.challenge-pick:has-text("No-spend days")');
+    await page.waitForSelector('.challenge[data-type="nospend"] .nospend-dots');
+    ok(true, 'no-spend days: started from Goals');
+    ok(errs.filter((e) => !/localStorage/.test(e)).length === 0, 'extras: no console errors ' + errs.join(' | '));
+    await ctx.close();
+  });
+
   await test('accessibility', async () => {
     const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
     const problems = async (page) => (await new AxeBuilder({ page }).withTags(tags).analyze()).violations.map((v) => `${v.id} (${v.nodes.length}): ${v.nodes[0].target.join(' ')}`);

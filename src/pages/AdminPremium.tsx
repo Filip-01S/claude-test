@@ -91,6 +91,7 @@ type Draft = {
   plans: { plus: Plan; pro: Plan };
   trial_days: number;
   nudge_days: number;
+  promo_codes: boolean;
   pay_link: string;
   portal: string;
 };
@@ -101,6 +102,7 @@ const draftOf = (s: AppSettings): Draft => ({
   plans: JSON.parse(JSON.stringify(s.plans)),
   trial_days: s.trial_days ?? 0,
   nudge_days: s.nudge_days ?? 7,
+  promo_codes: !!s.promo_codes,
   pay_link: s.payment_link ?? '',
   portal: s.portal_link ?? '',
 });
@@ -134,6 +136,7 @@ export function AdminPremium() {
         plans: { plus: clean(draft.plans.plus), pro: clean(draft.plans.pro) },
         trial_days: draft.trial_days,
         nudge_days: draft.nudge_days,
+        ...(settings?.promo_codes !== undefined ? { promo_codes: draft.promo_codes } : {}),
         pay_link: draft.pay_link,
         portal: draft.portal,
       },
@@ -249,6 +252,15 @@ export function AdminPremium() {
         </label>
       </div>
       <p className="muted small" style={{ margin: '4px 0 0' }}>{t('The trial is only for people who have never subscribed. Reminders start from the third time someone opens Kasa; leave empty for none.')}</p>
+      {settings?.promo_codes !== undefined && (
+        <div className="setting-row" style={{ marginTop: 12 }}>
+          <div className="text">
+            <strong>{t('Promotion codes')}</strong>
+            <span className="muted small">{t('Show “Add promotion code” on the payment page. Make the codes in Stripe → Product catalogue → Coupons.')}</span>
+          </div>
+          <button type="button" role="switch" aria-checked={draft.promo_codes} aria-label={t('Promotion codes')} className={`switch${draft.promo_codes ? ' on' : ''}`} onClick={() => set({ promo_codes: !draft.promo_codes })} />
+        </div>
+      )}
 
       <details className="price-ids" style={{ marginTop: 12 }}>
         <summary className="small">{t('Backup payment links (optional)')}</summary>

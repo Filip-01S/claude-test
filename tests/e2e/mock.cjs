@@ -102,6 +102,7 @@ async function mockSupabase(ctx, { db = sampleDb(), meta = {}, profile, adminToo
           paywall_enabled: c.paywall ?? s.paywall_enabled, admin_bypass: c.bypass ?? s.admin_bypass,
           feature_tiers: c.feature_tiers ?? s.feature_tiers, premium_features: Object.keys(c.feature_tiers ?? s.feature_tiers),
           plans: c.plans ?? s.plans, trial_days: c.trial_days ?? s.trial_days, nudge_days: c.nudge_days ?? s.nudge_days,
+          promo_codes: c.promo_codes ?? s.promo_codes,
           payment_link: 'pay_link' in c ? c.pay_link || null : s.payment_link, portal_link: 'portal' in c ? c.portal || null : s.portal_link,
         });
       }
@@ -148,8 +149,8 @@ function withPlans(db, extra = {}) {
       plus: { name: 'Plus', monthly_amount: 2.99, yearly_amount: 29.99, monthly_price: 'price_plus_m', yearly_price: 'price_plus_y' },
       pro: { enabled: true, name: 'Pro', monthly_amount: 5.99, yearly_amount: 59.99, monthly_price: 'price_pro_m', yearly_price: 'price_pro_y' },
     },
-    feature_tiers: { forecast: 'plus', bills_pot: 'plus', price_rises: 'plus', year_review: 'plus', import: 'plus', notifications: 'plus', month_review: 'plus', uk_dates: 'plus', debt: 'pro', invoices: 'pro', ious: 'pro', tax: 'pro', net_worth: 'pro', themes: 'pro' },
-    trial_days: 0, nudge_days: 7, disabled_features: [], announcement: null,
+    feature_tiers: { forecast: 'plus', bills_pot: 'plus', price_rises: 'plus', year_review: 'plus', import: 'plus', notifications: 'plus', month_review: 'plus', uk_dates: 'plus', debt: 'pro', invoices: 'pro', ious: 'pro', tax: 'pro', net_worth: 'pro', themes: 'pro', tax_pack: 'pro', month_report: 'plus', challenges: 'plus' },
+    trial_days: 0, nudge_days: 7, promo_codes: false, disabled_features: [], announcement: null,
     ...extra,
   });
   db.app_settings[0].premium_features = Object.keys(db.app_settings[0].feature_tiers);

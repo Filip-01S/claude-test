@@ -92,7 +92,7 @@ Deno.serve(async (req) => {
 
     if (action === 'checkout') {
       // Prices and the trial come from Admin → Premium (app_settings).
-      const { data: cfg } = await admin.from('app_settings').select('plans, trial_days').eq('id', 1).maybeSingle();
+      const { data: cfg } = await admin.from('app_settings').select('*').eq('id', 1).maybeSingle();
       const p = (cfg?.plans ?? {})[plan] ?? {};
       if (plan === 'pro' && p.enabled === false) return reply({ error: 'not_configured' }, 503, origin);
       const price: string = (interval === 'year' ? p.yearly_price : p.monthly_price) || (plan === 'plus' && interval === 'month' ? env('STRIPE_PRICE_ID') : '');
@@ -155,6 +155,8 @@ Deno.serve(async (req) => {
           // Free trial for first-time subscribers only.
           ...(trial && firstTime ? { trial_period_days: trial } : {}),
         },
+        // "Add promotion code" on the payment page (codes are made in Stripe → Coupons).
+        ...(cfg?.promo_codes ? { allow_promotion_codes: true } : {}),
         locale: lang === 'pl' ? 'pl' : 'en-GB',
         success_url: `${APP_URL}#premium-thanks`,
         cancel_url: `${APP_URL}#settings`,

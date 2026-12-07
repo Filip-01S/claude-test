@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { MonthReviewButton } from '../components/MonthReview';
+import { MonthReportButton } from '../components/MonthReport';
 import { IncomeSpendBars } from '../components/Charts';
 import { Empty, Icon, MonthPicker } from '../components/ui';
 import { noteTitle } from '../lib/tags';
@@ -174,7 +175,18 @@ export function Months() {
             )}
           </section>
 
-          <MonthReviewButton month={month} />
+          <div className="month-actions">
+            <MonthReviewButton month={month} />
+            <MonthReportButton
+              month={month}
+              cur={data.cur}
+              cats={data.cats}
+              sources={data.sources}
+              biggest={data.biggest}
+              range={data.range}
+              catName={(id) => (id ? (categoryById.get(id)?.name ?? t('Deleted category')) : t('Uncategorised'))}
+            />
+          </div>
 
           <section className="card m-cats">
             <h3>{t("By category")}</h3>

@@ -21,6 +21,9 @@ export const PREMIUM_FEATURES = [
   { id: 'net_worth', label: () => t('Net worth'), pitch: () => t('Everything you own minus everything you owe, in one number.') },
   { id: 'uk_dates', label: () => t('UK money dates'), pitch: () => t('Tax return, MOT, TV licence and other UK deadlines, so nothing sneaks up on you.') },
   { id: 'themes', label: () => t('Colour themes'), pitch: () => t('Make Kasa yours with a choice of colours.') },
+  { id: 'tax_pack', label: () => t('Accountant pack'), pitch: () => t('A tax-year summary PDF plus every entry and invoice as spreadsheets, ready for your accountant.') },
+  { id: 'month_report', label: () => t('Monthly PDF report'), pitch: () => t('A tidy one-page report of each month to keep or share.') },
+  { id: 'challenges', label: () => t('Savings challenges'), pitch: () => t('The 52-week challenge, no-spend days and round-ups – little games that build a saving habit.') },
 ] as const;
 export type FeatureId = (typeof PREMIUM_FEATURES)[number]['id'];
 export type Tier = 'plus' | 'pro';
@@ -52,6 +55,7 @@ export interface AppSettings {
   plans?: { plus: Plan; pro: Plan };
   feature_tiers?: Record<string, Tier>;
   trial_days?: number;
+  promo_codes?: boolean;
   nudge_days?: number;
   disabled_features?: string[];
   announcement?: Announcement | null;

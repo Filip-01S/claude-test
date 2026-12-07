@@ -1,3 +1,4 @@
+import { AccountantPack } from '../components/AccountantPack';
 import { AccentPicker } from '../components/AccentPicker';
 import { useState } from 'react';
 import { ImportSheet } from '../components/ImportSheet';
@@ -120,6 +121,7 @@ export function Settings({ email, theme, setTheme, onPrivacy, onTerms }: { email
               </div>
             </div>
           </section>
+          <AccountantPack />
         </SettingsGroup>
 
         <SettingsGroup id="reminders" icon="bills" title={t("Reminders & Siri")} sub={t("Notifications, daily nudge in your calendar, log by voice")}>

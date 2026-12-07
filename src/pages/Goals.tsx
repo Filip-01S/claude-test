@@ -1,4 +1,5 @@
 import { NetWorthCard } from '../components/NetWorth';
+import { Challenges } from '../components/Challenges';
 import { useState } from 'react';
 import { Empty, Icon, Progress, Sheet, errorText, useToast } from '../components/ui';
 import { useData } from '../lib/data';
@@ -83,6 +84,8 @@ export function Goals({ embedded = false }: { embedded?: boolean } = {}) {
           );
         })}
       </div>
+
+      <Challenges />
 
       {editing && <GoalSheet goal={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
       {topUp && <TopUpSheet goal={topUp} onClose={() => setTopUp(null)} />}
