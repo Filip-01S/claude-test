@@ -32,6 +32,7 @@ Keep clear space around the logo of at least the height of the green dot × 4. D
 | `christmas-square.png` | 1080×1080 | Christmas feed post |
 | `christmas-story.png` | 1080×1920 | Instagram / Facebook / TikTok story |
 | `christmas-banner-x.png` | 1500×500 | X / LinkedIn header for December |
+| `carousel-uk-money-calendar/01–08.png` | 1080×1350 | Instagram / LinkedIn carousel: the UK money calendar (tax year, council tax, Self Assessment, MOT) |
 
 ## Videos (`video/en`, `video/pl`)
 
@@ -41,8 +42,33 @@ Keep clear space around the logo of at least the height of the green dot × 4. D
 | `bumper-6s-tiktok-9x16.mp4` | 6 s, 1080×1920 | TikTok, Reels, Shorts |
 | `christmas-12s-tiktok-9x16.mp4` | 12 s, 1080×1920 | Christmas TikTok / Reels / Shorts |
 | `christmas-12s-youtube-16x9.mp4` | 12 s, 1920×1080 | Christmas YouTube / Facebook |
+| `tour-youtube-16x9.mp4` | 74 s, 1920×1080 | Full app tour for YouTube, the website or LinkedIn |
+| `tour-tiktok-9x16.mp4` | 74 s, 1080×1920 | Full app tour for TikTok, Reels, Shorts |
+
+The tour has big on-screen captions instead of a voiceover, so it works with the sound off. Regenerate it with `python3 make-tour-audio.py` (music) then `node make-tour.cjs <en|pl> <landscape|vertical>`.
 
 The 23-second launch videos with voiceover are `../out/<lang>/promo-vertical.mp4` (TikTok/Reels/Shorts) and `promo-landscape.mp4` (YouTube). All music is original and made for this kit, so there are no licensing issues. On TikTok you can also mute it and add a trending sound.
+
+## Icons (`icons/`)
+
+26 custom icons on a 24 px grid with a 1.8 px rounded stroke and a green accent, to match the app's own icons. They're used on the welcome page.
+
+- `svg/ink/`, `svg/white/`, `svg/mono/`: one SVG per icon, for light backgrounds, dark backgrounds and single-colour use
+- `png/`: 512 px PNGs with transparent backgrounds (ink and white)
+- `sprite.svg`: all icons as `<symbol id="i-<name>">`, for `<svg><use href="#i-wallet"/></svg>`. Set `--ic-accent` to change the accent colour
+- `preview.png`: every icon at a glance
+
+Edit `marketing/icons.cjs`, then run `node make-icons.cjs`. That rebuilds these files and updates the sprite in `welcome/index.html`.
+
+## Written copy (`copy/`)
+
+| File | What |
+| --- | --- |
+| `blog-post.md` | ~600-word blog / LinkedIn article, English and Polish |
+| `video-descriptions.md` | YouTube titles and descriptions, TikTok/Reels captions |
+| `posting-plan.md` | Two weeks of posts using the files in this kit, with captions, plus a short post for Facebook groups |
+| `creator-scripts.md` | Five 30–45 s talk-to-camera scripts to film yourself |
+| `launch-email.md` | Launch email for friends, family or a mailing list |
 
 ## Wallpapers (`wallpapers/`)
 

@@ -19,13 +19,15 @@ function tile(href) {
   return `<figure><a href="${esc(href)}"><img src="${esc(href)}" loading="lazy" alt=""></a><figcaption><a href="${esc(href)}" download>${name}</a></figcaption></figure>`;
 }
 
-const kit = walk(KIT).filter((f) => /\.(png|svg|mp4)$/.test(f) && !f.endsWith('cutline.svg'));
+const kit = walk(KIT).filter((f) => /\.(png|svg|mp4)$/.test(f) && !f.endsWith('cutline.svg') && !f.startsWith('icons/'));
 const groups = [
   ['Launch videos', walk(OUT).filter((f) => f.endsWith('.mp4')).map((f) => `../out/${f}`)],
-  ['Short videos', kit.filter((f) => f.startsWith('video/'))],
+  ['Tour and short videos', kit.filter((f) => f.startsWith('video/'))],
+  ['Icons', ['icons/preview.png']],
+  ['Carousel', kit.filter((f) => f.includes('carousel-'))],
   ['Logos', kit.filter((f) => f.startsWith('logos/') && !f.startsWith('logos/themed/'))],
   ['Themed logos', kit.filter((f) => f.startsWith('logos/themed/'))],
-  ['Social', kit.filter((f) => f.startsWith('social/'))],
+  ['Social', kit.filter((f) => f.startsWith('social/') && !f.includes('carousel-'))],
   ['Wallpapers', kit.filter((f) => f.startsWith('wallpapers/'))],
   ['Merch', kit.filter((f) => f.startsWith('merch/'))],
   ['Launch images', walk(OUT).filter((f) => f.endsWith('.png') && !f.includes('/web/')).map((f) => `../out/${f}`)],
@@ -48,7 +50,7 @@ figure img,figure video{width:100%;height:180px;object-fit:contain;border-radius
 figcaption{font-size:12px;word-break:break-all}figcaption a{color:var(--muted)}
 </style></head><body><main>
 <h1>kasa <span>finance</span><i>.</i> brand kit</h1>
-<p>Click a picture to open it full size, or a file name to download it. Sizes and print specs are in README.md.</p>
+<p>Click a picture to open it full size, or a file name to download it. Sizes and print specs are in README.md. Written copy: <a href="copy/blog-post.md">blog post</a>, <a href="copy/video-descriptions.md">video descriptions</a>, <a href="copy/posting-plan.md">posting plan</a>, <a href="copy/creator-scripts.md">scripts to film</a>, <a href="copy/launch-email.md">launch email</a>.</p>
 ${groups.filter(([, f]) => f.length).map(([t, f]) => `<h2>${t}</h2><div class="grid">${f.map(tile).join('')}</div>`).join('\n')}
 </main></body></html>
 `;
