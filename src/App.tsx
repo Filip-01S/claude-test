@@ -34,7 +34,7 @@ import { IncomePage } from './pages/IncomePage';
 import { StorageNotice } from './components/StorageNotice';
 import { Months } from './pages/Months';
 import { Settings, type Theme } from './pages/Settings';
-import { t, tp } from './lib/i18n';
+import { lang, t, tp } from './lib/i18n';
 import { canonicalName } from './lib/defaults';
 import { AccentSync } from './components/AccentPicker';
 import { ClaimReferral, GiftThanks } from './components/Growth';
@@ -130,6 +130,13 @@ export default function App() {
     const { data } = supabase.auth.onAuthStateChange((_event, s) => setSession(s));
     return () => data.subscription.unsubscribe();
   }, []);
+
+  // Remember the app language on the account, so sign-in emails can be sent in it.
+  const userId = session?.user.id;
+  const savedLang = session?.user.user_metadata?.lang;
+  useEffect(() => {
+    if (userId && savedLang !== lang()) void supabase.auth.updateUser({ data: { lang: lang() } }).then(() => undefined, () => undefined);
+  }, [userId, savedLang]);
 
   if (configError) return <div className="login"><div className="login-card"><h1>{t("Setup needed")}</h1><p className="error-text">{configError}</p></div></div>;
   if (session === undefined) return <div className="splash" aria-label={t("Loading")} />;
