@@ -7,6 +7,9 @@
 //                            the customer portal's "confirm this change" page instead.
 //   { action: 'portal' }   → that user's own Stripe customer portal (cancel, change card,
 //                             invoices), already signed in – no email link needed
+//   { action: 'gift', plan, months: 1 | 3 | 12 }
+//                          → a one-off Checkout payment for a gift code (migration 015); the
+//                            webhook makes the code once Stripe confirms the payment
 // It returns { url } and the app sends the person there.
 //
 // Deploy with "Verify JWT" ON (the default): only signed-in Kasa users can call it.
@@ -60,12 +63,14 @@ Deno.serve(async (req) => {
   let lang = 'en';
   let plan: 'plus' | 'pro' = 'plus';
   let interval: 'month' | 'year' = 'month';
+  let months = 1;
   try {
     const body = await req.json();
     action = String(body?.action ?? '');
     lang = body?.lang === 'pl' ? 'pl' : 'en';
     plan = body?.plan === 'pro' ? 'pro' : 'plus';
     interval = body?.interval === 'year' ? 'year' : 'month';
+    months = [1, 3, 12].includes(Number(body?.months)) ? Number(body.months) : 1;
   } catch {
     return reply({ error: 'bad_request' }, 400, origin);
   }
@@ -159,6 +164,30 @@ Deno.serve(async (req) => {
         ...(cfg?.promo_codes ? { allow_promotion_codes: true } : {}),
         locale: lang === 'pl' ? 'pl' : 'en-GB',
         success_url: `${APP_URL}#premium-thanks`,
+        cancel_url: `${APP_URL}#settings`,
+      });
+      return reply({ url: session.url }, 200, origin);
+    }
+
+    if (action === 'gift') {
+      const { data: cfg } = await admin.from('app_settings').select('*').eq('id', 1).maybeSingle();
+      if (!cfg || cfg.gifts_enabled === false || cfg.gifts_enabled === undefined) return reply({ error: 'not_configured' }, 503, origin);
+      const p = (cfg.plans ?? {})[plan] ?? {};
+      if (plan === 'pro' && p.enabled === false) return reply({ error: 'not_configured' }, 503, origin);
+      // 12 months costs the yearly price; otherwise the monthly price × months.
+      const pounds = months === 12 && Number(p.yearly_amount) > 0 ? Number(p.yearly_amount) : Number(p.monthly_amount) * months;
+      const pence = Math.round(pounds * 100);
+      if (!(pence >= 30)) return reply({ error: 'not_configured' }, 503, origin);
+      const name = `Kasa ${p.name ?? (plan === 'pro' ? 'Pro' : 'Plus')} – ${months === 1 ? (lang === 'pl' ? '1 miesiąc' : '1 month') : months === 12 ? (lang === 'pl' ? '12 miesięcy' : '12 months') : lang === 'pl' ? `${months} miesiące` : `${months} months`}`;
+      const session = await stripe.checkout.sessions.create({
+        mode: 'payment',
+        ...(profile.stripe_customer_id ? { customer: profile.stripe_customer_id } : { customer_email: profile.email ?? user.email ?? undefined }),
+        client_reference_id: user.id,
+        line_items: [{ quantity: 1, price_data: { currency: 'gbp', unit_amount: pence, product_data: { name, description: lang === 'pl' ? 'Kod prezentowy do Kasa' : 'A gift code for Kasa' } } }],
+        metadata: { kasa_gift: '1', kasa_user_id: user.id, kasa_tier: plan, kasa_months: String(months) },
+        ...(cfg.promo_codes ? { allow_promotion_codes: true } : {}),
+        locale: lang === 'pl' ? 'pl' : 'en-GB',
+        success_url: `${APP_URL}#gift-thanks`,
         cancel_url: `${APP_URL}#settings`,
       });
       return reply({ url: session.url }, 200, origin);

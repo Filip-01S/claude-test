@@ -37,6 +37,7 @@ import { Settings, type Theme } from './pages/Settings';
 import { t, tp } from './lib/i18n';
 import { canonicalName } from './lib/defaults';
 import { AccentSync } from './components/AccentPicker';
+import { ClaimReferral, GiftThanks } from './components/Growth';
 import { AnnouncementBanner } from './components/Announcement';
 
 type Tab = 'home' | 'months' | 'spending' | 'income' | 'bills' | 'goals' | 'settings' | 'admin';
@@ -297,6 +298,8 @@ function Shell({ email, theme, setTheme, onPrivacy, onTerms }: { email: string; 
       <main>
         <PreviewBanner />
         <AnnouncementBanner />
+        <ClaimReferral />
+        <GiftThanks />
         <AccentSync />
         {pendingCount > 0 && (
           <div className="page">

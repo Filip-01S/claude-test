@@ -1134,6 +1134,56 @@ async function test(name, fn) {
     await ctx.close();
   });
 
+  await test('invite friends and gift codes', async () => {
+    const ctx = await newCtx();
+    const db = withPlans(sampleDb(), { referral_days: 30, gifts_enabled: true });
+    db.app_settings[0].paywall_enabled = true;
+    db.profiles[0].is_admin = false;
+    db.referrals = [{ referrer: 'u1', referred: 'x1', rewarded_at: '2026-12-01' }, { referrer: 'u1', referred: 'x2', rewarded_at: null }];
+    db.gifts = [
+      { code: 'FRIEND234567', tier: 'pro', months: 3, buyer: 'someone', created_at: '2026-11-01', redeemed_at: null, redeemed_by: null },
+      { code: 'MYGIFT234567', tier: 'plus', months: 12, buyer: 'u1', created_at: new Date().toISOString(), redeemed_at: null, redeemed_by: null },
+    ];
+    const mk = await mockSupabase(ctx, { db, meta: { onboarded: true } });
+    await ctx.route('https://checkout.stripe.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<h1>Stripe checkout</h1>' }));
+    const page = await ctx.newPage();
+    const errs = errorsOf(page);
+    // Arriving through someone's invite link: claimed once signed in.
+    await page.goto(BASE + '?signup&ref=abcd2345');
+    await page.waitForSelector('.tabbar');
+    await page.waitForFunction(() => !localStorage.getItem('kasa-ref'));
+    ok(mk.rpcCalls.some((r) => r.fn === 'claim_referral' && r.args.code === 'ABCD2345'), 'referral: invite link claimed after signing in');
+    // Settings: my invite link and how it's going.
+    await page.goto('about:blank');
+    await page.goto(BASE + '#settings');
+    await page.waitForSelector('#invite-friends');
+    const inv = await page.textContent('#invite-friends');
+    ok(/\?signup&ref=MYC0DE23/.test(inv) && /2 friends joined · 1 reward earned/.test(inv), 'referral: link and progress shown');
+    // Gift I bought, and buying another.
+    ok(/MYGI FT23 4567/.test(await page.textContent('#gifts')), 'gifts: my unused code shown to share');
+    await page.click('#gifts button:has-text("Give Kasa Premium as a gift")');
+    await page.click('.sheet button[role=radio]:has-text("Pro")');
+    await page.click('.sheet button[role=radio]:has-text("12 months")');
+    ok(/£59\.99/.test(await page.textContent('.gift-price')), 'gifts: 12 months of Pro priced at the yearly price');
+    await Promise.all([page.waitForURL(/checkout\.stripe\.com/), page.click('.sheet button:has-text("Continue to secure payment")')]);
+    const call = mk.billing.calls.at(-1);
+    ok(call.action === 'gift' && call.plan === 'pro' && call.months === 12, 'gifts: one-off checkout for the chosen gift');
+    // Back from paying: the new code is shown.
+    await page.goto(BASE + '#gift-thanks');
+    await page.waitForSelector('.sheet .gift-code');
+    ok(/MYGI FT23 4567/.test(await page.textContent('.sheet')), 'gifts: code shown after paying');
+    await page.click('.sheet button:has-text("Done")');
+    // Redeeming a friend's gift.
+    await page.goto('about:blank');
+    await page.goto(BASE + '#settings');
+    await page.fill('#gifts input[aria-label="Gift code"]', 'friend 2345 67');
+    await page.click('#gifts button:has-text("Redeem")');
+    await page.waitForFunction(() => /Pro/.test(document.querySelector('.premium-card .pill')?.textContent ?? ''));
+    ok(mk.db.profiles[0].premium_source === 'gift', 'gifts: friend’s code redeemed for Pro');
+    ok(errs.filter((x) => !/localStorage/.test(x)).length === 0, 'gifts: no console errors ' + errs.join(' | '));
+    await ctx.close();
+  });
+
   await test('accessibility', async () => {
     const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
     const problems = async (page) => (await new AxeBuilder({ page }).withTags(tags).analyze()).violations.map((v) => `${v.id} (${v.nodes.length}): ${v.nodes[0].target.join(' ')}`);

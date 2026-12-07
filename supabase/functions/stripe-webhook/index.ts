@@ -4,7 +4,8 @@
 // the person's Premium status in `profiles`. Secrets live only in Supabase
 // (Edge Functions → Secrets), never in the app or this repository:
 //   STRIPE_SECRET_KEY      – Stripe → Developers → API keys (restricted key; the same one
-//                            as stripe-billing: Subscriptions read is all this function needs)
+//                            as stripe-billing: Subscriptions read, plus Customers write for
+//                            referral credits)
 //   STRIPE_WEBHOOK_SECRET  – Stripe → Developers → Webhooks → your endpoint → Signing secret
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase automatically.
 //
@@ -58,11 +59,33 @@ async function applySubscription(subId: string, userId?: string | null) {
     (q: ReturnType<typeof update>) => q.eq('stripe_customer_id', customer),
   ];
   for (const where of attempts) {
-    const { error, count } = await where(update(patch));
+    const { data, error, count } = await where(update(patch)).select('id');
     if (error) throw error;
-    if (count) return;
+    if (count) {
+      // Paying for real (not a free trial): reward whoever invited them, once (migration 015).
+      if (sub.status === 'active' && data?.[0]?.id) await rewardReferral(data[0].id as string);
+      return;
+    }
   }
   console.warn('No profile matched subscription', sub.id);
+}
+
+/** Free days for the inviter (done in the database), or a month's credit on their Stripe bill. */
+async function rewardReferral(referred: string) {
+  const { data, error } = await db.rpc('reward_referral', { referred_user: referred });
+  if (error) {
+    // Before migration 015 there are no referrals.
+    if (!/reward_referral|function/i.test(error.message)) console.warn('Referral reward failed', error.message);
+    return;
+  }
+  const r = data as { reward?: string; customer?: string; amount?: number } | null;
+  if (r?.reward === 'credit' && r.customer && Number(r.amount) > 0) {
+    await stripe.customers.createBalanceTransaction(
+      r.customer,
+      { amount: -Math.round(Number(r.amount) * 100), currency: 'gbp', description: 'Kasa: thanks for inviting a friend' },
+      { idempotencyKey: `kasa-referral-${referred}` },
+    );
+  }
 }
 async function tierOf(price?: Stripe.Price | null): Promise<'plus' | 'pro'> {
   const meta = price?.metadata?.kasa_tier;
@@ -97,6 +120,19 @@ Deno.serve(async (req) => {
       case 'checkout.session.completed': {
         const s = event.data.object as Stripe.Checkout.Session;
         // The app sends the person's account id as client_reference_id.
+        // A gift (one-off payment): make the code for the buyer (migration 015).
+        if (s.mode === 'payment' && s.metadata?.kasa_gift === '1' && s.payment_status === 'paid') {
+          const months = Number(s.metadata.kasa_months);
+          const { error } = await db.rpc('create_gift', {
+            session: s.id,
+            buyer_id: UUID.test(s.metadata.kasa_user_id ?? '') ? s.metadata.kasa_user_id : null,
+            gift_tier: s.metadata.kasa_tier === 'pro' ? 'pro' : 'plus',
+            gift_months: [1, 3, 12].includes(months) ? months : 1,
+            paid: (s.amount_total ?? 0) / 100,
+          });
+          if (error) throw error;
+          break;
+        }
         if (s.mode === 'subscription' && s.subscription) {
           await applySubscription(typeof s.subscription === 'string' ? s.subscription : s.subscription.id, s.client_reference_id);
         }

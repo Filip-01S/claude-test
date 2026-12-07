@@ -1399,3 +1399,14 @@ details.fold[open] > summary { margin-bottom: 12px; }
 .split-with { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
 .split-with legend { font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; }
 .spending-tabs { margin-bottom: 4px; }
+
+/* Invites and gifts */
+.growth-card { display: flex; flex-direction: column; gap: 10px; }
+.growth-card h3 { margin: 0; }
+.invite-link { padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--text) 5%, transparent); overflow-wrap: anywhere; font-size: 0.85rem; }
+.gift-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.gift-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.gift-row > div { flex: 1 1 160px; display: flex; flex-direction: column; gap: 2px; }
+.gift-row.used { opacity: 0.6; }
+.gift-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; letter-spacing: 0.08em; }
+.gift-price { margin: 0; font-size: 1.4rem; }
