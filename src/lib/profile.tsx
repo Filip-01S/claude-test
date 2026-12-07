@@ -20,6 +20,7 @@ export interface Profile {
   premium_until?: string | null;
   premium_source?: 'stripe' | 'admin' | 'lifetime' | null;
   stripe_status?: string | null;
+  stripe_customer_id?: string | null;
 }
 
 interface Ctx {

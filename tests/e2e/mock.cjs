@@ -57,6 +57,16 @@ async function mockSupabase(ctx, { db = sampleDb(), meta = {}, profile, adminToo
     return json({});
   });
   await ctx.route(`${SUPA}/auth/v1/**`, (r) => { const q = r.request(); if (q.url().includes('/signup') || q.url().includes('/factors')) return r.fallback(); if (q.method() === 'PUT') { const data = JSON.parse(q.postData()).data; authPuts.push(data); session.user.user_metadata = { ...session.user.user_metadata, ...data }; } r.fulfill({ status: 200, contentType: 'application/json', body: q.url().includes('/logout') ? '{}' : JSON.stringify(session.user) }); });
+  // stripe-billing Edge Function: set billing.reply to change its answer.
+  const billing = { calls: [], reply: (action) => ({ status: 200, body: { url: action === 'portal' ? 'https://billing.stripe.com/p/session/test_kasa' : 'https://checkout.stripe.com/c/pay/test_kasa' } }) };
+  await ctx.route(`${SUPA}/functions/v1/stripe-billing`, (r) => {
+    const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
+    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 200, headers: cors, body: 'ok' });
+    const body = JSON.parse(r.request().postData() || '{}');
+    billing.calls.push({ ...body, auth: r.request().headers().authorization });
+    const out = billing.reply(body.action);
+    r.fulfill({ status: out.status, headers: cors, contentType: 'application/json', body: JSON.stringify(out.body) });
+  });
   await ctx.route(`${SUPA}/rest/v1/**`, async (route) => {
     if (net.offline) return route.abort('internetdisconnected');
     const req = route.request(); const url = new URL(req.url()); const table = url.pathname.split('/').pop();
@@ -115,6 +125,6 @@ async function mockSupabase(ctx, { db = sampleDb(), meta = {}, profile, adminToo
     if (meth === 'DELETE') { db[table] = idEq === 'not.is.null' ? [] : db[table].filter((x) => x.id !== idEq); return send([]); }
     return route.fulfill({ status: 405 });
   });
-  return { db, session, authPuts, net, rpcCalls, signups, mfaCalls };
+  return { db, session, authPuts, net, rpcCalls, signups, mfaCalls, billing };
 }
 module.exports = { mockSupabase, sampleDb, d, m, iso, SUPA, jwt };
