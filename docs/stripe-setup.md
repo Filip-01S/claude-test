@@ -58,6 +58,8 @@ In **Supabase → Edge Functions → Deploy a new function → Via editor**:
 | `stripe-billing` | `supabase/functions/stripe-billing/index.ts` | **On** (only signed-in users) |
 | `stripe-webhook` | `supabase/functions/stripe-webhook/index.ts` | **Off** (Stripe can't sign in; the code checks Stripe's signature instead) |
 
+Check each function's URL ends with its name. Supabase's editor sometimes deploys under a random address (like `clever-handler`). That's fine for the webhook, since Stripe uses whatever URL you give it. For `stripe-billing`, either deploy it again with the name set in the box next to **Deploy function**, or add a GitHub repository variable `VITE_BILLING_FUNCTION` set to the random name and redeploy the site.
+
 Copy the `stripe-webhook` URL, e.g. `https://<project>.supabase.co/functions/v1/stripe-webhook`.
 
 ## 7. Connect Stripe to the webhook
