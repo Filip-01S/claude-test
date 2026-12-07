@@ -101,9 +101,12 @@ export function usePremium(): Ctx {
  * Opens a Stripe page for the signed-in user via the stripe-billing function:
  * 'checkout' to subscribe, 'portal' to manage. Returns an error code, or navigates away.
  */
+// The function's address in Supabase: stripe-billing, unless it was deployed under another name.
+const BILLING_FUNCTION = (import.meta.env.VITE_BILLING_FUNCTION as string | undefined)?.trim() || 'stripe-billing';
+
 async function openStripe(action: 'checkout' | 'portal'): Promise<string | null> {
   try {
-    const { data, error } = await supabase.functions.invoke('stripe-billing', { body: { action, lang: lang() } });
+    const { data, error } = await supabase.functions.invoke(BILLING_FUNCTION, { body: { action, lang: lang() } });
     if (!error && data?.url) {
       location.href = data.url as string;
       return null;
