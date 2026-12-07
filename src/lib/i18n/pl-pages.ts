@@ -622,4 +622,7 @@ export const plPages: Record<string, string | string[]> = {
   "You're the only admin – make someone else an admin first": "Jesteś jedynym administratorem – najpierw nadaj uprawnienia komuś innemu",
   "That's a lot of messages today – please try again tomorrow": "Dziś wysłano już dużo wiadomości – spróbuj jutro",
   "Not signed in": "Nie zalogowano",
+  "No account uses that email. Check the address, or request access.": "Żadne konto nie używa tego adresu. Sprawdź adres albo poproś o dostęp.",
+  "The security check failed. Reload the page and try again.": "Weryfikacja zabezpieczeń nie powiodła się. Odśwież stronę i spróbuj ponownie.",
+  "Our email service couldn't send it. Try your password instead, or try again later.": "Nasz serwis e-mail nie mógł go wysłać. Zaloguj się hasłem albo spróbuj później.",
 };

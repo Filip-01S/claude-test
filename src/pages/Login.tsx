@@ -56,19 +56,24 @@ export function Login({ onPrivacy, onTerms, onInstall }: { onPrivacy: () => void
       });
   }
 
+  function linkError(error: { status?: number; code?: string; message: string }) {
+    const code = error.code ?? '';
+    const m = error.message;
+    if (error.status === 429 || /rate_limit/.test(code) || /rate|seconds/i.test(m)) return t("Too many emails – please wait a minute and try again.");
+    if (code === 'otp_disabled' || /signups not allowed|not found/i.test(m)) return t("No account uses that email. Check the address, or request access.");
+    if (/captcha/i.test(code + m)) return t("The security check failed. Reload the page and try again.");
+    if (/sending|smtp|email/i.test(m) && (error.status ?? 0) >= 500) return t("Our email service couldn't send it. Try your password instead, or try again later.");
+    return t("Could not send a sign-in email to that address.") + (m ? ` (${m})` : '');
+  }
+
   async function sendLink() {
     const addr = email.trim();
     const { error } = await supabase.auth.signInWithOtp({
       email: addr,
       options: { shouldCreateUser: false, emailRedirectTo: window.location.origin + import.meta.env.BASE_URL, captchaToken: captchaToken ?? undefined },
     });
-    if (error) {
-      const rateLimited = error.status === 429 || /rate|seconds/i.test(error.message);
-      setMsg({
-        text: rateLimited ? t("Too many emails – please wait a minute and try again.") : t("Could not send a sign-in email to that address."),
-        error: true,
-      });
-    } else {
+    if (error) setMsg({ text: linkError(error), error: true });
+    else {
       setSentTo(addr);
       setMsg({ text: t("Sign-in email sent to {0}. Tap the link, or type the code from the email below.", [addr]) });
     }
