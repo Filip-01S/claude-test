@@ -31,33 +31,39 @@ export function Savings() {
     }
   };
   const analysis = useAnalysis();
-  const { locked } = usePremium();
+  const { locked, enabled } = usePremium();
+  const shown = (view === 'debt' && !enabled('debt')) || (view === 'tax' && !enabled('tax')) ? 'potential' : view;
 
   return (
     <div className="page">
       <div className="segmented savings-tabs" role="tablist">
-        <button type="button" role="tab" aria-selected={view === 'potential'} className={view === 'potential' ? 'on' : ''} onClick={() => pick('potential')}>
+        <button type="button" role="tab" aria-selected={shown === 'potential'} className={shown === 'potential' ? 'on' : ''} onClick={() => pick('potential')}>
           {t("Potential")}
         </button>
-        <button type="button" role="tab" aria-selected={view === 'targets'} className={view === 'targets' ? 'on' : ''} onClick={() => pick('targets')}>
+        <button type="button" role="tab" aria-selected={shown === 'targets'} className={shown === 'targets' ? 'on' : ''} onClick={() => pick('targets')}>
           {t("Targets")}
         </button>
-        <button type="button" role="tab" aria-selected={view === 'goals'} className={view === 'goals' ? 'on' : ''} onClick={() => pick('goals')}>
+        <button type="button" role="tab" aria-selected={shown === 'goals'} className={shown === 'goals' ? 'on' : ''} onClick={() => pick('goals')}>
           {t("Goals")}
         </button>
-        <button type="button" role="tab" aria-selected={view === 'debt'} className={view === 'debt' ? 'on' : ''} onClick={() => pick('debt')}>
-          {t("Debt")}
-          <LockBadge feature="debt" />
-        </button>
-        <button type="button" role="tab" aria-selected={view === 'tax'} className={view === 'tax' ? 'on' : ''} onClick={() => pick('tax')}>
-          {t("Tax")}
-        </button>
+        {enabled('debt') && (
+          <button type="button" role="tab" aria-selected={shown === 'debt'} className={shown === 'debt' ? 'on' : ''} onClick={() => pick('debt')}>
+            {t("Debt")}
+            <LockBadge feature="debt" />
+          </button>
+        )}
+        {enabled('tax') && (
+          <button type="button" role="tab" aria-selected={shown === 'tax'} className={shown === 'tax' ? 'on' : ''} onClick={() => pick('tax')}>
+            {t("Tax")}
+            <LockBadge feature="tax" />
+          </button>
+        )}
       </div>
-      {view === 'potential' && <Potential a={analysis} onTargets={() => pick('targets')} />}
-      {view === 'targets' && <TargetsView a={analysis} />}
-      {view === 'goals' && <Goals embedded />}
-      {view === 'debt' && (locked('debt') ? <PremiumTeaser feature="debt" /> : <DebtPlanner onAddAccounts={() => pick('goals')} />)}
-      {view === 'tax' && <Tax />}
+      {shown === 'potential' && <Potential a={analysis} onTargets={() => pick('targets')} />}
+      {shown === 'targets' && <TargetsView a={analysis} />}
+      {shown === 'goals' && <Goals embedded />}
+      {shown === 'debt' && (locked('debt') ? <PremiumTeaser feature="debt" /> : <DebtPlanner onAddAccounts={() => pick('goals')} />)}
+      {shown === 'tax' && (locked('tax') ? <PremiumTeaser feature="tax" /> : <Tax />)}
     </div>
   );
 }

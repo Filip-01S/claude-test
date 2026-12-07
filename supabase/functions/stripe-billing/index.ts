@@ -1,8 +1,10 @@
 // Kasa – Stripe billing (Supabase Edge Function, Deno).
 //
 // Called from the app by a signed-in user. Two actions:
-//   { action: 'checkout' } → a Stripe-hosted Checkout page for Premium (one Stripe
-//                             customer per Kasa account; refuses if already subscribed)
+//   { action: 'checkout', plan: 'plus' | 'pro', interval: 'month' | 'year' }
+//                          → a Stripe-hosted Checkout page for that plan (one Stripe customer per
+//                            Kasa account). Someone already subscribed to a different plan gets
+//                            the customer portal's "confirm this change" page instead.
 //   { action: 'portal' }   → that user's own Stripe customer portal (cancel, change card,
 //                             invoices), already signed in – no email link needed
 // It returns { url } and the app sends the person there.
@@ -12,7 +14,8 @@
 // Settings live only in Supabase (Edge Functions → Secrets), never in the app or this repo:
 //   STRIPE_SECRET_KEY           – restricted key: Customers write, Checkout Sessions write,
 //                                 Customer portal write, Subscriptions read
-//   STRIPE_PRICE_ID             – the Premium price (price_…)
+//   STRIPE_PRICE_ID             – optional: the Plus monthly price (price_…), used when Admin → Premium
+//                                 has no price id for it. Every other price id is set in Admin → Premium.
 //   STRIPE_PORTAL_CONFIGURATION – optional portal configuration (bpc_…)
 //   APP_URL                     – optional, defaults to https://filip-01s.github.io/claude-test/
 // SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
@@ -55,10 +58,14 @@ Deno.serve(async (req) => {
 
   let action = '';
   let lang = 'en';
+  let plan: 'plus' | 'pro' = 'plus';
+  let interval: 'month' | 'year' = 'month';
   try {
     const body = await req.json();
     action = String(body?.action ?? '');
     lang = body?.lang === 'pl' ? 'pl' : 'en';
+    plan = body?.plan === 'pro' ? 'pro' : 'plus';
+    interval = body?.interval === 'year' ? 'year' : 'month';
   } catch {
     return reply({ error: 'bad_request' }, 400, origin);
   }
@@ -84,14 +91,48 @@ Deno.serve(async (req) => {
     }
 
     if (action === 'checkout') {
-      const price = env('STRIPE_PRICE_ID');
+      // Prices and the trial come from Admin → Premium (app_settings).
+      const { data: cfg } = await admin.from('app_settings').select('plans, trial_days').eq('id', 1).maybeSingle();
+      const p = (cfg?.plans ?? {})[plan] ?? {};
+      if (plan === 'pro' && p.enabled === false) return reply({ error: 'not_configured' }, 503, origin);
+      const price: string = (interval === 'year' ? p.yearly_price : p.monthly_price) || (plan === 'plus' && interval === 'month' ? env('STRIPE_PRICE_ID') : '');
       if (!price) return reply({ error: 'not_configured' }, 503, origin);
 
       // One Stripe customer per Kasa account, created on first purchase.
       let customer = profile.stripe_customer_id as string | null;
+      let firstTime = true;
       if (customer) {
         const subs = await stripe.subscriptions.list({ customer, status: 'all', limit: 10 });
-        if (subs.data.some((s) => LIVE.has(s.status))) return reply({ error: 'already_subscribed' }, 409, origin);
+        firstTime = subs.data.length === 0;
+        const live = subs.data.find((s) => LIVE.has(s.status));
+        if (live) {
+          const item = live.items.data[0];
+          if (!item || item.price.id === price || live.status !== 'active') return reply({ error: 'already_subscribed' }, 409, origin);
+          // A different plan or billing period: Stripe's portal shows the change, with any
+          // credit for the unused part, and asks the person to confirm.
+          const portal = {
+            customer,
+            return_url: `${APP_URL}#premium-thanks`,
+            locale: (lang === 'pl' ? 'pl' : 'en-GB') as Stripe.BillingPortal.SessionCreateParams.Locale,
+            ...(env('STRIPE_PORTAL_CONFIGURATION') ? { configuration: env('STRIPE_PORTAL_CONFIGURATION') } : {}),
+          };
+          try {
+            const session = await stripe.billingPortal.sessions.create({
+              ...portal,
+              flow_data: {
+                type: 'subscription_update_confirm',
+                subscription_update_confirm: { subscription: live.id, items: [{ id: item.id, price, quantity: 1 }] },
+                after_completion: { type: 'redirect', redirect: { return_url: `${APP_URL}#premium-thanks` } },
+              },
+            });
+            return reply({ url: session.url, change: true }, 200, origin);
+          } catch (e) {
+            // The portal isn't set up to switch to this price: open it normally instead.
+            console.warn('Plan change flow unavailable', (e as Error).message);
+            const session = await stripe.billingPortal.sessions.create(portal);
+            return reply({ url: session.url, change: true }, 200, origin);
+          }
+        }
       } else {
         const c = await stripe.customers.create(
           { email: profile.email ?? user.email ?? undefined, metadata: { kasa_user_id: user.id } },
@@ -102,12 +143,18 @@ Deno.serve(async (req) => {
         if (e) throw e;
       }
 
+      const trial = Math.max(0, Math.min(60, Number(cfg?.trial_days) || 0));
       const session = await stripe.checkout.sessions.create({
         mode: 'subscription',
         customer,
         client_reference_id: user.id,
         line_items: [{ price, quantity: 1 }],
-        subscription_data: { metadata: { kasa_user_id: user.id }, billing_mode: { type: 'flexible' } },
+        subscription_data: {
+          metadata: { kasa_user_id: user.id, kasa_tier: plan },
+          billing_mode: { type: 'flexible' },
+          // Free trial for first-time subscribers only.
+          ...(trial && firstTime ? { trial_period_days: trial } : {}),
+        },
         locale: lang === 'pl' ? 'pl' : 'en-GB',
         success_url: `${APP_URL}#premium-thanks`,
         cancel_url: `${APP_URL}#settings`,

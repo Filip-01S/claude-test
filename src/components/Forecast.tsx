@@ -92,8 +92,8 @@ function ForecastChart({ f }: { f: Forecast }) {
 export function ForecastCard() {
   const f = useForecast();
   const [open, setOpen] = useState(false);
-  const { locked } = usePremium();
-  if (!f) return null;
+  const { locked, enabled } = usePremium();
+  if (!f || !enabled('forecast')) return null;
   if (locked('forecast')) return <PremiumTeaser feature="forecast" compact />;
   const fmt = fmtDay();
   const upcoming = [...f.events].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 8);

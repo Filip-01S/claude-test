@@ -10,20 +10,33 @@ Do these steps in **test mode** first (the toggle at the top of the Stripe dashb
 2. Complete **Activate payments**. Stripe asks whether you're an individual / sole trader or a company, for your address, date of birth and the bank account payouts go to, and for some identity checks. Only you can do this.
 3. Under **Settings → Business → Public details**, set the business name customers see, e.g. "Kasa", and a support email.
 
-## 2. Create the product and price
+## 2. Create the plans (products and prices)
 
-> **Already done in your test sandbox ("Kasa – Finance sandbox"):** product `Kasa Premium`, price `price_1UjziyCS2c60jnDjphoEh2Ls` (£2.99 a month, VAT-inclusive, lookup key `kasa_premium_monthly`) and portal configuration `bpc_1Ujzj6CS2c60jnDj30Dhfk99`. Repeat this section in live mode when you go live; the IDs will be different.
+Kasa sells two plans, **Plus** and **Pro**, each billed monthly or yearly. Every feature needs Free, Plus or Pro; you choose which in **Admin → Plans**. Pro includes everything in Plus.
 
-1. Go to **Product catalogue → Add product**, name it `Kasa Premium`.
+> **Already done in your test sandbox ("Kasa – Finance sandbox"):**
+>
+> | Plan | Product | Monthly price | Yearly price |
+> |---|---|---|---|
+> | Plus | `prod_VlWmjal4PpD37M` | `price_1UjziyCS2c60jnDjphoEh2Ls` (£2.99) | `price_1Uk0wOCS2c60jnDjSiGfnhR0` (£29.99) |
+> | Pro | `prod_VlY22nAC3fxgHS` | `price_1Uk0wPCS2c60jnDjK2AQZ9PD` (£5.99) | `price_1Uk0wPCS2c60jnDjsELIssWI` (£59.99) |
+>
+> All are VAT-inclusive, and each price has the metadata `kasa_tier` = `plus` or `pro`. The portal configuration is `bpc_1Ujzj6CS2c60jnDj30Dhfk99`. Repeat this section in live mode when you go live; the IDs will be different.
+
+For each plan:
+
+1. Go to **Product catalogue → Add product** and name it, e.g. `Kasa Plus`.
 2. Set **Tax category** to *Software as a service (SaaS) – personal use*.
-3. Set **Pricing** to *Recurring*, **£2.99**, *Monthly*, and **Include tax in price** to *Yes*.
-4. Save, then copy the price ID (`price_…`).
+3. Add a *Recurring* **monthly** price (e.g. **£2.99**) and a **yearly** one (e.g. **£29.99**). Set **Include tax in price** to *Yes* on both.
+4. On each price, add the metadata `kasa_tier` with the value `plus` (or `pro`). This tells the webhook which plan someone bought.
+5. Copy the four price IDs (`price_…`). They go in **Admin → Plans** (step 9), not in Supabase.
 
 ## 3. Set up the customer portal (how people cancel or change card)
 
 1. Go to **Settings → Billing → Customer portal**.
 2. Allow customers to **cancel subscriptions** *at end of billing period*, **update payment methods** and **view invoice history**.
-3. Add links to your privacy notice (`…/#privacy`) and terms (`…/#terms`), then save.
+3. Turn on **Customers can switch plans**, with *Prorate charges and credits*, and add both products with all four prices. This is how people move from Plus to Pro, or from monthly to yearly: Kasa opens the portal on a page that shows the new price and asks them to confirm.
+4. Add links to your privacy notice (`…/#privacy`) and terms (`…/#terms`), then save.
 
 Kasa signs people straight into their own portal from **Settings → Premium**. They don't need an email link.
 
@@ -76,7 +89,7 @@ Copy the `stripe-webhook` URL, e.g. `https://<project>.supabase.co/functions/v1/
 |---|---|
 | `STRIPE_SECRET_KEY` | the restricted key (`rk_…`) |
 | `STRIPE_WEBHOOK_SECRET` | the signing secret (`whsec_…`) |
-| `STRIPE_PRICE_ID` | the price ID (`price_…`) |
+| `STRIPE_PRICE_ID` | optional: the Plus monthly price, used only when Admin → Plans has none |
 | `STRIPE_PORTAL_CONFIGURATION` | optional: a portal configuration ID (`bpc_…`); leave out to use the dashboard's |
 | `APP_URL` | optional: only when Kasa moves to its own domain, e.g. `https://kasa.app/` |
 
@@ -84,19 +97,26 @@ The two secrets live only in Supabase. Never put them in the app, in GitHub or i
 
 ## 9. Switch it on in Kasa
 
-1. Run `supabase/migrations/005_premium.sql` in the Supabase SQL editor, if you haven't already, then `010_server_function_grants.sql`. Without 010, newer Supabase projects block the functions with "permission denied" (42501).
-2. In Kasa, go to **Admin → Premium**: tick which features are Premium, check the price text and turn **Paywall** on.
-3. The payment link and portal link fields are now optional. Kasa only uses them if the `stripe-billing` function isn't deployed.
-4. Use **Admins always have Premium** to choose whether you keep everything. Turn it off to see Kasa as a free user would.
+1. Run `supabase/migrations/005_premium.sql` in the Supabase SQL editor, if you haven't already, then `010_server_function_grants.sql` and `011_tiers_and_admin.sql`. Without 010, newer Supabase projects block the functions with "permission denied" (42501). 011 adds the plans.
+2. In Kasa, go to **Admin → Plans and Premium**:
+   - name the plans and enter their monthly and yearly prices (what Kasa shows; keep them the same as in Stripe);
+   - under **Stripe price ids**, paste the four price IDs from step 2;
+   - choose **Free, Plus or Pro** for each feature;
+   - optionally set a **free trial** (for people who have never subscribed) and how often free users are reminded;
+   - turn **Paywall** on and save.
+3. Turn **Plan 2** off to sell a single plan. Its features are then sold as part of Plan 1.
+4. The backup payment links are optional. Kasa only uses them if the `stripe-billing` function isn't deployed.
+5. Use **Admins always have Premium** to choose whether you keep everything, or **Preview the app as a free user** to see it as a free user would, on your device only.
 
 ## 10. Test (in the sandbox)
 
-1. Sign in as a non-admin test account and tap **Unlock with Premium → Continue to secure payment**. Pay with `4242 4242 4242 4242`, any future date and any CVC.
-2. You're sent back to Kasa, and Premium switches on within a few seconds.
-3. Tap **Continue to secure payment** again: Kasa says you already have Premium instead of charging twice.
-4. **Settings → Premium → Manage or cancel subscription** opens your own portal. Cancel: Kasa shows *Premium until … (cancelled)*.
-5. To test a failed renewal: in the portal, change the card to `4000 0000 0000 0341` (it can be saved but every charge is declined). Then use a [test clock](https://docs.stripe.com/billing/testing/test-clocks), or wait for the renewal: Kasa shows the *payment didn't go through* warning.
-6. If something doesn't switch on, look at **Stripe → Developers → Webhooks → your endpoint → Event deliveries**, and at **Supabase → Edge Functions → Logs**.
+1. Sign in as a non-admin test account, tap **Go Premium**, pick **Plus**, monthly, and continue. Pay with `4242 4242 4242 4242`, any future date and any CVC.
+2. You're sent back to Kasa, and Plus switches on within a few seconds. Pro features still show a Pro lock.
+3. Tap **Go Pro** in the top bar and choose Pro, yearly: Stripe's portal shows the change and any credit, then switches the plan. Kasa shows *Pro, yearly – renews …*.
+4. Choosing the plan you already have says so instead of charging twice.
+5. **Settings → Premium → Manage or cancel subscription** opens your own portal. Cancel: Kasa shows *Premium until … (cancelled)*.
+6. To test a failed renewal: in the portal, change the card to `4000 0000 0000 0341` (it can be saved but every charge is declined). Then use a [test clock](https://docs.stripe.com/billing/testing/test-clocks), or wait for the renewal: Kasa shows the *payment didn't go through* warning.
+7. If something doesn't switch on, look at **Stripe → Developers → Webhooks → your endpoint → Event deliveries**, and at **Supabase → Edge Functions → Logs**.
 
 ## Before taking real money
 
@@ -107,3 +127,7 @@ See `docs/launch-checklist.md`:
 - keep sales records (Stripe's reports cover this).
 
 VAT is only due once your turnover passes £90,000.
+
+## Updating the functions
+
+When the code in `supabase/functions/` changes, paste the new `index.ts` into the same function in **Supabase → Edge Functions** and deploy it again. Keep the same name and the same **Verify JWT** setting. For the plans (migration 011), update `stripe-billing`, `stripe-webhook` and, if you use notifications, `push-send`.

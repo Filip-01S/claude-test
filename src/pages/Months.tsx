@@ -35,7 +35,7 @@ function Delta({ pct, goodWhenUp, short }: { pct: number | null; goodWhenUp: boo
 }
 
 export function Months() {
-  const { locked } = usePremium();
+  const { locked, enabled } = usePremium();
   const { expenses, income, categories, categoryById, categoryColor, sourceById } = useData();
   const { summary, expenseMonth, incomeMonth, spendingRange, incomeRange, activeMonths, prefs } = useMonths();
   const [month, setMonth] = useState(currentMonth());
@@ -111,13 +111,15 @@ export function Months() {
       <button type="button" role="tab" aria-selected={view === 'month'} className={view === 'month' ? 'on' : ''} onClick={() => setView('month')}>
         {t("Month")}
       </button>
-      <button type="button" role="tab" aria-selected={view === 'year'} className={view === 'year' ? 'on' : ''} onClick={() => setView('year')}>
-        {t("Year in review")}
-        <LockBadge feature="year_review" />
-      </button>
+      {enabled('year_review') && (
+        <button type="button" role="tab" aria-selected={view === 'year'} className={view === 'year' ? 'on' : ''} onClick={() => setView('year')}>
+          {t("Year in review")}
+          <LockBadge feature="year_review" />
+        </button>
+      )}
     </div>
   );
-  if (view === 'year')
+  if (view === 'year' && enabled('year_review'))
     return (
       <div className="page">
         {toggle}

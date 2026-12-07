@@ -13,7 +13,7 @@ const ord = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2
 const longDate = new Intl.DateTimeFormat(locale(), { weekday: 'long', day: 'numeric', month: 'long' });
 
 export function PaydaySettings() {
-  const { locked, openUpgrade } = usePremium();
+  const { locked, enabled, openUpgrade } = usePremium();
   const [settings, setSettings] = useMeta('payday', normalisePaydays);
   const { income_sources } = useData();
   const toast = useToast();
@@ -102,7 +102,7 @@ export function PaydaySettings() {
                   </select>
                 </label>
               </div>
-              <label className="check-row">
+              {enabled('auto_entries') && <label className="check-row">
                 <input
                   type="checkbox"
                   checked={p.auto && !locked('auto_entries')}
@@ -114,7 +114,7 @@ export function PaydaySettings() {
                   }
                 />
                 <span>{p.amount > 0 ? t("Log this pay as income automatically on payday") : t("Add the usual amount to log it automatically on payday")}</span>
-              </label>
+              </label>}
               <p className="muted small" style={{ margin: 0 }}>
                 {tx("Next: {0}", [<strong>{longDate.format(fromISODate(nextPayday(today(), p)))}</strong>])}
               </p>

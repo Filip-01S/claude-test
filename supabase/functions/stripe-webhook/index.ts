@@ -38,7 +38,11 @@ async function applySubscription(subId: string, userId?: string | null) {
   const periodEnd = (sub as unknown as { current_period_end?: number }).current_period_end ?? sub.items?.data?.[0]?.current_period_end;
   const active = ACTIVE.has(sub.status);
   const customer = typeof sub.customer === 'string' ? sub.customer : sub.customer.id;
+  const price = sub.items?.data?.[0]?.price;
   const patch = {
+    // Which plan: the price's kasa_tier metadata, else the price ids in Admin → Premium, else Plus.
+    premium_tier: await tierOf(price),
+    premium_interval: price?.recurring?.interval === 'year' ? 'year' : 'month',
     stripe_customer_id: customer,
     stripe_subscription_id: sub.id,
     stripe_status: statusOf(sub),
@@ -59,6 +63,16 @@ async function applySubscription(subId: string, userId?: string | null) {
     if (count) return;
   }
   console.warn('No profile matched subscription', sub.id);
+}
+async function tierOf(price?: Stripe.Price | null): Promise<'plus' | 'pro'> {
+  const meta = price?.metadata?.kasa_tier;
+  if (meta === 'plus' || meta === 'pro') return meta;
+  if (price?.id) {
+    const { data } = await db.from('app_settings').select('plans').eq('id', 1).maybeSingle();
+    const pro = data?.plans?.pro ?? {};
+    if (price.id === pro.monthly_price || price.id === pro.yearly_price) return 'pro';
+  }
+  return 'plus';
 }
 const update = (patch: Record<string, unknown>) => db.from('profiles').update(patch, { count: 'exact' });
 const UUID = /^[0-9a-f-]{36}$/;

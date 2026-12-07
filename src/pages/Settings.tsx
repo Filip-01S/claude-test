@@ -1,3 +1,4 @@
+import { AccentPicker } from '../components/AccentPicker';
 import { useState } from 'react';
 import { ImportSheet } from '../components/ImportSheet';
 import { PremiumCard, usePremium, LockBadge } from '../lib/premium';
@@ -28,7 +29,7 @@ export function Settings({ email, theme, setTheme, onPrivacy, onTerms }: { email
   const toast = useToast();
   const [confirmClear, setConfirmClear] = useState(false);
   const [importing, setImporting] = useState(false);
-  const { locked, openUpgrade } = usePremium();
+  const { locked, enabled, openUpgrade } = usePremium();
   const [deleting, setDeleting] = useState(false);
   const mfa = useMfa();
   const { legacy, profile } = useProfile();
@@ -69,6 +70,7 @@ export function Settings({ email, theme, setTheme, onPrivacy, onTerms }: { email
               </button>
             ))}
           </div>
+          <AccentPicker />
         </section>
         <section className="card appearance-row lang-row">
           <h3>{t("Language")}</h3>
@@ -90,6 +92,7 @@ export function Settings({ email, theme, setTheme, onPrivacy, onTerms }: { email
         </SettingsGroup>
 
         <SettingsGroup id="data" icon="download" title={t("Import & export")} sub={t("Bank statements in, CSV files out")}>
+          {enabled('import') && (
           <section className="card">
             <h3>{t("Import a bank statement")}</h3>
             <p className="muted small" style={{ marginTop: -4 }}>
@@ -100,6 +103,7 @@ export function Settings({ email, theme, setTheme, onPrivacy, onTerms }: { email
               <LockBadge feature="import" />
             </button>
           </section>
+          )}
           <section className="card">
             <h3>{t("Export")}</h3>
             <div className="stack">

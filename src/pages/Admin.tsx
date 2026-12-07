@@ -7,7 +7,8 @@ import { isAdminPage, supabase } from '../lib/supabase';
 import { MfaChallenge, TwoFactorSettings, useMfa } from '../components/TwoFactor';
 import { AdminInbox } from './AdminInbox';
 import { AdminPremium } from './AdminPremium';
-import { PreviewSwitch, usePremium } from '../lib/premium';
+import { PreviewSwitch, plansOf, usePremium, type Tier } from '../lib/premium';
+import { AdminAnnouncement, AdminFeatureSwitches, AdminRevenue, SignupTrend } from './AdminExtras';
 import { t, tx, locale, tp } from '../lib/i18n';
 
 /** One account as the admin sees it. Counts and dates only – never what anyone entered. */
@@ -31,6 +32,8 @@ interface Account {
   premium_until?: string | null;
   premium_source?: string | null;
   stripe_status?: string | null;
+  premium_tier?: Tier | null;
+  premium_interval?: 'month' | 'year' | null;
 }
 const hasPremium = (a: Account) => a.premium_source === 'lifetime' || (!!a.premium_until && Date.parse(a.premium_until) > Date.now());
 interface AuditRow {
@@ -41,7 +44,7 @@ interface AuditRow {
   target_email: string | null;
 }
 
-type Filter = 'all' | 'waiting' | 'approved' | 'declined' | 'admins';
+type Filter = 'all' | 'waiting' | 'approved' | 'declined' | 'admins' | 'premium';
 const statusOf = (a: Account) => (a.rejected ? 'declined' : a.approved ? 'approved' : 'waiting');
 const ago = (iso?: string | null) => {
   if (!iso) return t('never');
@@ -89,6 +92,21 @@ export function Admin() {
           </section>
         )}
         <PreviewSwitch />
+        <nav className="admin-nav" aria-label={t('Admin sections')}>
+          {[
+            ['admin-users', t('Accounts')],
+            ['admin-revenue', t('Revenue')],
+            ['premium-admin', t('Plans')],
+            ['admin-features', t('Feature switches')],
+            ['admin-announcement', t('Announcement')],
+            ['inbox', t('Messages')],
+            ['admin-activity', t('Activity')],
+          ].map(([id, label]) => (
+            <button key={id} type="button" className="chip" onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+              {label}
+            </button>
+          ))}
+        </nav>
       </div>
       <AdminBody />
     </>
@@ -105,6 +123,10 @@ function AdminBody() {
   const [q, setQ] = useState('');
   const [open, setOpen] = useState<Account | null>(null);
   const [busy, setBusy] = useState(false);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const { settings } = usePremium();
+  const plans = plansOf(settings);
+  const planName = (a: Account) => (settings?.plans ? plans[a.premium_tier ?? 'plus'].name : t('Premium'));
 
   const load = useCallback(async () => {
     const r = await supabase.rpc('admin_list_users');
@@ -147,6 +169,7 @@ function AdminBody() {
       approved: r.filter((a) => statusOf(a) === 'approved').length,
       declined: r.filter((a) => statusOf(a) === 'declined').length,
       admins: r.filter((a) => a.is_admin).length,
+      premium: r.filter(hasPremium).length,
       newThisMonth: r.filter((a) => new Date(a.created_at).getTime() > monthAgo).length,
       activeThisWeek: r.filter((a) => a.last_sign_in_at && Date.now() - new Date(a.last_sign_in_at).getTime() < 7 * 86_400_000).length,
     };
@@ -156,7 +179,7 @@ function AdminBody() {
     const t = q.trim().toLowerCase();
     return (rows ?? []).filter(
       (a) =>
-        (filter === 'all' || (filter === 'admins' ? a.is_admin : statusOf(a) === filter)) &&
+        (filter === 'all' || (filter === 'admins' ? a.is_admin : filter === 'premium' ? hasPremium(a) : statusOf(a) === filter)) &&
         (!t || `${a.email ?? ''} ${a.display_name ?? ''} ${a.admin_note ?? ''}`.toLowerCase().includes(t)),
     );
   }, [rows, filter, q]);
@@ -180,12 +203,41 @@ function AdminBody() {
     setBusy(false);
   }
 
+  /** The same action for every ticked account. */
+  async function bulk(fn: string, args: (a: Account) => Record<string, unknown>, label: string) {
+    const list = rows!.filter((a) => picked.has(a.id) && a.id !== me!.id);
+    if (!list.length || !confirm(tp(list.length, '{0} for {n} account?', '{0} for {n} accounts?').replace('{0}', label))) return;
+    setBusy(true);
+    let done = 0;
+    for (const a of list) {
+      const { error } = await supabase.rpc(fn, args(a));
+      if (error) {
+        toast({ text: errorText(error), error: true });
+        break;
+      }
+      done++;
+    }
+    if (done) toast({ text: t('Done for {0}', [done]) });
+    setPicked(new Set());
+    await load();
+    setBusy(false);
+  }
+  const pick = (id: string) =>
+    setPicked((p) => {
+      const n = new Set(p);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+
   async function exportCsv() {
-    const header = [t("Email"), t("Name"), t("Status"), t("Admin"), t("Signed up"), t("Last sign-in"), t("Email confirmed"), t("Entries"), t("Last active"), t("Note")];
+    const header = [t("Email"), t("Name"), t("Status"), t("Admin"), t("Signed up"), t("Last sign-in"), t("Email confirmed"), t("Entries"), t("Last active"), t("Plan"), t("Billing"), t("Until"), t("Note")];
     const data = rows!.map((a) => [
       a.email, a.display_name, statusOf(a), a.is_admin ? 'yes' : '', ukDate(a.created_at.slice(0, 10)),
       a.last_sign_in_at ? ukDate(a.last_sign_in_at.slice(0, 10)) : '', a.email_confirmed_at ? 'yes' : 'no',
-      a.entries ?? '', a.last_active ? ukDate(a.last_active) : '', a.admin_note,
+      a.entries ?? '', a.last_active ? ukDate(a.last_active) : '',
+      hasPremium(a) ? planName(a) : '', hasPremium(a) ? `${a.premium_source ?? ''}${a.premium_interval ? ` ${a.premium_interval}ly` : ''}${a.stripe_status ? ` (${a.stripe_status})` : ''}` : '',
+      a.premium_source === 'lifetime' ? 'life' : a.premium_until && hasPremium(a) ? ukDate(a.premium_until.slice(0, 10)) : '', a.admin_note,
     ]);
     await saveFile(`kasa-accounts-${new Date().toISOString().slice(0, 10)}.csv`, toCSV(header, data));
   }
@@ -199,13 +251,16 @@ function AdminBody() {
         {full && <div className="stat"><span className="label">{t("Active this week")}</span><span className="stat-value">{counts.activeThisWeek}</span></div>}
       </div>
 
+      <AdminRevenue rows={rows} />
+      <SignupTrend rows={rows} />
+
       {!full && (
         <p className="totals-check warn">
           {tx("Run {0} in Supabase to unlock sign-in details, notes, admin roles, deleting accounts and the activity log.", [<code>{t("supabase/migrations/003_admin_tools.sql")}</code>])}
         </p>
       )}
 
-      <section className="card">
+      <section className="card" id="admin-users">
         <div className="admin-tools">
           <input type="search" placeholder={t("Search name, email or note")} aria-label={t("Search accounts")} value={q} onChange={(e) => setQ(e.target.value)} />
           <div className="admin-tool-btns">
@@ -223,17 +278,46 @@ function AdminBody() {
           </div>
         </div>
         <div className="filter-chips" role="tablist">
-          {(['all', 'waiting', 'approved', 'declined', 'admins'] as Filter[]).map((f) => (
+          {(['all', 'waiting', 'approved', 'declined', 'admins', 'premium'] as Filter[]).map((f) => (
             <button key={f} type="button" role="tab" className={`chip${filter === f ? ' on' : ''}`} onClick={() => setFilter(f)}>
-              {t(f[0].toUpperCase() + f.slice(1))} <span className="chip-n">{counts[f]}</span>
+              {f === 'premium' ? t('Premium') : t(f[0].toUpperCase() + f.slice(1))} <span className="chip-n">{counts[f]}</span>
             </button>
           ))}
         </div>
+        {picked.size > 0 && (
+          <div className="bulk-bar" role="toolbar" aria-label={t('Ticked accounts')}>
+            <strong>{tp(picked.size, '{n} ticked', '{n} ticked')}</strong>
+            <button type="button" className="btn primary small" disabled={busy} onClick={() => void bulk('set_approval', (a) => ({ target: a.id, approve: true }), t('Approve'))}>
+              {t('Approve')}
+            </button>
+            <button type="button" className="btn ghost small" disabled={busy} onClick={() => void bulk('set_approval', (a) => ({ target: a.id, approve: false }), t('Decline'))}>
+              {t('Decline')}
+            </button>
+            {settings && (
+              <button type="button" className="btn ghost small" disabled={busy} onClick={() => void bulk('admin_set_premium', (a) => ({ target: a.id, days: 31, ...(settings.plans ? { tier: 'plus' } : {}) }), t('Give {0} for a month', [plans.plus.name]))}>
+                {t('Give {0} for a month', [plans.plus.name])}
+              </button>
+            )}
+            {settings?.plans && settings.plans.pro.enabled !== false && (
+              <button type="button" className="btn ghost small" disabled={busy} onClick={() => void bulk('admin_set_premium', (a) => ({ target: a.id, days: 31, tier: 'pro' }), t('Give {0} for a month', [plans.pro.name]))}>
+                {t('Give {0} for a month', [plans.pro.name])}
+              </button>
+            )}
+            <button type="button" className="link-btn small" onClick={() => setPicked(new Set())}>
+              {t('Clear')}
+            </button>
+          </div>
+        )}
 
         {shown.length ? (
           <ul className="list">
             {shown.map((a) => (
               <li key={a.id} className="admin-row">
+                {a.id !== me.id ? (
+                  <input type="checkbox" className="admin-pick" aria-label={t('Tick {0}', [a.email ?? ''])} checked={picked.has(a.id)} onChange={() => pick(a.id)} />
+                ) : (
+                  <span className="admin-pick" />
+                )}
                 <button type="button" className="row tappable admin-open" onClick={() => setOpen(a)}>
                   <span className={`dot status-${statusOf(a)}`} aria-hidden="true" />
                   <span className="row-main">
@@ -241,7 +325,7 @@ function AdminBody() {
                       {a.display_name || a.email}
                       {a.is_admin && <span className="pill save" style={{ marginLeft: 8 }}>{t("admin")}</span>}
                       {a.id === me.id && <span className="pill" style={{ marginLeft: 6 }}>{t("you")}</span>}
-                      {hasPremium(a) && <span className="pill premium-pill" style={{ marginLeft: 6 }}>{t("Premium")}</span>}
+                      {hasPremium(a) && <span className={`pill premium-pill ${a.premium_tier ?? 'plus'}`} style={{ marginLeft: 6 }}>{planName(a)}{a.stripe_status === 'past_due' ? ' !' : ''}</span>}
                     </span>
                     <span className="row-sub">
                       {a.display_name ? `${a.email} · ` : ''}
@@ -265,11 +349,13 @@ function AdminBody() {
       </section>
 
       <AdminPremium />
+      <AdminFeatureSwitches />
+      <AdminAnnouncement />
 
       <AdminInbox emailOf={(id) => rows.find((r) => r.id === id)?.email ?? t("deleted account")} />
 
       {full && (
-        <section className="card">
+        <section className="card" id="admin-activity">
           <h3>{t("Activity")}</h3>
           {audit.length ? (
             <ul className="list audit">
@@ -326,7 +412,14 @@ function AccountSheet({
   const [deleting, setDeleting] = useState(false);
   const self = a.id === me;
   const st = statusOf(a);
-  const premiumReady = !!usePremium().settings;
+  const { settings } = usePremium();
+  const premiumReady = !!settings;
+  const plans = plansOf(settings);
+  const tiered = !!settings?.plans;
+  const proOn = tiered && settings!.plans!.pro.enabled !== false;
+  const [tier, setTier] = useState<Tier>(a.premium_tier ?? 'plus');
+  const give = (extra: Record<string, unknown>) => ({ target: a.id, ...extra, ...(tiered ? { tier } : {}) });
+  const name = tiered ? plans[a.premium_tier ?? 'plus'].name : t('Premium');
 
   return (
     <Sheet title={a.display_name || a.email || t("Account")} onClose={onClose}>
@@ -377,22 +470,38 @@ function AccountSheet({
               {t('Premium')}:{' '}
               <span className="muted">
                 {a.premium_source === 'lifetime'
-                  ? t('for life')
+                  ? `${name} · ${t('for life')}`
                   : hasPremium(a)
-                    ? t('until {0}', [ukDate(a.premium_until!.slice(0, 10))]) + (a.premium_source === 'stripe' ? ` · Stripe (${a.stripe_status ?? ''})` : '')
+                    ? `${name} · ` +
+                      t('until {0}', [ukDate(a.premium_until!.slice(0, 10))]) +
+                      (a.premium_source === 'stripe' ? ` · Stripe, ${a.premium_interval === 'year' ? t('yearly') : t('monthly')} (${a.stripe_status ?? ''})` : '')
                     : t('none')}
               </span>
             </p>
+            {proOn && a.premium_source !== 'stripe' && (
+              <div className="segmented small" role="radiogroup" aria-label={t('Plan')}>
+                {(['plus', 'pro'] as Tier[]).map((k) => (
+                  <button key={k} type="button" role="radio" aria-checked={tier === k} className={tier === k ? 'on' : ''} onClick={() => setTier(k)}>
+                    {plans[k].name}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="admin-actions">
-              <button type="button" className="btn ghost small" disabled={busy} onClick={() => void call('admin_set_premium', { target: a.id, days: 31 }, t('Premium given'))}>
+              <button type="button" className="btn ghost small" disabled={busy || a.premium_source === 'lifetime'} onClick={() => void call('admin_set_premium', give({ days: 31 }), t('Premium given'))}>
                 {t('+1 month')}
               </button>
-              <button type="button" className="btn ghost small" disabled={busy} onClick={() => void call('admin_set_premium', { target: a.id, days: 365 }, t('Premium given'))}>
+              <button type="button" className="btn ghost small" disabled={busy || a.premium_source === 'lifetime'} onClick={() => void call('admin_set_premium', give({ days: 365 }), t('Premium given'))}>
                 {t('+1 year')}
               </button>
-              <button type="button" className="btn ghost small" disabled={busy || a.premium_source === 'lifetime'} onClick={() => void call('admin_set_premium', { target: a.id, lifetime: true }, t('Premium given'))}>
+              <button type="button" className="btn ghost small" disabled={busy || (a.premium_source === 'lifetime' && (a.premium_tier ?? 'plus') === tier)} onClick={() => void call('admin_set_premium', give({ lifetime: true }), t('Premium given'))}>
                 {t('For life')}
               </button>
+              {tiered && hasPremium(a) && a.premium_source !== 'stripe' && (a.premium_tier ?? 'plus') !== tier && (
+                <button type="button" className="btn ghost small" disabled={busy} onClick={() => void call('admin_set_tier', { target: a.id, tier }, t('Plan changed'))}>
+                  {t('Switch to {0}', [plans[tier].name])}
+                </button>
+              )}
               {hasPremium(a) && a.premium_source !== 'stripe' && (
                 <button type="button" className="btn ghost small" disabled={busy} onClick={() => void call('admin_set_premium', { target: a.id }, t('Premium removed'))}>
                   {t('Remove')}

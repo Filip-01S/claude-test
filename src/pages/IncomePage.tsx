@@ -1,4 +1,4 @@
-import { LockBadge } from '../lib/premium';
+import { LockBadge, PremiumTeaser, usePremium } from '../lib/premium';
 import { useState } from 'react';
 import type { EntryTarget } from '../components/EntrySheet';
 import { Transactions } from './Transactions';
@@ -17,23 +17,36 @@ export function IncomePage({ onEdit }: { onEdit: (e: EntryTarget) => void }) {
       return 'entries';
     }
   });
+  const { enabled, locked } = usePremium();
+  const shown = view === 'invoices' && !enabled('invoices') ? 'entries' : view === 'ious' && !enabled('ious') ? 'entries' : view;
   return (
     <>
       <div className="page" style={{ paddingBottom: 0 }}>
+        {(enabled('invoices') || enabled('ious')) && (
         <div className="segmented income-tabs" role="tablist">
-          <button type="button" role="tab" aria-selected={view === 'entries'} className={view === 'entries' ? 'on' : ''} onClick={() => setView('entries')}>
+          <button type="button" role="tab" aria-selected={shown === 'entries'} className={shown === 'entries' ? 'on' : ''} onClick={() => setView('entries')}>
             {t('Income')}
           </button>
-          <button type="button" role="tab" aria-selected={view === 'invoices'} className={view === 'invoices' ? 'on' : ''} onClick={() => setView('invoices')}>
-            {t('Invoices')}
-            <LockBadge feature="invoices" />
-          </button>
-          <button type="button" role="tab" aria-selected={view === 'ious'} className={view === 'ious' ? 'on' : ''} onClick={() => setView('ious')}>
-            {t('IOUs')}
-          </button>
+          {enabled('invoices') && (
+            <button type="button" role="tab" aria-selected={shown === 'invoices'} className={shown === 'invoices' ? 'on' : ''} onClick={() => setView('invoices')}>
+              {t('Invoices')}
+              <LockBadge feature="invoices" />
+            </button>
+          )}
+          {enabled('ious') && (
+            <button type="button" role="tab" aria-selected={shown === 'ious'} className={shown === 'ious' ? 'on' : ''} onClick={() => setView('ious')}>
+              {t('IOUs')}
+              <LockBadge feature="ious" />
+            </button>
+          )}
         </div>
+        )}
       </div>
-      {view === 'entries' ? <Transactions kind="income" onEdit={onEdit} /> : <div className="page">{view === 'invoices' ? <Invoices /> : <Ious />}</div>}
+      {shown === 'entries' ? (
+        <Transactions kind="income" onEdit={onEdit} />
+      ) : (
+        <div className="page">{shown === 'invoices' ? <Invoices /> : locked('ious') ? <PremiumTeaser feature="ious" /> : <Ious />}</div>
+      )}
     </>
   );
 }

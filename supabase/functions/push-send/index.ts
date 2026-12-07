@@ -27,16 +27,23 @@ export async function sendDue(db: SupabaseClient, send: Sender, now = new Date()
   if (error) throw error;
   if (!due?.length) return { sent: 0, skipped: 0, removed: 0 };
 
-  // Respect the paywall: if notifications are Premium, only Premium accounts get them.
-  const { data: settings } = await db.from('app_settings').select('paywall_enabled, admin_bypass, premium_features').eq('id', 1).maybeSingle();
-  const gated = !!settings?.paywall_enabled && (settings.premium_features as string[]).includes('notifications');
+  // Respect the paywall: if notifications need a plan, only accounts on that plan get them.
+  // (select * so this works before and after the plans migration, 011.)
+  const { data: settings } = await db.from('app_settings').select('*').eq('id', 1).maybeSingle();
+  const tiers = (settings?.feature_tiers ?? null) as Record<string, string> | null;
+  const needs = tiers ? tiers.notifications : (settings?.premium_features as string[] | undefined)?.includes('notifications') ? 'plus' : undefined;
+  const switchedOff = ((settings?.disabled_features ?? []) as string[]).includes('notifications');
+  const gated = !!settings?.paywall_enabled && !!needs;
   const users = [...new Set(due.map((d) => d.user_id as string))];
-  const allowed = new Set<string>(users);
-  if (gated) {
-    const { data: profiles } = await db.from('profiles').select('id, premium_until, premium_source, is_admin').in('id', users);
+  const allowed = new Set<string>(switchedOff ? [] : users);
+  if (gated && !switchedOff) {
+    const { data: profiles } = await db.from('profiles').select('*').in('id', users);
     allowed.clear();
-    for (const p of profiles ?? [])
-      if (p.premium_source === 'lifetime' || (p.premium_until && Date.parse(p.premium_until) > now.getTime()) || (p.is_admin && settings!.admin_bypass)) allowed.add(p.id);
+    for (const p of profiles ?? []) {
+      const paid = p.premium_source === 'lifetime' || (p.premium_until && Date.parse(p.premium_until) > now.getTime());
+      const tier = p.is_admin && settings!.admin_bypass ? 'pro' : paid ? (p.premium_tier ?? 'plus') : null;
+      if (tier && (needs === 'plus' || tier === 'pro')) allowed.add(p.id);
+    }
   }
   const { data: subs } = await db.from('push_subscriptions').select('id, user_id, endpoint, p256dh, auth').in('user_id', users);
 

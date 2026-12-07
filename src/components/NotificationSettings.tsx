@@ -8,7 +8,7 @@ import { errorText, useToast } from './ui';
 /** Settings: phone notifications for bills, payday and overdue invoices. */
 export function NotificationSettings() {
   const [prefs, setPrefs] = useMeta('notify_prefs', normaliseNotify);
-  const { locked, openUpgrade } = usePremium();
+  const { locked, enabled, openUpgrade } = usePremium();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const support = pushSupport();
@@ -33,6 +33,7 @@ export function NotificationSettings() {
   }
   const set = (p: Partial<NotifyPrefs>) => void setPrefs({ ...prefs, ...p }).catch((e) => toast({ text: errorText(e), error: true }));
 
+  if (!enabled('notifications')) return null;
   return (
     <section className="card" id="notifications">
       <div className="setting-row">

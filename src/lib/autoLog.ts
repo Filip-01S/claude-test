@@ -49,11 +49,11 @@ export function useAutoLog() {
   const [pot, setPot] = useMeta('bills_pot', normaliseBillsPot);
   const toast = useToast();
   const ran = useRef(false);
-  const { locked, ready } = usePremium();
+  const { locked, enabled, ready } = usePremium();
 
   useEffect(() => {
     if (ran.current || data.loading || data.error) return;
-    if (!ready || locked('auto_entries')) return;
+    if (!ready || locked('auto_entries') || !enabled('auto_entries')) return;
     ran.current = true;
     void (async () => {
       const tt = today();

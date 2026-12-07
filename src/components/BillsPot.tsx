@@ -16,8 +16,8 @@ export function BillsPotCard() {
   const toast = useToast();
   const [amount, setAmount] = useState('');
   const st = potStatus(bills, pot, today());
-  const { locked } = usePremium();
-  if (!st.items.length && !pot.enabled) return null;
+  const { locked, enabled } = usePremium();
+  if ((!st.items.length && !pot.enabled) || !enabled('bills_pot')) return null;
   if (locked('bills_pot')) return <PremiumTeaser feature="bills_pot" compact />;
 
   const save = (next: BillsPot, msg: string) =>

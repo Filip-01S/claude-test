@@ -23,8 +23,8 @@ export function PriceRiseAlerts() {
   const { bills, update } = useData();
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
-  const { locked } = usePremium();
-  if (!fresh.length || locked('price_rises')) return null;
+  const { locked, enabled } = usePremium();
+  if (!fresh.length || locked('price_rises') || !enabled('price_rises')) return null;
 
   async function updateBill(r: PriceRise, billId: string) {
     setBusy(r.id);
