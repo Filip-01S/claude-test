@@ -253,10 +253,10 @@ function Shell({ email, theme, setTheme, onPrivacy, onTerms }: { email: string; 
       <input ref={primer} className="kb-primer" inputMode="decimal" aria-hidden="true" tabIndex={-1} />
 
       <aside className="sidebar">
-        <div className="brand">
+        <a className="brand" href={`${import.meta.env.BASE_URL}welcome/`} title={t('Kasa website')}>
           <img src={`${import.meta.env.BASE_URL}pwa-192.png`} alt="" width={32} height={32} />
           <Wordmark />
-        </div>
+        </a>
         {ready && (
           <button type="button" className="btn gradient side-add" onClick={openQuickAdd}>
             <Icon name="plus" size={18} />{' '}{t("Add entry")}

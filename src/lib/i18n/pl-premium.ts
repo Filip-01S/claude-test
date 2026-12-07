@@ -139,4 +139,5 @@ export const plPremium: Record<string, string | string[]> = {
   "Open the app": "Otwórz aplikację",
   "Enter your two-factor code": "Wpisz kod logowania dwuetapowego",
   "Open your authenticator app and type the 6-digit code for Kasa.": "Otwórz aplikację uwierzytelniającą i wpisz 6-cyfrowy kod dla Kasy.",
+  "Kasa website": "Strona Kasy",
 };
