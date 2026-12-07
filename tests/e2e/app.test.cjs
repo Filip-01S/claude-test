@@ -628,6 +628,16 @@ async function test(name, fn) {
     await p2.click('.bulk-bar button:has-text("Give Pro for a month")');
     await p2.waitForSelector('.bulk-bar', { state: 'detached' });
     ok(m2.rpcCalls.some((r) => r.fn === 'admin_set_premium' && r.args.target === 'p3' && r.args.tier === 'pro'), 'accounts: bulk give Pro');
+    // A Stripe subscriber's billing: invoices, refund, cancel at period end.
+    await p2.click('.admin-open:has-text("Sam")');
+    await p2.waitForSelector('#admin-stripe .admin-invoices li');
+    ok(/£59\.99\/year/.test(await p2.textContent('#admin-stripe')), 'stripe: subscription and price shown');
+    await p2.click('#admin-stripe button:has-text("Refund")');
+    await p2.waitForFunction(() => document.body.textContent.includes('Refunded'));
+    ok(m2.adminBilling.calls.some((c) => c.action === 'refund' && c.invoice === 'in_1' && c.target === 'p2'), 'stripe: refund sent for that invoice');
+    await p2.click('#admin-stripe button:has-text("Cancel at period end")');
+    await p2.waitForSelector('#admin-stripe button:has-text("Undo cancel")');
+    ok(m2.adminBilling.calls.some((c) => c.action === 'cancel' && !c.now), 'stripe: cancel at period end');
     ok(errs2.length === 0, `admin plans: no console errors ${errs2.join(' | ')}`);
     await c2.close();
   });

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { errorText, useToast } from '../components/ui';
 import { PREMIUM_FEATURES, money, plansOf, usePremium, type AppSettings, type Tier } from '../lib/premium';
 import { supabase } from '../lib/supabase';
-import { locale, t, tp } from '../lib/i18n';
+import { lang, locale, t, tp } from '../lib/i18n';
 
 /** The account fields the overview needs (from admin_list_users). */
 export interface AccountLite {
@@ -308,4 +308,145 @@ export function AdminGrowth() {
       </button>
     </section>
   );
+}
+
+interface StripeDetails {
+  customer: string | null;
+  subscription: {
+    id: string;
+    status: string;
+    cancel_at_period_end: boolean;
+    cancel_at: number | null;
+    period_end: number | null;
+    amount: number | null;
+    currency: string;
+    interval: string | null;
+  } | null;
+  invoices: { id: string; number: string | null; created: number; amount_paid: number; total: number; currency: string; status: string | null; url: string | null }[];
+}
+
+const ADMIN_BILLING = (import.meta.env?.VITE_ADMIN_BILLING_FUNCTION as string | undefined)?.trim() || 'admin-billing';
+
+async function adminBilling(body: Record<string, unknown>): Promise<{ data?: unknown; error?: string }> {
+  try {
+    const { data, error } = await supabase.functions.invoke(ADMIN_BILLING, { body });
+    if (!error) return { data };
+    const ctx = (error as { context?: Response }).context;
+    const out = ctx && typeof ctx.json === 'function' ? await ctx.json().catch(() => null) : null;
+    return { error: (out?.error as string) ?? 'unavailable' };
+  } catch {
+    return { error: 'unavailable' };
+  }
+}
+
+function billingError(code: string) {
+  switch (code) {
+    case 'key_permissions': return t('The Stripe key needs more permissions – see docs/stripe-setup.md.');
+    case 'already_refunded': return t('That payment was already refunded.');
+    case 'nothing_paid': return t('Nothing was paid on that invoice.');
+    case 'not_admin': return t('Sign in with two-factor to do this.');
+    default: return t('Stripe couldn’t be reached. Is the admin-billing function deployed?');
+  }
+}
+
+const cash = (pence: number, cur: string) =>
+  new Intl.NumberFormat(locale(), { style: 'currency', currency: cur.toUpperCase() }).format(pence / 100);
+const day = (s: number) => new Date(s * 1000).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' });
+
+/** One subscriber's Stripe billing (Admin → account): invoices, refund, cancel. Billing only, never entries. */
+export function AdminStripe({ target, email }: { target: string; email: string | null }) {
+  const toast = useToast();
+  const [d, setD] = useState<StripeDetails | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = async () => {
+    const r = await adminBilling({ action: 'details', target });
+    if (r.error) setErr(r.error);
+    else {
+      setErr(null);
+      setD(r.data as StripeDetails);
+    }
+  };
+  useEffect(() => {
+    void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [target]);
+
+  const act = async (body: Record<string, unknown>, ask: string, ok: string) => {
+    if (!confirm(ask)) return;
+    setBusy(true);
+    const r = await adminBilling({ ...body, target });
+    setBusy(false);
+    if (r.error) return toast({ text: billingError(r.error), error: true });
+    toast({ text: ok });
+    void load();
+  };
+
+  if (err) return <p className="muted small" id="admin-stripe" style={{ margin: 0 }}>{billingError(err)}</p>;
+  if (!d) return <p className="muted small" id="admin-stripe" style={{ margin: 0 }}>{t('Loading Stripe details…')}</p>;
+  if (!d.customer) return null;
+  const s = d.subscription;
+  const live = s && !['canceled', 'incomplete_expired'].includes(s.status);
+
+  return (
+    <div className="admin-stripe" id="admin-stripe">
+      {s && (
+        <p className="small" style={{ margin: 0 }}>
+          <strong>{t('Stripe')}:</strong> {s.status}
+          {s.amount !== null && ` · ${cash(s.amount, s.currency)}/${s.interval === 'year' ? t('year') : t('month')}`}
+          {s.period_end && live && ` · ${s.cancel_at_period_end ? t('ends {0}', [day(s.period_end)]) : t('renews {0}', [day(s.period_end)])}`}
+        </p>
+      )}
+      {live && (
+        <div className="admin-actions">
+          {s!.cancel_at_period_end ? (
+            <button type="button" className="btn ghost small" disabled={busy} onClick={() => void act({ action: 'resume' }, t('Keep {0}’s subscription going?', [email ?? '']), t('Subscription resumed'))}>
+              {t('Undo cancel')}
+            </button>
+          ) : (
+            <button type="button" className="btn ghost small" disabled={busy} onClick={() => void act({ action: 'cancel' }, t('Cancel {0}’s subscription at the end of this period?', [email ?? '']), t('Subscription will end'))}>
+              {t('Cancel at period end')}
+            </button>
+          )}
+          <button type="button" className="btn ghost small danger-text" disabled={busy} onClick={() => void act({ action: 'cancel', now: true }, t('Cancel {0}’s subscription now? Premium ends straight away.', [email ?? '']), t('Subscription cancelled'))}>
+            {t('Cancel now')}
+          </button>
+        </div>
+      )}
+      {d.invoices.length > 0 && (
+        <ul className="admin-invoices">
+          {d.invoices.map((i) => (
+            <li key={i.id}>
+              <span>
+                {day(i.created)} · {cash(i.total, i.currency)} <span className="muted">{i.status ?? ''}</span>
+              </span>
+              <span className="admin-actions" style={{ margin: 0 }}>
+                {i.url && (
+                  <a className="btn ghost small" href={i.url} target="_blank" rel="noreferrer">
+                    {t('View')}
+                  </a>
+                )}
+                {i.amount_paid > 0 && (
+                  <button type="button" className="btn ghost small" disabled={busy} onClick={() => void act({ action: 'refund', invoice: i.id }, t('Refund {0} to {1}?', [cash(i.amount_paid, i.currency), email ?? '']), t('Refunded'))}>
+                    {t('Refund')}
+                  </button>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Emails through the send-email function (Resend), e.g. "your account is ready". Only once the
+ * VITE_EMAILS build variable is on, so nothing is called before the function is deployed.
+ * Never blocks or fails the admin action it follows.
+ */
+export function sendEmail(body: { kind: 'approved'; target: string } | { kind: 'reply'; message: string }) {
+  if (!import.meta.env?.VITE_EMAILS) return;
+  void supabase.functions.invoke('send-email', { body: { ...body, lang: lang() } }).catch(() => undefined);
 }

@@ -67,6 +67,21 @@ async function mockSupabase(ctx, { db = sampleDb(), meta = {}, profile, adminToo
     const out = billing.reply(body.action);
     r.fulfill({ status: out.status, headers: cors, contentType: 'application/json', body: JSON.stringify(out.body) });
   });
+  // admin-billing Edge Function: a subscriber's Stripe details; refund / cancel / resume.
+  const adminBilling = { calls: [], sub: { id: 'sub_1', status: 'active', cancel_at_period_end: false, cancel_at: null, period_end: Math.floor(Date.now() / 1000) + 30 * 86400, amount: 5999, currency: 'gbp', interval: 'year' } };
+  await ctx.route(`${SUPA}/functions/v1/admin-billing`, (r) => {
+    const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
+    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 200, headers: cors, body: 'ok' });
+    const body = JSON.parse(r.request().postData() || '{}');
+    adminBilling.calls.push(body);
+    const sub = adminBilling.sub;
+    if (body.action === 'cancel') { if (body.now) sub.status = 'canceled'; else sub.cancel_at_period_end = true; }
+    if (body.action === 'resume') sub.cancel_at_period_end = false;
+    const out = body.action === 'details'
+      ? { customer: 'cus_1', subscription: sub, invoices: [{ id: 'in_1', number: 'K-0001', created: Math.floor(Date.now() / 1000) - 86400, amount_paid: 5999, total: 5999, currency: 'gbp', status: 'paid', url: 'https://invoice.stripe.com/i/test' }] }
+      : body.action === 'refund' ? { ok: true, amount: 5999, currency: 'gbp' } : { ok: true };
+    r.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify(out) });
+  });
   // Storage (receipt photos): files kept in memory, keyed by "bucket/path".
   // supabase-js sends Blobs as multipart form data: keep just the file part.
   const fileOf = (buf, type) => {
@@ -189,7 +204,7 @@ async function mockSupabase(ctx, { db = sampleDb(), meta = {}, profile, adminToo
     if (meth === 'DELETE') { const gone = idEq === 'not.is.null' ? db[table] : db[table].filter((x) => x.id === idEq); db[table] = idEq === 'not.is.null' ? [] : db[table].filter((x) => x.id !== idEq); return send(gone); }
     return route.fulfill({ status: 405 });
   });
-  return { db, session, authPuts, net, rpcCalls, signups, mfaCalls, billing, storage };
+  return { db, session, authPuts, net, rpcCalls, signups, mfaCalls, billing, storage, adminBilling };
 }
 /** Settings as they are after migration 011: Plus and Pro, monthly and yearly. */
 function withPlans(db, extra = {}) {

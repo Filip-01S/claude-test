@@ -118,6 +118,7 @@ export function Privacy({ onBack, onTerms }: { onBack: () => void; onTerms?: () 
             <li>{tx("{0} (Supabase, Inc.) provides sign-in and the database. It stores your account and everything you enter, and keeps technical logs.", [<strong>{t("Supabase")}</strong>])}</li>
             <li>{tx("{0} (GitHub, Inc.) serves the app's files. Like any web host, it logs technical information such as IP addresses.", [<strong>{t("GitHub Pages")}</strong>])}</li>
             <li>{tx("{0} (Stripe Payments Europe / Stripe, Inc.) takes payment if you subscribe to Premium. Stripe handles your card details – we never see them – and is itself responsible for the payment data it must keep by law. We receive your Stripe customer and subscription ids and whether your subscription is active.", [<strong>{t("Stripe")}</strong>])}</li>
+            {import.meta.env.VITE_EMAILS && <li>{tx("{0} (Resend, Inc.) sends our emails, such as telling you your account is ready or that we replied to your message. It sees your email address and the email's text, never your entries.", [<strong>{t("Resend")}</strong>])}</li>}
             <li>{tx("{0} publishes the exchange rates Kasa uses when you enter an amount in złoty. Your device asks the NBP's public website for the pound rate on a date – nothing about you or your money is sent, though like any website it sees your IP address.", [<strong>{t("Narodowy Bank Polski (NBP)")}</strong>])}</li>
           </ul>
           <p>

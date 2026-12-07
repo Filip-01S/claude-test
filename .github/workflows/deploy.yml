@@ -38,6 +38,9 @@ jobs:
           VITE_VAPID_PUBLIC_KEY: ${{ vars.VITE_VAPID_PUBLIC_KEY }}
           # Address of the stripe-billing Edge Function, if Supabase gave it another name.
           VITE_BILLING_FUNCTION: ${{ vars.VITE_BILLING_FUNCTION }}
+          # Turn on emails once send-email is deployed (docs/emails-setup.md); admin-billing's name if changed.
+          VITE_EMAILS: ${{ vars.VITE_EMAILS }}
+          VITE_ADMIN_BILLING_FUNCTION: ${{ vars.VITE_ADMIN_BILLING_FUNCTION }}
           # Served from https://<user>.github.io/<repo>/
           VITE_BASE: /${{ github.event.repository.name }}/
         run: |

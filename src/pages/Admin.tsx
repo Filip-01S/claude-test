@@ -8,7 +8,7 @@ import { MfaChallenge, TwoFactorSettings, useMfa } from '../components/TwoFactor
 import { AdminInbox } from './AdminInbox';
 import { AdminPremium } from './AdminPremium';
 import { PreviewSwitch, plansOf, usePremium, type Tier } from '../lib/premium';
-import { AdminAnnouncement, AdminFeatureSwitches, AdminGrowth, AdminRevenue, SignupTrend } from './AdminExtras';
+import { AdminAnnouncement, AdminFeatureSwitches, AdminGrowth, AdminRevenue, AdminStripe, SignupTrend, sendEmail } from './AdminExtras';
 import { t, tx, locale, tp } from '../lib/i18n';
 
 /** One account as the admin sees it. Counts and dates only – never what anyone entered. */
@@ -154,7 +154,10 @@ function AdminBody() {
     setBusy(true);
     const { error } = await supabase.rpc(fn, args);
     if (error) toast({ text: errorText(error), error: true });
-    else toast({ text: ok });
+    else {
+      toast({ text: ok });
+      if (fn === 'set_approval' && args.approve === true) sendEmail({ kind: 'approved', target: String(args.target) });
+    }
     await load();
     setBusy(false);
     return !error;
@@ -197,6 +200,7 @@ function AdminBody() {
         toast({ text: errorText(error), error: true });
         break;
       }
+      sendEmail({ kind: 'approved', target: a.id });
     }
     toast({ text: t("Approved {0}", [waiting.length]) });
     await load();
@@ -509,7 +513,7 @@ function AccountSheet({
                 </button>
               )}
             </div>
-            {a.premium_source === 'stripe' && <p className="muted small" style={{ margin: 0 }}>{t('Paid through Stripe – refunds and cancellations are done in your Stripe dashboard.')}</p>}
+            {full && (a.premium_source === 'stripe' || !!a.stripe_status) && <AdminStripe target={a.id} email={a.email} />}
           </div>
         )}
 
