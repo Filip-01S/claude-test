@@ -28,7 +28,7 @@ export function Terms({ onBack, onPrivacy }: { onBack: () => void; onPrivacy?: (
           <h2>{t("2. Who can use Kasa")}</h2>
           <ul>
             <li>{t("You must be 18 or over and use Kasa for your own personal finances, not for a business you run for others.")}</li>
-            <li>{t("Accounts are approved by hand. We can decline a request without giving a reason.")}</li>
+            <li>{t("We may approve accounts by hand, and can decline or close an account without giving a reason.")}</li>
             <li>{t("Keep your sign-in details safe and don't share your account. Tell us straight away if you think someone else has used it.")}</li>
           </ul>
         </section>

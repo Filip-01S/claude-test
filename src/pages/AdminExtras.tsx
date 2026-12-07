@@ -266,6 +266,38 @@ export function AdminAnnouncement() {
 }
 
 /** Referral reward and gift codes (migration 015). */
+/** Admin → Accounts: approve new accounts automatically, or by hand (migration 016). */
+export function AdminSignups({ onChange }: { onChange?: () => void }) {
+  const { settings, reload } = usePremium();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  if (!settings || settings.open_signups === undefined) return null;
+  const open = settings.open_signups;
+  async function flip() {
+    if (!open && !confirm(t('Let anyone create an account without waiting? Everyone waiting now is approved too (not anyone you declined).'))) return;
+    setBusy(true);
+    const { data, error } = await supabase.rpc('admin_set_open_signups', { open: !open });
+    setBusy(false);
+    if (error) return toast({ text: errorText(error), error: true });
+    await reload();
+    onChange?.();
+    toast({ text: open ? t('New accounts now wait for approval') : Number(data) > 0 ? t('Sign-ups open – {0} waiting approved', [Number(data)]) : t('Sign-ups open') });
+  }
+  return (
+    <section className="card" id="admin-signups">
+      <div className="setting-row">
+        <div className="text">
+          <strong>{t('Open sign-ups')}</strong>
+          <span className="muted small">
+            {open ? t('Anyone can create an account and start straight away. You can still decline or revoke any account.') : t('New accounts wait until you approve them.')}
+          </span>
+        </div>
+        <button type="button" role="switch" aria-checked={open} aria-label={t('Open sign-ups')} disabled={busy} className={`switch${open ? ' on' : ''}`} onClick={() => void flip()} />
+      </div>
+    </section>
+  );
+}
+
 export function AdminGrowth() {
   const { settings, reload } = usePremium();
   const toast = useToast();

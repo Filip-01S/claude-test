@@ -8,7 +8,7 @@ import { MfaChallenge, TwoFactorSettings, useMfa } from '../components/TwoFactor
 import { AdminInbox } from './AdminInbox';
 import { AdminPremium } from './AdminPremium';
 import { PreviewSwitch, plansOf, usePremium, type Tier } from '../lib/premium';
-import { AdminAnnouncement, AdminFeatureSwitches, AdminGrowth, AdminRevenue, AdminStripe, SignupTrend, sendEmail } from './AdminExtras';
+import { AdminAnnouncement, AdminFeatureSwitches, AdminGrowth, AdminRevenue, AdminSignups, AdminStripe, SignupTrend, sendEmail } from './AdminExtras';
 import { t, tx, locale, tp } from '../lib/i18n';
 
 /** One account as the admin sees it. Counts and dates only – never what anyone entered. */
@@ -263,6 +263,8 @@ function AdminBody() {
           {tx("Run {0} in Supabase to unlock sign-in details, notes, admin roles, deleting accounts and the activity log.", [<code>{t("supabase/migrations/003_admin_tools.sql")}</code>])}
         </p>
       )}
+
+      <AdminSignups onChange={() => void load()} />
 
       <section className="card" id="admin-users">
         <div className="admin-tools">
