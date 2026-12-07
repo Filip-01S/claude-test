@@ -106,7 +106,7 @@ Deno.serve(async (req) => {
 
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
-    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', 'Idempotency-Key': `kasa-${kind}-${target || message}-${Date.now() >> 16}` },
+    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', 'Idempotency-Key': `kasa-${kind}-${target || message}-${Math.floor(Date.now() / 600_000)}` },
     body: JSON.stringify({ from: env('EMAIL_FROM') || 'Kasa <onboarding@resend.dev>', to: [to], subject, html }),
   });
   if (!res.ok) {

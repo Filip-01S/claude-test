@@ -50,6 +50,18 @@ select cron.schedule(
 );
 ```
 
+**Optional, recommended:** stop anyone else from triggering it. Add a secret `PUSH_SECRET` (any long random text) in Edge Functions → Secrets, then schedule it with that text in a header instead:
+
+```sql
+select cron.unschedule('kasa-push-send');
+select cron.schedule(
+  'kasa-push-send',
+  '*/10 * * * *',
+  $$ select net.http_post(url := 'https://YOUR-PROJECT.supabase.co/functions/v1/push-send', body := '{}'::jsonb,
+       headers := jsonb_build_object('Content-Type', 'application/json', 'x-kasa-secret', 'THE-SAME-TEXT')) $$
+);
+```
+
 To stop it later, run:
 
 ```sql

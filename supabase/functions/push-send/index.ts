@@ -77,7 +77,10 @@ export async function sendDue(db: SupabaseClient, send: Sender, now = new Date()
 if (import.meta.main) {
   webpush.setVapidDetails(Deno.env.get('VAPID_SUBJECT') ?? 'mailto:admin@example.com', Deno.env.get('VAPID_PUBLIC_KEY') ?? '', Deno.env.get('VAPID_PRIVATE_KEY') ?? '');
   const db = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '', { auth: { persistSession: false } });
-  Deno.serve(async () => {
+  Deno.serve(async (req) => {
+    // Optional: with a PUSH_SECRET secret set, only calls carrying it (the scheduled job) run.
+    const secret = Deno.env.get('PUSH_SECRET');
+    if (secret && req.headers.get('x-kasa-secret') !== secret) return new Response('Forbidden', { status: 403 });
     try {
       const r = await sendDue(db, (sub, payload) => webpush.sendNotification(sub, payload, { TTL: 6 * 3600, urgency: 'normal' }));
       return new Response(JSON.stringify(r), { headers: { 'Content-Type': 'application/json' } });
