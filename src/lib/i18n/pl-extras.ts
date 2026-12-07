@@ -230,4 +230,13 @@ export const plExtras: Record<string, string | string[]> = {
   "Sign-ups open – {0} waiting approved": "Rejestracja otwarta – zatwierdzono oczekujących: {0}",
   "Sign-ups open": "Rejestracja otwarta",
   "We may approve accounts by hand, and can decline or close an account without giving a reason.": "Możemy zatwierdzać konta ręcznie oraz odrzucić lub zamknąć konto bez podania przyczyny.",
+  "Emails are not set up: add RESEND_API_KEY to the send-email function secrets in Supabase.": "E-maile nie są skonfigurowane: dodaj RESEND_API_KEY do sekretów funkcji send-email w Supabase.",
+  "The email provider refused it: {0}": "Dostawca e-maili odrzucił wiadomość: {0}",
+  "unknown reason": "nieznany powód",
+  "Could not reach the send-email function. Is it deployed?": "Nie udało się połączyć z funkcją send-email. Czy jest wdrożona?",
+  "Email not sent ({0})": "E-mail nie został wysłany ({0})",
+  "Test email sent to {0}. Check spam too.": "Wysłano testowy e-mail na {0}. Sprawdź też spam.",
+  "Emails": "E-maile",
+  "Send yourself a test email to check approval and reply emails work.": "Wyślij sobie testowy e-mail, aby sprawdzić, czy działają e-maile o zatwierdzeniu i odpowiedziach.",
+  "Send test email": "Wyślij testowy e-mail",
 };

@@ -36,7 +36,7 @@ export function AdminInbox({ emailOf }: { emailOf: (id: string) => string }) {
     const { error } = await supabase.rpc('admin_update_message', { target: m.id, new_status: status, reply_text: replies[m.id] ?? null });
     setBusy(null);
     if (error) return toast({ text: errorText(error), error: true });
-    if ((replies[m.id] ?? '').trim()) sendEmail({ kind: 'reply', message: m.id });
+    if ((replies[m.id] ?? '').trim()) sendEmail({ kind: 'reply', message: m.id }, (text) => toast({ text, error: true }));
     setReplies((r) => {
       const n = { ...r };
       delete n[m.id];
