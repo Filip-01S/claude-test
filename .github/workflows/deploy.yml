@@ -36,6 +36,8 @@ jobs:
           VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }}
           # Public half of the push-notification key pair (see docs/notifications-setup.md).
           VITE_VAPID_PUBLIC_KEY: ${{ vars.VITE_VAPID_PUBLIC_KEY }}
+          # Address of the stripe-billing Edge Function, if Supabase gave it another name.
+          VITE_BILLING_FUNCTION: ${{ vars.VITE_BILLING_FUNCTION }}
           # Served from https://<user>.github.io/<repo>/
           VITE_BASE: /${{ github.event.repository.name }}/
         run: |
