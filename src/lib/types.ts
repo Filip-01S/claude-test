@@ -27,6 +27,8 @@ export interface Expense {
   date: string;
   note: string | null;
   created_at: string;
+  /** Receipt photo in storage: "<account id>/<file>" (migration 013). */
+  receipt?: string | null;
 }
 
 export type Frequency = 'weekly' | 'fortnightly' | 'monthly' | 'quarterly' | 'yearly' | 'once';

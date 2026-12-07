@@ -1364,3 +1364,15 @@ details.fold[open] > summary { margin-bottom: 12px; }
 .challenge-pick:hover { border-color: var(--brand); }
 .month-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .month-actions > * { flex: 1 1 200px; }
+
+/* Receipt photos */
+.receipt-field { display: flex; align-items: center; gap: 12px; }
+.receipt-add { align-self: flex-start; }
+.receipt-thumb { width: 64px; height: 64px; flex: none; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: var(--surface-2, transparent); padding: 0; cursor: zoom-in; display: grid; place-items: center; }
+.receipt-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.receipt-actions { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.receipt-actions .row-inline { display: flex; gap: 6px; }
+.receipt-viewer { position: fixed; inset: 0; z-index: 200; background: rgba(0, 0, 0, 0.88); display: grid; place-items: center; padding: 24px; cursor: zoom-out; }
+.receipt-viewer img { max-width: 100%; max-height: 100%; border-radius: 8px; }
+.receipt-viewer .icon-btn { position: absolute; top: max(16px, env(safe-area-inset-top)); right: 16px; color: #fff; }
+.receipt-mark { display: inline-flex; vertical-align: -2px; margin-left: 6px; color: var(--muted); }

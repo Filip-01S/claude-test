@@ -67,6 +67,7 @@ export function Privacy({ onBack, onTerms }: { onBack: () => void; onTerms?: () 
           <ul>
             <li>{tx("{0} your email address, the name you give, a securely hashed password (we can't see it), whether your account is approved, the version of the terms you agreed to and when, and your confirmation that you're 18 or over.", [<strong>{t("Account details:")}</strong>])}</li>
             <li>{tx("{0} income, spending, bills, savings goals, categories, notes, and app settings such as payday, targets, account balances and tax-pot entries.", [<strong>{t("What you enter:")}</strong>])}</li>
+            <li>{tx("{0} if you add them: photos of receipts, shrunk on your device and stored in a private folder only your account can open (encrypted on your device first if you use end-to-end encryption). Removing an entry, or your account, deletes its photos.", [<strong>{t("Receipt photos:")}</strong>])}</li>
             <li>{tx("{0} if you turn it on, a secret shared with your authenticator app (stored by our sign-in provider).", [<strong>{t("Two-factor sign-in:")}</strong>])}</li>
             <li>{tx("{0} if you subscribe: your Premium status, renewal date and Stripe customer and subscription ids – never your card details.", [<strong>{t("Premium:")}</strong>])}</li>
             <li>{tx("{0} through Contact & complaints, and our replies.", [<strong>{t("Messages you send us")}</strong>])}</li>

@@ -5,6 +5,7 @@ import { budgetMonth, useMonths } from '../lib/months';
 import type { Expense, Income } from '../lib/types';
 import { Icon, Sheet, errorText, useToast } from './ui';
 import { SplitForm } from './SplitSheet';
+import { ReceiptField, attachPending } from './Receipt';
 import { addTag, tagTotals, tagsOf } from '../lib/tags';
 import { lang, locale, t, tx } from '../lib/i18n';
 import { useMeta } from '../lib/meta';
@@ -26,6 +27,7 @@ export function EntrySheet({ target, onClose }: { target: EntryTarget; onClose: 
   const { prefs } = useMonths();
   const toast = useToast();
   const editing = !!target.existing;
+  const [receiptFile, setReceiptFile] = useState<File | null>(null);
 
   const [kind, setKind] = useState<EntryKind>(target.kind);
   const prefill = target.existing ? undefined : target.prefill;
@@ -95,6 +97,9 @@ export function EntrySheet({ target, onClose }: { target: EntryTarget; onClose: 
         if (target.existing) await update('expenses', target.existing.id, row);
         else {
           const created = await insert('expenses', row);
+          if (receiptFile && navigator.onLine) {
+            await attachPending(receiptFile, created.id, (id, receipt) => update('expenses', id, { receipt })).catch((e) => toast({ text: errorText(e), error: true }));
+          }
           const label = chosen ? categoryById.get(chosen)?.name : t("Spending");
           toast({
             text: `${money(value)} · ${label}`,
@@ -229,6 +234,7 @@ export function EntrySheet({ target, onClose }: { target: EntryTarget; onClose: 
             })}
           </div>
         )}
+        {kind === 'expense' && <ReceiptField entry={target.kind === 'expense' ? target.existing : undefined} pending={receiptFile} onPending={setReceiptFile} />}
         {(() => {
           const bm = budgetMonth(date, kind === 'income' || prefs.rollSpending, prefs.rollDay);
           return bm !== date.slice(0, 7) ? <p className="muted small rolled-hint">{tx("Counts towards {0}", [<span className="rolled">{monthOf(bm)}</span>])}</p> : null;
