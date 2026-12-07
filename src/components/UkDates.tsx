@@ -4,6 +4,7 @@ import { allUkDates, anyUkDates, normaliseUkDates, upcomingUkDates, type UkDate,
 import { today, ukDate } from '../lib/format';
 import { t, tp } from '../lib/i18n';
 import { Icon, Sheet, errorText, useToast } from './ui';
+import { PremiumTeaser, usePremium } from '../lib/premium';
 
 /** Title, explanation and official page for each date. */
 export function ukDateText(id: UkDateId): { title: string; detail: string; link: string } {
@@ -42,6 +43,9 @@ export function UkDatesCard() {
   const tday = today();
   const soon = upcomingUkDates(prefs, tday);
   const next = allUkDates(prefs, tday)[0] as UkDate | undefined;
+  const { locked, enabled } = usePremium();
+  if (!enabled('uk_dates')) return null;
+  if (locked('uk_dates')) return <PremiumTeaser feature="uk_dates" compact />;
 
   return (
     <section className="card uk-dates">

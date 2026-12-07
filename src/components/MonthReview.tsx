@@ -7,6 +7,7 @@ import { monthReview, reviewDue, type Review } from '../lib/review';
 import { currentMonth, money, monthLabel, monthName, shiftMonth, today } from '../lib/format';
 import { t, tx } from '../lib/i18n';
 import { Icon, Sheet } from './ui';
+import { LockBadge, usePremium } from '../lib/premium';
 
 const seenKey = (raw: unknown) => (typeof raw === 'string' ? raw : null);
 
@@ -27,6 +28,8 @@ export function MonthReviewCard() {
   const [seen, setSeen] = useMeta('review_seen', seenKey);
   const review = useMonthReview(last);
   const [open, setOpen] = useState(false);
+  const { locked, enabled } = usePremium();
+  if (!enabled('month_review') || locked('month_review')) return null;
   if (!reviewDue(today(), spendingRange(currentMonth()).start, last, seen, review.spending > 0)) return null;
   const done = () => {
     setOpen(false);
@@ -51,11 +54,12 @@ export function MonthReviewCard() {
 export function MonthReviewButton({ month }: { month: string }) {
   const review = useMonthReview(month);
   const [open, setOpen] = useState(false);
-  if (review.spending <= 0 && review.income <= 0) return null;
+  const { locked, enabled, openUpgrade } = usePremium();
+  if (!enabled('month_review') || (review.spending <= 0 && review.income <= 0)) return null;
   return (
     <>
-      <button type="button" className="btn soft wide" onClick={() => setOpen(true)}>
-        <Icon name="bulb" size={18} /> {t('Month review')}
+      <button type="button" className="btn soft wide" onClick={() => (locked('month_review') ? openUpgrade('month_review') : setOpen(true))}>
+        <Icon name="bulb" size={18} /> {t('Month review')} <LockBadge feature="month_review" />
       </button>
       {open && <MonthReviewSheet review={review} onClose={() => setOpen(false)} />}
     </>

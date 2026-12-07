@@ -21,7 +21,7 @@ export function Goals({ embedded = false }: { embedded?: boolean } = {}) {
 
   return (
     <div className={embedded ? 'embedded-stack' : 'page'}>
-      <NetWorthCard />
+      <NetWorthCard teaser />
       {savings_goals.length > 0 && (
         <section className="hero">
           <span className="label">{t("Saved across all goals")}</span>

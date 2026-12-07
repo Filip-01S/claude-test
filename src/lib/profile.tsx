@@ -21,6 +21,8 @@ export interface Profile {
   premium_source?: 'stripe' | 'admin' | 'lifetime' | null;
   stripe_status?: string | null;
   stripe_customer_id?: string | null;
+  premium_tier?: 'plus' | 'pro' | null;
+  premium_interval?: 'month' | 'year' | null;
 }
 
 interface Ctx {

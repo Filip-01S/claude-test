@@ -36,6 +36,8 @@ import { Settings, type Theme } from './pages/Settings';
 import { Transactions } from './pages/Transactions';
 import { t, tp } from './lib/i18n';
 import { canonicalName } from './lib/defaults';
+import { AccentSync } from './components/AccentPicker';
+import { AnnouncementBanner } from './components/Announcement';
 
 type Tab = 'home' | 'months' | 'spending' | 'income' | 'bills' | 'goals' | 'settings' | 'admin';
 
@@ -294,6 +296,8 @@ function Shell({ email, theme, setTheme, onPrivacy, onTerms }: { email: string; 
 
       <main>
         <PreviewBanner />
+        <AnnouncementBanner />
+        <AccentSync />
         {pendingCount > 0 && (
           <div className="page">
             <div className="offline-banner" role="status">

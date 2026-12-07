@@ -4,14 +4,18 @@ import { money, parseAmount, today, ukDate } from '../lib/format';
 import { useMeta } from '../lib/meta';
 import { Icon, Sheet, errorText, useToast } from './ui';
 import { t } from '../lib/i18n';
+import { PremiumTeaser, usePremium } from '../lib/premium';
 
 export function useAccounts() {
   return useMeta('accounts', normaliseAccounts);
 }
 
-export function NetWorthCard() {
+export function NetWorthCard({ teaser = false }: { teaser?: boolean }) {
   const [accounts] = useAccounts();
   const [open, setOpen] = useState(false);
+  const { locked, enabled } = usePremium();
+  if (!enabled('net_worth')) return null;
+  if (locked('net_worth')) return teaser ? <PremiumTeaser feature="net_worth" compact /> : null;
   return (
     <>
       {accounts.length === 0 ? (

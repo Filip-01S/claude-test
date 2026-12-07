@@ -1,7 +1,7 @@
 // End-to-end tests against a production build with Supabase mocked (see mock.cjs).
 // Run with scripts/test-e2e.sh, or: TEST_BASE=http://localhost:4173/claude-test/ node tests/e2e/app.test.cjs
 const { chromium, devices } = require('playwright');
-const { mockSupabase, sampleDb, d, m } = require('./mock.cjs');
+const { mockSupabase, sampleDb, withPlans, d, m } = require('./mock.cjs');
 const { AxeBuilder } = require('@axe-core/playwright');
 
 const BASE = process.env.TEST_BASE || 'http://localhost:4173/claude-test/';
@@ -372,10 +372,10 @@ async function test(name, fn) {
     await page.click('.premium-teaser button');
     await page.waitForSelector('.upgrade');
     ok(/£2\.99\/month/.test(await page.textContent('.upgrade')) && /14 days/.test(await page.textContent('.upgrade')), 'upgrade: price and 14-day right shown before paying');
-    ok(await page.isDisabled('button:has-text("Continue to secure payment")'), 'upgrade: needs the consent box');
+    ok(await page.isDisabled('.upgrade .btn.primary.wide'), 'upgrade: needs the consent box');
     await page.check('.upgrade .check-row input');
     await ctx.route('https://checkout.stripe.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<h1>Stripe checkout</h1>' }));
-    await Promise.all([page.waitForURL(/checkout\.stripe\.com/), page.click('button:has-text("Continue to secure payment")')]);
+    await Promise.all([page.waitForURL(/checkout\.stripe\.com/), page.click('.upgrade .btn.primary.wide')]);
     const call = mk.billing.calls.at(-1);
     ok(call?.action === 'checkout' && call.lang === 'en' && /^Bearer /.test(call.auth || ''), 'upgrade: asks the server for a Checkout page, signed in');
     // Function not set up yet → falls back to the Payment Link from Admin → Premium.
@@ -383,7 +383,7 @@ async function test(name, fn) {
     await page.goto(BASE);
     await page.click('.premium-teaser button');
     await page.check('.upgrade .check-row input');
-    await Promise.all([page.waitForURL(/buy\.stripe\.com/), page.click('button:has-text("Continue to secure payment")')]);
+    await Promise.all([page.waitForURL(/buy\.stripe\.com/), page.click('.upgrade .btn.primary.wide')]);
     const u = new URL(page.url());
     ok(u.searchParams.get('client_reference_id') === 'u1' && u.searchParams.get('prefilled_email') === 'me@example.com', 'upgrade: falls back to the payment link with the account id');
     // Already subscribed → says so instead of selling a second subscription.
@@ -391,9 +391,9 @@ async function test(name, fn) {
     await page.goto(BASE);
     await page.click('.premium-teaser button');
     await page.check('.upgrade .check-row input');
-    await page.click('button:has-text("Continue to secure payment")');
+    await page.click('.upgrade .btn.primary.wide');
     await page.waitForSelector('.upgrade [role=alert]');
-    ok(/already have a Premium subscription/.test(await page.textContent('.upgrade [role=alert]')), 'upgrade: no second subscription');
+    ok(/already have this plan/.test(await page.textContent('.upgrade [role=alert]')), 'upgrade: no second subscription');
     mk.billing.reply = (a) => ({ status: 200, body: { url: a === 'portal' ? 'https://billing.stripe.com/p/session/test_kasa' : 'https://checkout.stripe.com/c/pay/test_kasa' } });
     await page.goto('about:blank');
     await page.goto(BASE + '#settings');
@@ -512,6 +512,124 @@ async function test(name, fn) {
     await a3.waitForSelector('.admin-stats');
     ok(true, 'admin page: opens after the two-factor code');
     await c3.close();
+  });
+
+  await test('plans: Plus and Pro, yearly, themes, announcements', async () => {
+    const ctx = await newCtx();
+    const db = withPlans(sampleDb(), { trial_days: 7, disabled_features: ['tax'], announcement: { id: 1, text: 'New: colour themes are here!', text_pl: null, tone: 'new', link: null } });
+    db.profiles[0].is_admin = false;
+    db.app_settings[0].paywall_enabled = true;
+    const mk = await mockSupabase(ctx, { db, meta: { onboarded: true } });
+    await ctx.route('https://checkout.stripe.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<h1>Stripe checkout</h1>' }));
+    const page = await ctx.newPage();
+    const errs = errorsOf(page);
+    await page.goto(BASE);
+    await page.waitForSelector('.announcement');
+    ok(/colour themes are here/.test(await page.textContent('.announcement')), 'announcement: shown at the top of the app');
+    await page.click('.announcement button[aria-label="Dismiss"]');
+    await page.waitForSelector('.announcement', { state: 'detached' });
+    await page.reload();
+    await page.waitForSelector('.premium-teaser');
+    ok(!(await page.isVisible('.announcement')), 'announcement: stays dismissed');
+    ok(/Plus/.test(await page.textContent('.premium-teaser')) && /£2\.99\/month/.test(await page.textContent('.premium-teaser')), 'plans: forecast teaser names the plan it needs');
+
+    // Upgrade: both plans, monthly or yearly, trial for first-timers.
+    await page.click('.premium-chip');
+    await page.waitForSelector('.plan-options');
+    ok((await page.$$('.plan-option')).length === 2, 'upgrade: Plus and Pro side by side');
+    ok(/Everything in Plus/.test(await page.textContent('.plan-option.pro')), 'upgrade: Pro includes everything in Plus');
+    ok(/save 17%/.test(await page.textContent('.interval-toggle')), 'upgrade: yearly saving shown');
+    await page.click('.interval-toggle button:has-text("Yearly")');
+    ok(/£29\.99\/year/.test(await page.textContent('.plan-option.plus')) && /£59\.99\/year/.test(await page.textContent('.plan-option.pro')), 'upgrade: yearly prices');
+    await page.click('.plan-option.pro');
+    ok(/Free for 7 days, then £59\.99\/year/.test(await page.textContent('.upgrade')), 'upgrade: free trial explained');
+    await page.check('.upgrade .check-row input');
+    await Promise.all([page.waitForURL(/checkout\.stripe\.com/), page.click('.upgrade .btn.primary.wide')]);
+    const c = mk.billing.calls.at(-1);
+    ok(c.action === 'checkout' && c.plan === 'pro' && c.interval === 'year', 'upgrade: asks for Pro, yearly');
+
+    // Feature switched off → gone; Pro features show a Pro lock.
+    await page.goto('about:blank');
+    await page.goto(BASE + '#goals');
+    await page.waitForSelector('.savings-tabs');
+    ok(!(await page.isVisible('.savings-tabs button:has-text("Tax")')), 'feature switch: Tax hidden for everyone');
+    ok(/Pro/.test(await page.textContent('.savings-tabs button:has-text("Debt") .lock-badge')), 'plans: Debt shows a Pro lock');
+
+    // On Plus: Plus features open, Pro ones stay locked, chip offers Pro.
+    Object.assign(mk.db.profiles[0], { premium_source: 'stripe', premium_tier: 'plus', premium_interval: 'month', stripe_status: 'active', stripe_customer_id: 'cus_1', premium_until: new Date(Date.now() + 20 * 864e5).toISOString() });
+    await page.goto('about:blank');
+    await page.goto(BASE);
+    await page.waitForSelector('.hero-tiles');
+    await page.waitForTimeout(600);
+    ok(!(await page.isVisible('.premium-teaser:has-text("Cash-flow forecast")')), 'Plus: forecast unlocked');
+    ok(/Go Pro/.test(await page.textContent('.premium-chip')), 'Plus: top bar offers Pro');
+    await page.goto('about:blank');
+    await page.goto(BASE + '#settings');
+    await page.waitForSelector('.premium-card');
+    ok(/Plus, monthly – renews/.test(await page.textContent('.premium-card')), 'Plus: settings shows plan and billing');
+    await page.click('.accent-swatch[aria-label="Ocean"]');
+    await page.waitForSelector('.plan-option.pro.on');
+    ok((await page.$$('.plan-option')).length === 1 && !(await page.getAttribute('html', 'data-accent')), 'Plus: colour themes need Pro, only Pro offered');
+    await page.click('.upgrade button:has-text("Not now")');
+
+    // On Pro: colour themes work and survive a reload.
+    mk.db.profiles[0].premium_tier = 'pro';
+    await page.goto('about:blank');
+    await page.goto(BASE + '#settings');
+    await page.waitForSelector('.accent-swatch');
+    await page.waitForTimeout(400);
+    await page.click('.accent-swatch[aria-label="Ocean"]');
+    ok((await page.getAttribute('html', 'data-accent')) === 'ocean', 'Pro: colour theme applied');
+    await page.reload();
+    await page.waitForSelector('.accent-swatch');
+    ok((await page.getAttribute('html', 'data-accent')) === 'ocean', 'Pro: colour theme kept');
+    ok(!(await page.isVisible('.premium-chip')), 'Pro: nothing left to upgrade to');
+    ok(errs.filter((e) => !/localStorage/.test(e)).length === 0, `plans: no console errors ${errs.join(' | ')}`);
+    await ctx.close();
+
+    // Admin: plans, feature switches, announcement, revenue, ticking accounts.
+    const c2 = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'en-GB' });
+    const db2 = withPlans(sampleDb());
+    db2.app_settings[0].paywall_enabled = true;
+    db2.profiles.push(
+      { id: 'p2', email: 'sam@example.com', display_name: 'Sam', approved: true, rejected: false, is_admin: false, must_set_password: false, requested_via_app: true, created_at: new Date(Date.now() - 3 * 864e5).toISOString(), approved_at: null, terms_version: '2026-12-04',
+        premium_source: 'stripe', premium_tier: 'pro', premium_interval: 'year', stripe_status: 'active', premium_until: new Date(Date.now() + 200 * 864e5).toISOString() },
+      { id: 'p3', email: 'ola@example.com', display_name: 'Ola', approved: true, rejected: false, is_admin: false, must_set_password: false, requested_via_app: true, created_at: new Date(Date.now() - 10 * 864e5).toISOString(), approved_at: null, terms_version: '2026-12-04',
+        premium_source: 'stripe', premium_tier: 'plus', premium_interval: 'month', stripe_status: 'active', premium_until: new Date(Date.now() + 20 * 864e5).toISOString() },
+    );
+    const m2 = await mockSupabase(c2, { db: db2, meta: { onboarded: true }, mfa: { verified: true } });
+    const p2 = await c2.newPage();
+    const errs2 = errorsOf(p2);
+    p2.on('dialog', (dlg) => void dlg.accept());
+    await p2.goto(BASE + '#admin');
+    await p2.waitForSelector('#admin-revenue');
+    const rev = await p2.textContent('#admin-revenue');
+    ok(/£7\.99/.test(rev) && /Paying2/.test(rev.replace(/\s/g, '')), 'revenue: £2.99 + £59.99/12 a month from 2 subscribers');
+    ok(await p2.isVisible('#admin-trend .signup-bar'), 'sign-ups: weekly chart');
+    ok(/Pro/.test(await p2.textContent('.admin-open:has-text("Sam") .premium-pill')), 'accounts: plan shown on each account');
+    // Plans: make the debt planner free and offer a 14-day trial.
+    await p2.click('#premium-admin .tier-row:has-text("Debt payoff planner") button:has-text("Free")');
+    await p2.fill('#premium-admin input[placeholder="none"]', '14');
+    await p2.click('#premium-admin button:has-text("Save premium settings")');
+    await p2.waitForFunction(() => document.querySelector('#premium-admin button.btn.primary.wide')?.disabled);
+    const cfg = m2.rpcCalls.find((r) => r.fn === 'admin_update_premium').args.cfg;
+    ok(!('debt' in cfg.feature_tiers) && cfg.feature_tiers.invoices === 'pro' && cfg.trial_days === 14 && cfg.plans.pro.monthly_price === 'price_pro_m', 'plans: saved feature plans, trial and prices');
+    // Feature switch and announcement.
+    await p2.click('#admin-features button[aria-label="IOUs"]');
+    await p2.waitForFunction(() => document.querySelector('#admin-features button[aria-label="IOUs"]')?.getAttribute('aria-checked') === 'false');
+    ok(m2.db.app_settings[0].disabled_features.includes('ious'), 'feature switch: IOUs switched off');
+    await p2.fill('#admin-announcement textarea', 'Maintenance tonight 10pm');
+    await p2.click('#admin-announcement button[role=radio]:has-text("Warning")');
+    await p2.click('#admin-announcement button:has-text("Post")');
+    await p2.waitForSelector('#admin-announcement .pill.ok');
+    ok(m2.db.app_settings[0].announcement?.tone === 'warn', 'announcement: posted as a warning');
+    // Tick an account and give it Pro for a month.
+    await p2.check('.admin-pick[aria-label="Tick ola@example.com"]');
+    await p2.click('.bulk-bar button:has-text("Give Pro for a month")');
+    await p2.waitForSelector('.bulk-bar', { state: 'detached' });
+    ok(m2.rpcCalls.some((r) => r.fn === 'admin_set_premium' && r.args.target === 'p3' && r.args.tier === 'pro'), 'accounts: bulk give Pro');
+    ok(errs2.length === 0, `admin plans: no console errors ${errs2.join(' | ')}`);
+    await c2.close();
   });
 
   await test('invoices', async () => {

@@ -91,10 +91,10 @@ export function Invoices() {
 /** Dashboard: overdue invoices. */
 export function InvoiceAlert({ onOpen }: { onOpen: () => void }) {
   const { invoices } = useInvoices();
-  const { locked } = usePremium();
+  const { locked, enabled } = usePremium();
   const tday = today();
   const overdue = invoices.filter((i) => i.status === 'sent' && i.due_date < tday);
-  if (!overdue.length || locked('invoices')) return null;
+  if (!overdue.length || locked('invoices') || !enabled('invoices')) return null;
   const sum = overdue.reduce((s, i) => s + totals(i).total, 0);
   return (
     <button type="button" className="card slim-row" onClick={onOpen} style={{ textAlign: 'left', width: '100%' }}>

@@ -91,9 +91,23 @@ async function mockSupabase(ctx, { db = sampleDb(), meta = {}, profile, adminToo
         if (p) {
           if (args.lifetime) Object.assign(p, { premium_source: 'lifetime', premium_until: null });
           else if (args.days) Object.assign(p, { premium_source: 'admin', premium_until: new Date(Date.now() + args.days * 864e5).toISOString() });
-          else Object.assign(p, { premium_source: null, premium_until: null });
+          else Object.assign(p, { premium_source: null, premium_until: null, premium_tier: null });
+          if (args.tier && (args.lifetime || args.days)) p.premium_tier = args.tier;
         }
       }
+      // Plans (migration 011)
+      if (table === 'admin_update_premium') {
+        const c = args.cfg, s = db.app_settings[0];
+        Object.assign(s, {
+          paywall_enabled: c.paywall ?? s.paywall_enabled, admin_bypass: c.bypass ?? s.admin_bypass,
+          feature_tiers: c.feature_tiers ?? s.feature_tiers, premium_features: Object.keys(c.feature_tiers ?? s.feature_tiers),
+          plans: c.plans ?? s.plans, trial_days: c.trial_days ?? s.trial_days, nudge_days: c.nudge_days ?? s.nudge_days,
+          payment_link: 'pay_link' in c ? c.pay_link || null : s.payment_link, portal_link: 'portal' in c ? c.portal || null : s.portal_link,
+        });
+      }
+      if (table === 'admin_set_disabled_features') db.app_settings[0].disabled_features = args.features;
+      if (table === 'admin_set_announcement') db.app_settings[0].announcement = args.body ? { id: Date.now(), text: args.body, text_pl: args.body_pl || null, tone: args.tone, link: args.link || null } : null;
+      if (table === 'admin_set_tier') { const p = db.profiles.find((x) => x.id === args.target); if (p) p.premium_tier = args.tier; }
       if (table === 'accept_terms') Object.assign(db.profiles[0], { terms_version: args.version, terms_accepted_at: new Date().toISOString(), age_confirmed: true });
       if (table === 'delete_my_account') {
         if (args.confirm_email.trim().toLowerCase() !== 'me@example.com') return route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ code: '22023', message: "The email doesn't match your account" }) });
@@ -127,4 +141,19 @@ async function mockSupabase(ctx, { db = sampleDb(), meta = {}, profile, adminToo
   });
   return { db, session, authPuts, net, rpcCalls, signups, mfaCalls, billing };
 }
-module.exports = { mockSupabase, sampleDb, d, m, iso, SUPA, jwt };
+/** Settings as they are after migration 011: Plus and Pro, monthly and yearly. */
+function withPlans(db, extra = {}) {
+  Object.assign(db.app_settings[0], {
+    plans: {
+      plus: { name: 'Plus', monthly_amount: 2.99, yearly_amount: 29.99, monthly_price: 'price_plus_m', yearly_price: 'price_plus_y' },
+      pro: { enabled: true, name: 'Pro', monthly_amount: 5.99, yearly_amount: 59.99, monthly_price: 'price_pro_m', yearly_price: 'price_pro_y' },
+    },
+    feature_tiers: { forecast: 'plus', bills_pot: 'plus', price_rises: 'plus', year_review: 'plus', import: 'plus', notifications: 'plus', month_review: 'plus', uk_dates: 'plus', debt: 'pro', invoices: 'pro', ious: 'pro', tax: 'pro', net_worth: 'pro', themes: 'pro' },
+    trial_days: 0, nudge_days: 7, disabled_features: [], announcement: null,
+    ...extra,
+  });
+  db.app_settings[0].premium_features = Object.keys(db.app_settings[0].feature_tiers);
+  return db;
+}
+
+module.exports = { mockSupabase, sampleDb, withPlans, d, m, iso, SUPA, jwt };

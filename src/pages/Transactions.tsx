@@ -21,7 +21,7 @@ export function Transactions({ kind, onEdit }: { kind: 'expense' | 'income'; onE
   const q = query.trim().toLowerCase();
   const tagQ = tagQuery(query);
   const [importing, setImporting] = useState(false);
-  const { locked, openUpgrade } = usePremium();
+  const { locked, enabled, openUpgrade } = usePremium();
 
   const isSpend = kind === 'expense';
   const options = isSpend ? categories : income_sources;
@@ -112,10 +112,10 @@ export function Transactions({ kind, onEdit }: { kind: 'expense' | 'income'; onE
           ))}
           <option value="none">{isSpend ? t("Uncategorised") : t("No source")}</option>
         </select>
-        <button type="button" className="btn small ghost" onClick={() => (locked('import') ? openUpgrade('import') : setImporting(true))} title={t("Import a bank statement (PDF or CSV)")}>
+        {enabled('import') && <button type="button" className="btn small ghost" onClick={() => (locked('import') ? openUpgrade('import') : setImporting(true))} title={t("Import a bank statement (PDF or CSV)")}>
           {t("Import")}
           <LockBadge feature="import" />
-        </button>
+        </button>}
         <div className="total-pill">
           <span className="muted small">{tp(rows.length, '{n} entry', '{n} entries')}</span>
           <strong className={isSpend ? 'spend-text' : 'income-text'}>{money(total)}</strong>

@@ -12,6 +12,8 @@ if (!leavingForSite) registerSW({ immediate: true });
 try {
   const t = localStorage.getItem('theme');
   if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+  const a = localStorage.getItem('accent');
+  if (a && /^[a-z]+$/.test(a)) document.documentElement.setAttribute('data-accent', a);
 } catch {
   /* ignore */
 }

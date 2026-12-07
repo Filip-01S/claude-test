@@ -161,10 +161,10 @@ export function useReminderSync() {
   const [ukPrefs] = useMeta('uk_dates', normaliseUkDates);
   const { bills, sourceById, loading } = useData();
   const { invoices, loading: invLoading } = useInvoices();
-  const { locked, ready } = usePremium();
+  const { locked, enabled, ready } = usePremium();
   const last = useRef('');
   useEffect(() => {
-    if (!prefs.enabled || loading || invLoading || !ready || locked('notifications') || pushSupport() !== 'ok') return;
+    if (!prefs.enabled || loading || invLoading || !ready || locked('notifications') || !enabled('notifications') || pushSupport() !== 'ok') return;
     const reminders = buildReminders({
       prefs,
       bills,
