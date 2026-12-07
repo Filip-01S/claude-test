@@ -1344,3 +1344,23 @@ details.fold[open] > summary { margin-bottom: 12px; }
 #admin-announcement textarea { resize: vertical; font: inherit; }
 .plan-option .upgrade-list { gap: 4px; font-size: 0.9rem; }
 .plan-option .upgrade-list li.hl span { font-weight: 750; color: var(--income); }
+
+/* Savings challenges, month report, accountant pack */
+.challenge-list { display: flex; flex-direction: column; gap: 12px; }
+.challenge { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; }
+.challenge-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.challenge-head > div { display: flex; flex-direction: column; gap: 2px; }
+.challenge-figures { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.challenge-big { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; }
+.challenge .track { height: 8px; border-radius: 99px; background: var(--surface-2, color-mix(in srgb, var(--text) 8%, transparent)); overflow: hidden; }
+.challenge .fill { height: 100%; border-radius: 99px; background: var(--brand); transition: width 0.4s ease; }
+.challenge .btn { align-self: flex-start; }
+.nospend-dots { display: flex; flex-wrap: wrap; gap: 4px; }
+.nospend-dots i { width: 12px; height: 12px; border-radius: 4px; background: color-mix(in srgb, var(--text) 12%, transparent); }
+.nospend-dots i.on { background: var(--income); }
+.inline-field { display: flex; align-items: center; gap: 8px; }
+.inline-field select { width: auto; min-height: 36px; padding: 4px 10px; }
+.challenge-pick { display: flex; flex-direction: column; gap: 4px; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.challenge-pick:hover { border-color: var(--brand); }
+.month-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.month-actions > * { flex: 1 1 200px; }
