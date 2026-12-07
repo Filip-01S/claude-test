@@ -4,7 +4,7 @@ import { saveFile, toCSV } from '../lib/csv';
 import { ukDate } from '../lib/format';
 import { useProfile } from '../lib/profile';
 import { isAdminPage, supabase } from '../lib/supabase';
-import { TwoFactorSettings, useMfa } from '../components/TwoFactor';
+import { MfaChallenge, TwoFactorSettings, useMfa } from '../components/TwoFactor';
 import { AdminInbox } from './AdminInbox';
 import { AdminPremium } from './AdminPremium';
 import { PreviewSwitch, usePremium } from '../lib/premium';
@@ -56,6 +56,17 @@ export function Admin() {
   if (!me?.is_admin) return <div className="page"><section className="card"><Empty>{t("Only the owner can see this page.")}</Empty></section></div>;
   const needsMfa = me.terms_version !== undefined && !mfa.verified;
   if (mfa.loading) return <div className="page"><div className="skeleton" /></div>;
+  // Two-factor is set up but this sign-in hasn't entered a code yet: ask for it.
+  if (needsMfa && mfa.enrolled && mfa.factorId)
+    return (
+      <div className="page">
+        <section className="card" id="admin-mfa">
+          <h3>{t('Enter your two-factor code')}</h3>
+          <p className="muted small">{t('Open your authenticator app and type the 6-digit code for Kasa.')}</p>
+          <MfaChallenge factorId={mfa.factorId} onDone={() => void mfa.refresh()} />
+        </section>
+      </div>
+    );
   if (needsMfa)
     return (
       <div className="page">

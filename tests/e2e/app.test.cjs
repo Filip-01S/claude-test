@@ -498,6 +498,20 @@ async function test(name, fn) {
     ok(await adm.evaluate(() => !!localStorage.getItem('pocket-ledger-auth')), 'admin page: signing out keeps the app signed in');
     ok(admErrs.length === 0, `admin page: no console errors ${admErrs.join(' | ')}`);
     await c2.close();
+
+    // Two-factor already set up: the admin page asks for the code (not the set-up card).
+    const c3 = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'en-GB' });
+    await mockSupabase(c3, { meta: { onboarded: true }, mfa: { verified: false } });
+    await c3.addInitScript(() => localStorage.setItem('kasa-admin-auth', localStorage.getItem('pocket-ledger-auth')));
+    const a3 = await c3.newPage();
+    await a3.goto(BASE + 'admin/');
+    await a3.waitForSelector('#admin-mfa');
+    ok(!(await a3.isVisible('button:has-text("Turn off")')), 'admin page: asks for the code instead of showing set-up');
+    await a3.fill('#admin-mfa .code-input', '123456');
+    await a3.click('#admin-mfa button:has-text("Continue")');
+    await a3.waitForSelector('.admin-stats');
+    ok(true, 'admin page: opens after the two-factor code');
+    await c3.close();
   });
 
   await test('invoices', async () => {
