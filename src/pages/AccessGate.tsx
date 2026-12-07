@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { errorText } from '../components/ui';
 import { ContactSheet } from '../components/Contact';
 import { MfaChallenge, useMfa } from '../components/TwoFactor';
@@ -11,6 +11,20 @@ export function AccessGate({ email, children, onTerms, onPrivacy }: { email: str
   const { profile, loading, error, legacy, refresh } = useProfile();
   const mfa = useMfa();
   const [contact, setContact] = useState(false);
+  const waiting = !!profile && !profile.approved && !profile.rejected && !profile.must_set_password;
+  const tried = useRef(false);
+  async function joinThenRefresh() {
+    // If sign-ups are open, a waiting account lets itself in. Otherwise this changes nothing.
+    await supabase.rpc('join_if_open').then(() => undefined, () => undefined);
+    await refresh();
+  }
+  useEffect(() => {
+    if (waiting && !tried.current) {
+      tried.current = true;
+      void joinThenRefresh();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [waiting]);
   if (loading || mfa.loading) return <div className="splash" aria-label={t("Loading")} />;
 
   const links = (
@@ -61,7 +75,7 @@ export function AccessGate({ email, children, onTerms, onPrivacy }: { email: str
             : t("Thanks{0} – your account ({1}) is set up. It needs approving before you can start; this page will let you in once it has.", [profile.display_name ? `, ${profile.display_name.split(' ')[0]}` : '', email])}
         </p>
         {!profile.rejected && (
-          <button type="button" className="btn primary wide" onClick={() => void refresh()}>
+          <button type="button" className="btn primary wide" onClick={() => void joinThenRefresh()}>
             {t("Check again")}
           </button>
         )}
