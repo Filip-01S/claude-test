@@ -148,3 +148,6 @@ details p { color: var(--text-2); }
   .more-grid h3 { font-size: 0.98rem; }
   .more-grid p { font-size: 0.88rem; }
 }
+:root[data-signups='closed'] .if-open, :root:not([data-signups='closed']) .if-closed { display: none !important; }
+.plans.three { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 900px) { .plans.three { grid-template-columns: 1fr; } }

@@ -31,6 +31,11 @@ async function test(name, fn) {
 
   await test('website in front of the app', async () => {
     const ctx = await newCtx();
+    await ctx.route('**/rest/v1/rpc/public_pricing', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+      paywall: true, open_signups: true, trial_days: 7,
+      plans: { plus: { name: 'Plus', monthly: 2.99, yearly: 29.99 }, pro: { enabled: true, name: 'Pro', monthly: 5.99, yearly: null } },
+      features: { import: 'plus', forecast: 'plus', debt: 'pro' },
+    }) }));
     const page = await ctx.newPage();
     const errs = errorsOf(page);
     await page.goto(BASE);
@@ -39,8 +44,14 @@ async function test(name, fn) {
     ok(await page.isVisible('h1:has-text("Know what’s left.")'), 'site: new visitor sees the website first');
     ok(await page.isVisible('#pricing') && await page.isVisible('#account') && await page.isVisible('#contact'), 'site: pricing, account and contact sections');
     ok(!(await page.isVisible('[lang="pl"].lead')), 'site: one language at a time');
+    await page.waitForSelector('.plans .plan:nth-child(3)');
+    ok(await page.isVisible('.plans .plan:has-text("Pro"):has-text("£5.99")'), 'site: live plans and prices from the admin settings');
+    ok(await page.isVisible('.plans .plan:has-text("Pro"):has-text("Debt payoff planner")'), 'site: features listed under the right plan');
+    ok(await page.isVisible('text=7-day free trial'), 'site: trial shown');
+    ok(await page.isVisible('.steps h3:has-text("Start using it")') && !(await page.isVisible('.steps h3:has-text("Get approved")')), 'site: open sign-ups, no approval step');
     await page.click('[data-set-lang="pl"]');
     ok(await page.isVisible('h1:has-text("Wiesz, ile zostało.")'), 'site: switches to Polish');
+    ok(await page.isVisible('.plans .plan:has-text("£2,99")'), 'site: Polish price format');
     ok((await page.getAttribute('.hero .btn-green', 'href')).includes('?app&signup&lang=pl'), 'site: sign-up link carries the language');
     const imgs = await page.$$eval('.feature-shot img', (els) => els.filter((i) => i.offsetParent).map((i) => i.src));
     ok(imgs.length === 6, 'site: six feature screenshots');
