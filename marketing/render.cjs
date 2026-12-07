@@ -267,10 +267,7 @@ async function renderVideo(browser, lang, w, h, name) {
   console.log(`  ${lang}/${name}.mp4 (${total.toFixed(1)}s)`);
 }
 
-(async () => {
-  const noVideo = process.argv.includes('--no-video');
-  fs.mkdirSync(BUILD, { recursive: true });
-  const browser = await chromium.launch();
+async function probeScreens(browser) {
   const probe = await browser.newPage();
   for (const f of fs.readdirSync(path.join(DIR, 'screens'))) {
     const src = url(path.join(DIR, 'screens', f));
@@ -284,6 +281,15 @@ async function renderVideo(browser, lang, w, h, name) {
     }, data);
   }
   await probe.close();
+}
+
+module.exports = { BASE_CSS, COPY, SITE, MARK, WORD_INK, WORD_WHITE, phone, head, page, screen, url, probeScreens, videoPage };
+
+if (require.main === module) (async () => {
+  const noVideo = process.argv.includes('--no-video');
+  fs.mkdirSync(BUILD, { recursive: true });
+  const browser = await chromium.launch();
+  await probeScreens(browser);
   for (const lang of ['en', 'pl']) {
     fs.mkdirSync(path.join(OUT, lang, 'web'), { recursive: true });
     for (const img of images(lang)) {

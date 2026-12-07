@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-64 -100 640 640" role="img" aria-label="Kasa Finance – Christmas">
+  <rect width="512" height="512" rx="112" fill="#0b0b0c"/>
+  <path d="M244 230 L344 372" stroke="#12b76a" stroke-width="54" stroke-linecap="round"/>
+  <path d="M180 140 V372" stroke="#ffffff" stroke-width="54" stroke-linecap="round"/>
+  <path d="M196 262 L336 140" stroke="#ffffff" stroke-width="54" stroke-linecap="round"/>
+<g transform="translate(150 22) rotate(-16)">
+          <path d="M-150 0C-120-120 30-175 170-95C120-90 80-60 60 0Z" fill="#d92d20"/>
+          <circle cx="172" cy="-96" r="34" fill="#fff"/>
+          <rect x="-172" y="-22" width="250" height="58" rx="29" fill="#fff"/></g>
+          <circle cx="440" cy="90" r="10" fill="#fff" opacity="0.9"/><circle cx="470" cy="150" r="6" fill="#fff" opacity="0.9"/><circle cx="410" cy="40" r="7" fill="#fff" opacity="0.9"/><circle cx="460" cy="420" r="8" fill="#fff" opacity="0.9"/><circle cx="70" cy="470" r="6" fill="#fff" opacity="0.9"/></svg>

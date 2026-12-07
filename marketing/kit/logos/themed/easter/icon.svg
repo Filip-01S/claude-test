@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-64 -100 640 640" role="img" aria-label="Kasa Finance – Easter"><g fill="#fff"><ellipse cx="170" cy="-20" rx="44" ry="110" transform="rotate(-14 170 -20)"/><ellipse cx="320" cy="-20" rx="44" ry="110" transform="rotate(14 320 -20)"/></g>
+          <g fill="#f9b5d0"><ellipse cx="170" cy="-12" rx="20" ry="72" transform="rotate(-14 170 -12)"/><ellipse cx="320" cy="-12" rx="20" ry="72" transform="rotate(14 320 -12)"/></g>
+  <rect width="512" height="512" rx="112" fill="#0b0b0c"/>
+  <path d="M244 230 L344 372" stroke="#9b8afb" stroke-width="54" stroke-linecap="round"/>
+  <path d="M180 140 V372" stroke="#ffffff" stroke-width="54" stroke-linecap="round"/>
+  <path d="M196 262 L336 140" stroke="#ffffff" stroke-width="54" stroke-linecap="round"/>
+<ellipse cx="440" cy="440" rx="44" ry="56" fill="#f9b5d0"/><path d="M398 432l14-14 14 14 14-14 14 14 14-14 14 14" fill="none" stroke="#9b8afb" stroke-width="9" stroke-linejoin="round"/></svg>
