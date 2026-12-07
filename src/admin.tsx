@@ -69,7 +69,9 @@ function AdminShell({ session }: { session: Session }) {
     <div className="admin-page">
       <header className="admin-top">
         <div className="admin-top-inner">
-          <Wordmark />
+          <a className="brand-link" href={`${APP_URL}welcome/`} title={t('Kasa website')}>
+            <Wordmark />
+          </a>
           <span className="pill">{t('Admin')}</span>
           <span className="admin-who muted small">{session.user.email}</span>
           <a className="btn small ghost" href={APP_URL} target="kasa-app">
