@@ -38,7 +38,15 @@ export function Months() {
   const { expenses, income, categories, categoryById, categoryColor, sourceById } = useData();
   const { summary, expenseMonth, incomeMonth, spendingRange, incomeRange, activeMonths, prefs } = useMonths();
   const [month, setMonth] = useState(currentMonth());
-  const [view, setView] = useState<'month' | 'year'>('month');
+  const [view, setView] = useState<'month' | 'year'>(() => {
+    try {
+      const v = sessionStorage.getItem('months-view');
+      sessionStorage.removeItem('months-view');
+      return v === 'year' ? 'year' : 'month';
+    } catch {
+      return 'month';
+    }
+  });
   const [allCats, setAllCats] = useState(false);
 
   const data = useMemo(() => {

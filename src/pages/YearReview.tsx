@@ -10,19 +10,11 @@ import { useAnalysis } from './Savings';
 import { noteTitle } from '../lib/tags';
 import { t, tx, tp } from '../lib/i18n';
 
-export function YearReview() {
-  const { expenses, income, categoryById, categoryColor, savings_goals } = useData();
-  const { summary, expenseMonth, incomeMonth } = useMonths();
-  const analysis = useAnalysis();
-  const years = useMemo(() => {
-    const ys = new Set<string>([today().slice(0, 4)]);
-    for (const e of expenses) ys.add(expenseMonth(e).slice(0, 4));
-    for (const i of income) ys.add(incomeMonth(i).slice(0, 4));
-    return [...ys].sort().reverse();
-  }, [expenses, income, expenseMonth, incomeMonth]);
-  const [year, setYear] = useState(years[0]);
-
-  const r = useMemo(() => {
+/** Totals and highlights for one calendar year, used by the year review and the December story. */
+export function useYearStats(year: string) {
+  const { expenses, income } = useData();
+  const { summary, expenseMonth } = useMonths();
+  return useMemo(() => {
     const months = Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, '0')}`);
     const sums = months.map((m) => ({ m, ...summary(m) }));
     const totalIn = sums.reduce((s, x) => s + x.income, 0);
@@ -72,6 +64,21 @@ export function YearReview() {
       activeMonths: active.length,
     };
   }, [year, summary, expenses, income, expenseMonth]);
+}
+
+export function YearReview() {
+  const { expenses, income, categoryById, categoryColor, savings_goals } = useData();
+  const { expenseMonth, incomeMonth } = useMonths();
+  const analysis = useAnalysis();
+  const years = useMemo(() => {
+    const ys = new Set<string>([today().slice(0, 4)]);
+    for (const e of expenses) ys.add(expenseMonth(e).slice(0, 4));
+    for (const i of income) ys.add(incomeMonth(i).slice(0, 4));
+    return [...ys].sort().reverse();
+  }, [expenses, income, expenseMonth, incomeMonth]);
+  const [year, setYear] = useState(years[0]);
+
+  const r = useYearStats(year);
 
   const saved = savings_goals.reduce((s, g) => s + g.saved_amount, 0);
 

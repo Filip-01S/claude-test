@@ -1123,7 +1123,8 @@ html[lang='pl'] .tabbar span { font-size: 0.6rem; letter-spacing: -0.01em; white
 .block { display: block; }
 .imp-amount .block { text-align: right; font-weight: 400; }
 
-.nudge-stack > :nth-child(n + 3) { display: none; }
+/* Only the first two cards show (the seasonal year story is extra); sheets and overlays opened from a card are never hidden. */
+.nudge-stack > :nth-child(n + 3 of .card:not(.year-story-card)) { display: none; }
 .kpi-line { margin: 10px 0 0; }
 .cat-bar-top .delta { margin-left: auto; font-size: 0.78rem; }
 .cat-bar-top .delta + .cat-amount { margin-left: 10px; }
@@ -1320,3 +1321,25 @@ details.fold[open] > summary { margin-bottom: 12px; }
 #payslip-warnings { display: grid; gap: 10px; }
 #payslip-warnings p { margin: 0; }
 .payslip-info { padding: 12px 14px; border-radius: 14px; background: var(--surface-2); font-size: 0.92rem; }
+
+/* "Your year" story (December and January) */
+.year-story-card .idea-icon { font-size: 1.1rem; }
+.ystory { position: fixed; inset: 0; z-index: 90; background: radial-gradient(120% 70% at 85% 10%, rgba(18, 183, 106, 0.35), transparent 60%), #0b0b0c; color: #fff; display: flex; flex-direction: column; padding: calc(env(safe-area-inset-top) + 14px) 20px calc(env(safe-area-inset-bottom) + 24px); outline: none; }
+.ystory-bars { display: flex; gap: 4px; margin-right: 48px; }
+.ystory-bars span { flex: 1; height: 3px; border-radius: 9px; background: rgba(255, 255, 255, 0.25); }
+.ystory-bars span.on { background: #fff; }
+.ystory-close { position: absolute; top: calc(env(safe-area-inset-top) + 2px); right: 10px; color: #fff; z-index: 2; }
+.ystory-slide { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 10px; max-width: 520px; width: 100%; margin: 0 auto; position: relative; z-index: 1; pointer-events: none; animation: ystory-in 0.35s ease both; }
+.ystory-actions, .ystory-actions * { pointer-events: auto; }
+.ystory-kicker { font-size: 0.85rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #12b76a; }
+.ystory-big { font-size: clamp(2.2rem, 11vw, 3.6rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1.05; overflow-wrap: anywhere; }
+.ystory-sub { font-size: 1.05rem; color: rgba(255, 255, 255, 0.75); }
+.ystory-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 22px; }
+.ystory-actions .btn.primary { background: #12b76a; color: #04140b; }
+.ystory-actions .btn.soft { background: rgba(255, 255, 255, 0.12); color: #fff; }
+.ystory-tap { position: absolute; top: 60px; bottom: 0; width: 50%; background: none; border: 0; padding: 0; cursor: pointer; }
+.ystory-tap.prev { left: 0; width: 30%; }
+.ystory-tap.next { right: 0; width: 70%; }
+.ystory-tap:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.5); outline-offset: -6px; }
+@keyframes ystory-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ystory-slide { animation: none; } }

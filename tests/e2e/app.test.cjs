@@ -724,6 +724,43 @@ async function test(name, fn) {
     await ctx.close();
   });
 
+  await test('year story', async () => {
+    const ctx = await newCtx({ acceptDownloads: true });
+    // Last December, so the clock never runs past the mock session; with two months of that year logged.
+    const y = new Date().getFullYear() - 1;
+    const db = sampleDb();
+    for (const mo of ['10', '11']) {
+      db.expenses.push({ id: 'ys-e' + mo, amount: 42.5, category_id: 'c1', date: `${y}-${mo}-12`, note: 'Tesco', created_at: 'x' });
+      db.income.push({ id: 'ys-i' + mo, amount: 1800, source_id: 's0', date: `${y}-${mo}-28`, note: null, created_at: 'x' });
+    }
+    const { authPuts } = await mockSupabase(ctx, { db, meta: { onboarded: true } });
+    const page = await ctx.newPage();
+    const errs = errorsOf(page);
+    await page.clock.setFixedTime(new Date(y, 11, 10, 12));
+    await page.goto(BASE);
+    await page.waitForSelector('#year-story-card');
+    const year = String(y);
+    ok((await page.textContent('#year-story-card')).includes(`Your ${year} in Kasa`), 'year story: offered on Home in December');
+    await page.click('#year-story-card');
+    await page.waitForSelector('#year-story [data-slide=intro]');
+    ok(/\d+ purchases/.test(await page.textContent('#year-story')), 'year story: opens on the purchase count');
+    await page.click('#year-story-next');
+    await page.waitForSelector('#year-story [data-slide=kept]');
+    for (let n = 0; n < 8 && (await page.$('#year-story-next')); n++) await page.click('#year-story-next');
+    await page.waitForSelector('#year-story [data-slide=end]');
+    const canFiles = await page.evaluate(() => !!navigator.canShare?.({ files: [new File(['x'], 'x.png', { type: 'image/png' })] }));
+    if (!canFiles) {
+      const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#year-story-share')]);
+      ok(dl.suggestedFilename() === `kasa-${year}.png`, 'year story: share image saved');
+    }
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#year-story', { state: 'detached' });
+    ok(authPuts.some((p) => p?.year_story_seen === year), 'year story: remembered as seen');
+    ok(!(await page.$('#year-story-card')), 'year story: card gone after watching');
+    ok(errs.length === 0, `year story: no console errors (${errs.join('; ')})`);
+    await ctx.close();
+  });
+
   await test('invoices', async () => {
     const ctx = await newCtx({ acceptDownloads: true });
     const mk = await mockSupabase(ctx, { meta: { onboarded: true } });

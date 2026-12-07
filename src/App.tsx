@@ -333,6 +333,13 @@ function Shell({ email, theme, setTheme, onPrivacy, onTerms }: { email: string; 
                 onOpenSpending={() => setTab('spending')}
                 onOpenSavings={() => setTab('goals')}
                 onOpenSettings={() => setTab('settings')}
+                onOpenYear={() => {
+                  try {
+                    sessionStorage.setItem('months-view', 'year');
+                  } catch {
+                  }
+                  setTab('months');
+                }}
                 onOpenInvoices={() => {
                   try {
                     sessionStorage.setItem('income-view', 'invoices');

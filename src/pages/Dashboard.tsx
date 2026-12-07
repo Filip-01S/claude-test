@@ -28,6 +28,7 @@ import { useMeta } from '../lib/meta';
 import { NetWorthCard, useAccounts } from '../components/NetWorth';
 import { BackupNudge } from '../components/BackupNudge';
 import { MonthReviewCard } from '../components/MonthReview';
+import { YearStoryCard } from '../components/YearStory';
 import { noteTitle } from '../lib/tags';
 import { t, tx, tp } from '../lib/i18n';
 
@@ -37,11 +38,13 @@ export function Dashboard({
   onOpenSavings,
   onOpenSettings,
   onOpenInvoices,
+  onOpenYear,
 }: {
   onOpenBills: () => void;
   onOpenSpending: () => void;
   onOpenSavings: () => void;
   onOpenSettings: () => void;
+  onOpenYear?: () => void;
   onOpenInvoices: () => void;
 }) {
   const savings = useAnalysis();
@@ -176,6 +179,7 @@ export function Dashboard({
           </section>
 
           <div className="a-payday nudge-stack">
+            <YearStoryCard onOpenYear={onOpenYear} />
             <InvoiceAlert onOpen={onOpenInvoices} />
             <ExpectedPay />
             <MonthReviewCard />
