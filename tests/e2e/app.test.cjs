@@ -1081,6 +1081,59 @@ async function test(name, fn) {
     await ctx.close();
   });
 
+  await test('shared household and family plan', async () => {
+    const ctx = await newCtx();
+    const db = withPlans(sampleDb());
+    db.app_settings[0].paywall_enabled = true;
+    db.app_settings[0].feature_tiers.household = 'pro';
+    db.profiles[0].is_admin = false;
+    Object.assign(db, {
+      households: [{ id: 'h1', name: 'Flat 4', created_at: '2026-11-01' }],
+      household_members: [{ user_id: 'u2', household_id: 'h1', name: 'Ben', role: 'owner', joined_at: '2026-11-01' }],
+      household_invites: [{ code: 'ABCDE23456', household_id: 'h1', expires_at: new Date(Date.now() + 864e5).toISOString() }],
+      household_entries: [],
+    });
+    const mk = await mockSupabase(ctx, { db, meta: { onboarded: true } });
+    const page = await ctx.newPage();
+    const errs = errorsOf(page);
+    await page.goto(BASE + '#spending');
+    await page.click('.spending-tabs button:has-text("Household")');
+    await page.waitForSelector('text=Join a household');
+    // Starting one needs Pro; joining is free.
+    ok((await page.inputValue('.household .field input')) === 'me', 'household: name suggested from the account');
+    await page.fill('.household .field input', 'Sam');
+    await page.click('button:has-text("Start")');
+    await page.waitForSelector('.plan-options');
+    ok(await page.isVisible('.plan-option.pro'), 'household: starting one offers Pro');
+    await page.click('.upgrade button:has-text("Not now")');
+    await page.fill('input[aria-label="Invite code"]', 'abcde 23456');
+    await page.click('button:has-text("Join")');
+    await page.waitForSelector('.member-list');
+    ok(/Ben/.test(await page.textContent('.member-list')) && /Sam \(you\)/.test(await page.textContent('.member-list')), 'household: joined with a code, members listed');
+    ok(mk.rpcCalls.some((r) => r.fn === 'household_join' && r.args.my_name === 'Sam'), 'household: name sent with the join');
+    // Add shared spending: £30 split two ways, my £15 share also goes in my own spending.
+    await page.click('.household .card-head button:has-text("Add")');
+    await page.fill('.sheet input[inputmode=decimal]', '30');
+    await page.fill('.sheet input[aria-label="What for"]', 'Big shop');
+    await page.click('.sheet button[type=submit]');
+    await page.waitForSelector('.sheet', { state: 'detached' });
+    await page.waitForSelector('.household-entry');
+    const e = mk.db.household_entries[0];
+    ok(e && e.amount === 30 && e.paid_by === 'u1' && e.shared_with.length === 2, 'household: shared entry saved, split between both');
+    ok(mk.db.expenses.some((x) => x.amount === 15 && x.note === 'Big shop #household'), 'household: my share added to my own spending');
+    ok(/You’re owed/.test(await page.textContent('.household-hero')) && /£15\.00/.test(await page.textContent('.household-hero')), 'household: balance shows I’m owed £15');
+    ok(/Ben pays You/.test(await page.textContent('.settle-list')), 'household: settle-up suggestion');
+    // Family plan: Ben's Pro covers me.
+    mk.db.household_plan = 'pro';
+    await page.goto('about:blank');
+    await page.goto(BASE + '#settings');
+    await page.waitForSelector('.premium-card');
+    await page.waitForFunction(() => /through your household/.test(document.querySelector('.premium-card')?.textContent ?? ''));
+    ok(!(await page.isVisible('.premium-chip')), 'family plan: Pro through the household, nothing to upgrade');
+    ok(errs.filter((x) => !/localStorage/.test(x)).length === 0, 'household: no console errors ' + errs.join(' | '));
+    await ctx.close();
+  });
+
   await test('accessibility', async () => {
     const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
     const problems = async (page) => (await new AxeBuilder({ page }).withTags(tags).analyze()).violations.map((v) => `${v.id} (${v.nodes.length}): ${v.nodes[0].target.join(' ')}`);
@@ -1140,7 +1193,7 @@ async function test(name, fn) {
     ok(/Paliwo|Zakupy spożywcze/.test(await page.textContent('.catbars')), 'Polish: default category names shown in Polish');
     await page.click('.tabbar button:has-text("Wydatki")');
     await page.waitForSelector('.page');
-    ok(/\d+ wpis(y|ów)?\b/.test(await page.textContent('.page')), 'Polish: plural "wpisów/wpisy" used');
+    ok(/\d+ wpis(y|ów)?\b/.test(await page.textContent('body')), 'Polish: plural "wpisów/wpisy" used');
     ok(errs.length === 0, `Polish: no console errors ${errs.join(' | ')}`);
     await ctx.close();
     const c2 = await newCtx();

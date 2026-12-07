@@ -97,6 +97,18 @@ async function mockSupabase(ctx, { db = sampleDb(), meta = {}, profile, adminToo
     const req = route.request(); const url = new URL(req.url()); const table = url.pathname.split('/').pop();
     if (url.pathname.includes('/rpc/')) {
       const args = req.postData() ? JSON.parse(req.postData()) : {}; rpcCalls.push({ fn: table, args });
+      // Household (migration 014)
+      const ok = (v) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(v) });
+      if (table === 'my_household_plan') return ok(db.household_plan ?? null);
+      if (table === 'household_create') { db.households.push({ id: 'h1', name: args.hh_name, created_at: new Date().toISOString() }); db.household_members.push({ user_id: 'u1', household_id: 'h1', name: args.my_name, role: 'owner', joined_at: new Date().toISOString() }); return ok('h1'); }
+      if (table === 'household_invite') { db.household_invites = [{ code: 'NEWC0DE234', household_id: 'h1', expires_at: new Date(Date.now() + 7 * 864e5).toISOString() }]; return ok('NEWC0DE234'); }
+      if (table === 'household_join') {
+        const inv = db.household_invites.find((i) => i.code === args.invite.replace(/\W/g, '').toUpperCase());
+        if (!inv) return route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ code: 'P0001', message: "That invite code isn't valid or has expired" }) });
+        db.household_members.push({ user_id: 'u1', household_id: inv.household_id, name: args.my_name, role: 'member', joined_at: new Date().toISOString() });
+        db.household_invites = []; return ok(inv.household_id);
+      }
+      if (table === 'household_leave') { db.household_members = db.household_members.filter((m) => m.user_id !== 'u1'); if (!db.household_members.length) db.households = []; return ok(null); }
       if (table === 'admin_list_users') {
         if (!adminTools) return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ code: 'PGRST202', message: 'Could not find the function public.admin_list_users without parameters in the schema cache' }) });
         return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(db.profiles.map((p) => ({ provider: 'email', entries: p.id === 'u1' ? db.expenses.length + db.income.length : 3, last_active: '2026-12-01', last_sign_in_at: p.id === 'p1' ? null : new Date(Date.now() - 3600e3).toISOString(), email_confirmed_at: p.requested_via_app && p.id !== 'p1' ? null : '2026-11-01T00:00:00Z', admin_note: null, ...p }))) });
@@ -156,6 +168,7 @@ async function mockSupabase(ctx, { db = sampleDb(), meta = {}, profile, adminToo
     const send = (data, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(single && Array.isArray(data) ? data[0] : data) });
     const meth = req.method();
     if (meth === 'HEAD') { const n = db[table].filter(match).length; return route.fulfill({ status: 200, headers: { 'content-range': `*/${n}`, 'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-range' }, body: '' }); }
+    if (meth === 'GET' && table.startsWith('household')) return send(db.household_members.some((m) => m.user_id === 'u1') ? db[table] : []);
     if (meth === 'GET') return table === 'profiles' || table === 'messages' || table === 'app_settings' ? send(db[table].filter(match)) : send(db[table]);
     if (meth === 'POST') { let body = JSON.parse(req.postData()); if (!Array.isArray(body)) body = [body];
       if ((req.headers()['prefer'] || '').includes('merge-duplicates')) { const out = body.map((b) => { const ex = db[table].find((x) => x.id === b.id); if (ex) return Object.assign(ex, b); const c = { id: `id${++n}`, created_at: new Date().toISOString(), ...b }; db[table].push(c); return c; }); return send(out, 201); }

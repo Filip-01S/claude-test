@@ -1376,3 +1376,26 @@ details.fold[open] > summary { margin-bottom: 12px; }
 .receipt-viewer img { max-width: 100%; max-height: 100%; border-radius: 8px; }
 .receipt-viewer .icon-btn { position: absolute; top: max(16px, env(safe-area-inset-top)); right: 16px; color: #fff; }
 .receipt-mark { display: inline-flex; vertical-align: -2px; margin-left: 6px; color: var(--muted); }
+
+/* Shared household */
+.household .hero { margin: 0; }
+.settle-list, .household-entries, .member-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.settle-list li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.settle-list li:first-child { border-top: 0; }
+.settle-list li > span { flex: 1; min-width: 0; }
+.household-entry { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.household-entry:first-child { border-top: 0; }
+.household-entry .row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.household-entry .row-sub { color: var(--muted); font-size: 0.85rem; }
+.household-entry.settle .row-title { color: var(--muted); }
+.household-amounts { display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
+.member-list li { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
+.member-avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; background: color-mix(in srgb, var(--brand) 18%, var(--surface)); color: var(--text); flex: none; }
+.member-name { flex: 1; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.invite-box { display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px dashed var(--line); border-radius: 12px; margin: 8px 0; }
+.invite-code { font-size: 1.4rem; font-weight: 700; letter-spacing: 0.12em; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.row-inline { display: flex; gap: 6px; flex-wrap: wrap; }
+.household-note { display: flex; gap: 6px; align-items: flex-start; margin: 0; }
+.split-with { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.split-with legend { font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; }
+.spending-tabs { margin-bottom: 4px; }
