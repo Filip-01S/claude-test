@@ -9,6 +9,12 @@ export interface UkDatePrefs {
   tvLicence: string;
   passport: string;
   licence: string;
+  plId: string;
+  plPassport: string;
+  ghic: string;
+  carInsurance: string;
+  homeInsurance: string;
+  euss: string;
 }
 
 const isoOr = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '');
@@ -23,11 +29,20 @@ export const normaliseUkDates = (raw: unknown): UkDatePrefs => {
     tvLicence: isoOr(r.tvLicence),
     passport: isoOr(r.passport),
     licence: isoOr(r.licence),
+    plId: isoOr(r.plId),
+    plPassport: isoOr(r.plPassport),
+    ghic: isoOr(r.ghic),
+    carInsurance: isoOr(r.carInsurance),
+    homeInsurance: isoOr(r.homeInsurance),
+    euss: isoOr(r.euss),
   };
 };
-export const anyUkDates = (p: UkDatePrefs) => p.selfAssessment || p.isa || p.councilTax || !!(p.mot || p.carTax || p.tvLicence || p.passport || p.licence);
+export const anyUkDates = (p: UkDatePrefs) => p.selfAssessment || p.isa || p.councilTax || !!(p.mot || p.carTax || p.tvLicence || p.passport || p.licence || p.plId || p.plPassport || p.ghic || p.carInsurance || p.homeInsurance || p.euss);
 
-export type UkDateId = 'sa-register' | 'sa-return' | 'sa-july' | 'isa' | 'council-tax' | 'mot' | 'car-tax' | 'tv-licence' | 'passport' | 'licence';
+export type UkDateId = 'sa-register' | 'sa-return' | 'sa-july' | 'isa' | 'council-tax' | 'mot' | 'car-tax' | 'tv-licence' | 'passport' | 'licence' | 'pl-id' | 'pl-passport' | 'ghic' | 'car-insurance' | 'home-insurance' | 'euss';
+
+/** The dates that are documents or renewals you hold (as opposed to fixed tax-year deadlines). */
+export const DOCUMENT_IDS: UkDateId[] = ['passport', 'licence', 'pl-id', 'pl-passport', 'ghic', 'euss', 'mot', 'car-tax', 'tv-licence', 'car-insurance', 'home-insurance'];
 
 export interface UkDate {
   id: UkDateId;
@@ -69,6 +84,12 @@ export function allUkDates(p: UkDatePrefs, todayIso: string): UkDate[] {
   if (p.tvLicence) add('tv-licence', nextFromDate(todayIso, p.tvLicence), 30);
   if (p.passport) add('passport', p.passport, 270);
   if (p.licence) add('licence', p.licence, 90);
+  if (p.plId) add('pl-id', p.plId, 120);
+  if (p.plPassport) add('pl-passport', p.plPassport, 180);
+  if (p.ghic) add('ghic', p.ghic, 30);
+  if (p.euss) add('euss', p.euss, 60);
+  if (p.carInsurance) add('car-insurance', nextFromDate(todayIso, p.carInsurance), 28);
+  if (p.homeInsurance) add('home-insurance', nextFromDate(todayIso, p.homeInsurance), 28);
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }
 

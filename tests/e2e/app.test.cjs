@@ -780,7 +780,7 @@ async function test(name, fn) {
     await page.reload();
     await page.click('#tab-tools');
     await page.waitForSelector('#tool-tax_refunds');
-    ok((await page.locator('.tool-card').count()) === 3, 'toolkit: three tools listed');
+    ok((await page.locator('.tool-card').count()) === 6, 'toolkit: six tools listed');
 
     await page.click('#tool-tax_refunds');
     await page.click('[data-q="uniform"] input');
@@ -807,6 +807,34 @@ async function test(name, fn) {
     ok((await page.textContent('#transfer-summary')).includes('£4.00'), 'money home: £4 lost against the NBP rate');
     ok((await page.textContent('[data-transfer]')).includes('cost £4.00'), 'money home: cost per transfer');
     ok(authPuts.some((p) => Array.isArray(p?.transfers) && p.transfers.length === 1), 'money home: saved to the account');
+    await page.click('.tool-back');
+
+    await page.click('#tool-credit_history');
+    await page.click('[data-step="electoral"] input');
+    await page.waitForSelector('#credit-progress h3:has-text("1 of 11")');
+    ok(authPuts.some((p) => typeof p?.credit_history?.electoral === 'string'), 'credit history: ticked step saved with its date');
+    await page.click('.tool-back');
+
+    await page.click('#tool-documents');
+    await page.click('#edit-documents');
+    await page.fill('label:has-text("Polish ID card expiry") input', d(40));
+    await page.click('.sheet .btn.primary');
+    await page.waitForSelector('li[data-doc="pl-id"]');
+    ok((await page.textContent('li[data-doc="pl-id"]')).includes('consulate'), 'documents: Polish ID card due soon, with what to do');
+    ok(authPuts.some((p) => p?.uk_dates?.plId === d(40)), 'documents: saved with the UK dates');
+    await page.click('.tool-back');
+
+    await page.click('#tool-pensions');
+    await page.fill('label:has-text("Pension name") input', 'Nest');
+    await page.fill('label:has-text("Value now") input', '4200');
+    await page.fill('label:has-text("Paid in a month") input', '160');
+    await page.click('#add-pot');
+    await page.waitForSelector('#pension-pots .refund-total');
+    ok((await page.textContent('#pension-pots .refund-total')).includes('£1,920'), 'pensions: yearly contributions');
+    await page.fill('label:has-text("Qualifying UK NI years") input', '14');
+    await page.locator('label:has-text("Qualifying UK NI years") input').blur();
+    await page.waitForSelector('#state-pension .refund-total');
+    ok((await page.textContent('#state-pension .refund-total')).includes('£96.52'), 'pensions: State Pension estimate from 14 years');
     ok(errs.length === 0, 'toolkit: no console errors ' + errs.join(' | '));
     await ctx.close();
   });
