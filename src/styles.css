@@ -485,7 +485,8 @@ main { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 96px
 .entry, .form { display: flex; flex-direction: column; gap: 14px; }
 .form label { display: flex; flex-direction: column; gap: 6px; font-size: 0.84rem; color: var(--muted); font-weight: 600; }
 .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.row-2 > input[type='date'] { max-width: 100%; }
+.row-2 > input[type='date'], .row-2 .field input[type='date'] { max-width: 100%; width: 100%; }
+.row-2 > .field { min-width: 0; }
 .segmented { display: flex; background: var(--surface-2); border-radius: 13px; padding: 3px; gap: 3px; }
 .segmented button { flex: 1; border: 0; background: none; padding: 9px; border-radius: 10px; font-weight: 640; color: var(--muted); cursor: pointer; transition: background 0.15s, color 0.15s; }
 .segmented button.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
@@ -1362,3 +1363,4 @@ details.fold[open] > summary { margin-bottom: 12px; }
 .list li.refund .row { padding: 0; }
 .list li.refund .row-sub { white-space: normal; overflow: visible; }
 .strong-sub { font-weight: 650; color: var(--text) !important; }
+.plain-links { list-style: none; padding: 0; margin: 0 0 4px; display: grid; gap: 6px; }
