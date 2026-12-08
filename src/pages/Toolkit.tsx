@@ -7,9 +7,11 @@ import { MoneyHome } from '../components/tools/MoneyHome';
 import { CreditHistory } from '../components/tools/CreditHistory';
 import { Documents } from '../components/tools/Documents';
 import { Pensions } from '../components/tools/Pensions';
+import { EmergencyFund } from '../components/tools/EmergencyFund';
+import { RentDeposit } from '../components/tools/RentDeposit';
 import { t } from '../lib/i18n';
 
-export type ToolId = 'tax_refunds' | 'bill_check' | 'money_home' | 'credit_history' | 'documents' | 'pensions';
+export type ToolId = 'tax_refunds' | 'bill_check' | 'money_home' | 'credit_history' | 'documents' | 'pensions' | 'emergency_fund' | 'rent';
 
 interface Tool {
   id: ToolId & FeatureId;
@@ -23,6 +25,8 @@ const TOOLS: Tool[] = [
   { id: 'tax_refunds', emoji: '💷', title: () => t('Tax refund finder'), sub: () => t('Tax relief people often miss – uniforms, mileage, Marriage Allowance and more.'), render: () => <TaxRefunds /> },
   { id: 'bill_check', emoji: '🔎', title: () => t('Bill check'), sub: () => t('Ways to cut the bills you already pay.'), render: () => <BillCheck /> },
   { id: 'money_home', emoji: '🇵🇱', title: () => t('Sending money home'), sub: () => t('What your transfers to Poland really cost, against the NBP rate.'), render: () => <MoneyHome /> },
+  { id: 'emergency_fund', emoji: '🛟', title: () => t('Emergency fund'), sub: () => t('How much to keep aside, and a goal to get there.'), render: () => <EmergencyFund /> },
+  { id: 'rent', emoji: '🏠', title: () => t('Rent and deposit'), sub: () => t('Deposit protection, legal limits and your tenancy dates.'), render: () => <RentDeposit /> },
   { id: 'credit_history', emoji: '📈', title: () => t('Credit history builder'), sub: () => t('Build a UK credit file step by step.'), render: () => <CreditHistory /> },
   { id: 'documents', emoji: '🪪', title: () => t('Documents'), sub: () => t('Passports, Polish ID, GHIC, insurance and settled status – never let one lapse.'), render: () => <Documents /> },
   { id: 'pensions', emoji: '🏦', title: () => t('Pensions'), sub: () => t('Your pots, State Pension estimate and ZUS.'), render: () => <Pensions /> },

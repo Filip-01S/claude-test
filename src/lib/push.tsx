@@ -6,6 +6,8 @@ import { normalisePaydays, paydayIn } from './features';
 import { addDays, currentMonth, fromISODate, money, nextDueDate, shiftMonth, toISODate, ukDate } from './format';
 import { allUkDates, normaliseUkDates } from './ukDates';
 import { ukDateText } from '../components/UkDates';
+import { normaliseRent, rentDates } from './rentDeposit';
+import { rentDateTitle } from '../components/tools/RentDeposit';
 import { useInvoices, totals } from './invoices';
 import { usePremium } from './premium';
 import { e2eOn } from './e2eHooks';
@@ -150,6 +152,7 @@ export function useReminderSync() {
   const [prefs] = useMeta('notify_prefs', normaliseNotify);
   const [paydays] = useMeta('payday', normalisePaydays);
   const [ukPrefs] = useMeta('uk_dates', normaliseUkDates);
+  const [rent] = useMeta('rent', normaliseRent);
   const { bills, sourceById, loading } = useData();
   const { invoices, loading: invLoading } = useInvoices();
   const { locked, enabled, ready } = usePremium();
@@ -164,7 +167,10 @@ export function useReminderSync() {
       invoices,
       now: new Date(),
       privateText: e2eOn(),
-      ukDates: allUkDates(ukPrefs, toISODate(new Date())).map((d) => ({ id: d.id, date: d.date, title: ukDateText(d.id).title })),
+      ukDates: [
+        ...allUkDates(ukPrefs, toISODate(new Date())).map((d) => ({ id: d.id, date: d.date, title: ukDateText(d.id).title })),
+        ...(enabled('rent') && !locked('rent') ? rentDates(rent, toISODate(new Date())).map((d) => ({ id: d.id, date: d.date, title: rentDateTitle(d.id) })) : []),
+      ],
     });
     const key = JSON.stringify(reminders.map((r) => r.tag + r.send_at + r.body));
     if (key === last.current) return;
@@ -175,5 +181,5 @@ export function useReminderSync() {
       if (reminders.length) await supabase.from('scheduled_notifications').upsert(reminders, { onConflict: 'user_id,tag', ignoreDuplicates: true });
     }, 1500);
     return () => clearTimeout(timer);
-  }, [prefs, paydays, ukPrefs, bills, sourceById, invoices, loading, invLoading, ready, locked]);
+  }, [prefs, paydays, ukPrefs, rent, bills, sourceById, invoices, loading, invLoading, ready, locked, enabled]);
 }

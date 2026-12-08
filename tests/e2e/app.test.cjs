@@ -773,14 +773,14 @@ async function test(name, fn) {
     });
     const db = sampleDb();
     db.bills.push({ id: 'b-ct', name: 'Council tax', amount: 150, frequency: 'monthly', next_due: d(5), category_id: null, note: null });
-    const { authPuts } = await mockSupabase(ctx, { db, meta: { onboarded: true } });
+    const { authPuts, db: live } = await mockSupabase(ctx, { db, meta: { onboarded: true } });
     const page = await ctx.newPage();
     const errs = errorsOf(page);
     await page.goto(BASE + '#goals');
     await page.reload();
     await page.click('#tab-tools');
     await page.waitForSelector('#tool-tax_refunds');
-    ok((await page.locator('.tool-card').count()) === 6, 'toolkit: six tools listed');
+    ok((await page.locator('.tool-card').count()) === 8, 'toolkit: eight tools listed');
 
     await page.click('#tool-tax_refunds');
     await page.click('[data-q="uniform"] input');
@@ -835,6 +835,30 @@ async function test(name, fn) {
     await page.locator('label:has-text("Qualifying UK NI years") input').blur();
     await page.waitForSelector('#state-pension .refund-total');
     ok((await page.textContent('#state-pension .refund-total')).includes('£96.52'), 'pensions: State Pension estimate from 14 years');
+    await page.click('.tool-back');
+
+    await page.click('#tool-emergency_fund');
+    await page.selectOption('label:has-text("Months to cover") select', '3');
+    await page.fill('label:has-text("Essential costs a month") input', '1000');
+    await page.locator('label:has-text("Essential costs a month") input').blur();
+    await page.waitForSelector('#emergency-target .refund-total:has-text("£3,000")');
+    await page.click('#make-emergency-goal');
+    await page.waitForSelector('#emergency-goal .progress');
+    ok(live.savings_goals.some((g) => g.name === 'Emergency fund' && g.target_amount === 3000), 'emergency fund: goal created with the target');
+    await page.click('.tool-back');
+
+    await page.click('#tool-rent');
+    await page.fill('label:has-text("Rent a month") input', '1000');
+    await page.locator('label:has-text("Rent a month") input').blur();
+    await page.fill('label:has-text("Deposit (£)") input', '1300');
+    await page.locator('label:has-text("Deposit (£)") input').blur();
+    await page.waitForSelector('#deposit-cap.warn-box');
+    ok((await page.textContent('#deposit-cap')).includes('£146.15'), 'rent: deposit over the 5-week cap');
+    await page.fill('label:has-text("Deposit paid on") input', d(-40));
+    await page.waitForSelector('#deposit-check .warn-box:has-text("deadline was")');
+    await page.selectOption('label:has-text("Protected with") select', 'mydeposits');
+    await page.waitForSelector('#deposit-check .ok-text');
+    ok(authPuts.some((p) => p?.rent?.protectedIn === 'mydeposits' && p.rent.deposit === 1300), 'rent: saved to the account');
     ok(errs.length === 0, 'toolkit: no console errors ' + errs.join(' | '));
     await ctx.close();
   });

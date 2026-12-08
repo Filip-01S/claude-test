@@ -31,6 +31,8 @@ export const PREMIUM_FEATURES = [
   { id: 'credit_history', label: () => t('Credit history builder'), pitch: () => t('A step-by-step checklist to build a UK credit file, so renting and borrowing get easier.') },
   { id: 'documents', label: () => t('Documents'), pitch: () => t('Expiry dates for your passports, Polish ID card, GHIC, insurance and settled status, with reminders.') },
   { id: 'pensions', label: () => t('Pensions'), pitch: () => t('All your pension pots in one place, with a State Pension estimate and how years in Poland count.') },
+  { id: 'emergency_fund', label: () => t('Emergency fund'), pitch: () => t('Work out how much to keep aside for a rainy day and track it as a goal.') },
+  { id: 'rent', label: () => t('Rent and deposit'), pitch: () => t('Check your deposit is protected and within the legal limit, and know your tenancy dates.') },
 ] as const;
 export type FeatureId = (typeof PREMIUM_FEATURES)[number]['id'];
 export type Tier = 'plus' | 'pro';
