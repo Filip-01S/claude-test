@@ -3,6 +3,7 @@ import { supabase } from './supabase';
 import { useProfile } from './profile';
 import { lang, t } from './i18n';
 import { Icon, Sheet } from '../components/ui';
+import { isPlayApp } from './playApp';
 
 export const PREMIUM_FEATURES = [
   { id: 'forecast', label: () => t('Cash-flow forecast'), pitch: () => t('See your balance for the next 3 months and get warned before you go overdrawn.') },
@@ -253,7 +254,7 @@ export function PremiumProvider({ children }: { children: ReactNode }) {
   return (
     <PremiumCtx.Provider value={value}>
       {children}
-      {upgrade && settings && <UpgradeSheet settings={settings} tier={tier} feature={upgrade} onClose={() => setUpgrade(null)} />}
+      {upgrade && settings && (isPlayApp() ? <PlayAppSheet feature={upgrade} onClose={() => setUpgrade(null)} /> : <UpgradeSheet settings={settings} tier={tier} feature={upgrade} onClose={() => setUpgrade(null)} />)}
       {celebrate && settings && <WelcomeSheet settings={settings} tier={tier} onClose={() => setCelebrate(false)} />}
     </PremiumCtx.Provider>
   );
@@ -346,7 +347,7 @@ export function PremiumTeaser({ feature, compact = false }: { feature: FeatureId
   const f = PREMIUM_FEATURES.find((x) => x.id === feature)!;
   const need = featureTier(settings, feature) ?? 'plus';
   const plan = plansOf(settings)[need];
-  const price = priceText(plan, 'month') || priceText(plan, 'year');
+  const price = isPlayApp() ? '' : priceText(plan, 'month') || priceText(plan, 'year');
   return (
     <section className={`card premium-teaser${compact ? ' compact' : ''}`}>
       <div className="teaser-preview" aria-hidden="true">
@@ -360,6 +361,26 @@ export function PremiumTeaser({ feature, compact = false }: { feature: FeatureId
         {price ? t('Unlock with {0} · {1}', [settings?.plans ? plan.name : t('Premium'), price]) : t('Unlock with {0}', [plan.name])}
       </button>
     </section>
+  );
+}
+
+/** In the Google Play app Premium can't be bought, so this only explains it – no prices, no links out. */
+function PlayAppSheet({ feature, onClose }: { feature: FeatureId | 'any'; onClose: () => void }) {
+  const first = feature === 'any' ? null : PREMIUM_FEATURES.find((f) => f.id === feature);
+  return (
+    <Sheet title={t('Kasa Finance Premium')} onClose={onClose}>
+      <div className="stack" id="play-app-premium">
+        {first && (
+          <p>
+            <strong>{first.label()}</strong> – {first.pitch()}
+          </p>
+        )}
+        <p className="muted small">{t('Premium can’t be bought in the Android app. If you already have Premium on your account, sign in and it works here too.')}</p>
+        <button type="button" className="btn primary wide" onClick={onClose}>
+          {t('OK')}
+        </button>
+      </div>
+    </Sheet>
   );
 }
 
@@ -593,7 +614,7 @@ export function PremiumCard() {
       {profile.stripe_status === 'past_due' && (
         <p className="warn-text small" role="alert">{t('Your last Premium payment didn’t go through. Update your card to keep Premium.')}</p>
       )}
-      {(profile.premium_source === 'stripe' || profile.stripe_customer_id) && (
+      {(profile.premium_source === 'stripe' || profile.stripe_customer_id) && !isPlayApp() && (
         <button type="button" className="btn ghost wide" disabled={busy} onClick={manage}>
           {profile.stripe_status === 'past_due' ? t('Update card') : t('Manage or cancel subscription')}
         </button>

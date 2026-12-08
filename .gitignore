@@ -20,3 +20,9 @@ marketing/.build/
 marketing/screens/
 marketing/audio/soundtrack-*.wav
 __pycache__/
+
+# Google Play app signing keys and Bubblewrap output – never commit these
+*.keystore
+*.jks
+android/*
+!android/twa-manifest.json

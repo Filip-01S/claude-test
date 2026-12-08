@@ -35,7 +35,13 @@ jobs:
           VITE_BILLING_FUNCTION: ${{ vars.VITE_BILLING_FUNCTION }}
           VITE_EMAILS: ${{ vars.VITE_EMAILS }}
           VITE_ADMIN_BILLING_FUNCTION: ${{ vars.VITE_ADMIN_BILLING_FUNCTION }}
-          VITE_BASE: /${{ github.event.repository.name }}/
+          # Custom domain: set the SITE_DOMAIN repository variable (e.g. kasafinance.co.uk) and the same
+          # domain under Settings → Pages. The app then lives at the root of that domain.
+          VITE_BASE: ${{ vars.SITE_DOMAIN && '/' || format('/{0}/', github.event.repository.name) }}
+          VITE_SITE_URL: ${{ vars.SITE_DOMAIN && format('https://{0}/', vars.SITE_DOMAIN) || '' }}
+          # Google Play app (docs/google-play.md): package name and signing certificate fingerprint(s).
+          TWA_PACKAGE: ${{ vars.TWA_PACKAGE }}
+          TWA_SHA256: ${{ vars.TWA_SHA256 }}
         run: |
           if [ -z "$VITE_SUPABASE_URL" ] || [ -z "$VITE_SUPABASE_PUBLISHABLE_KEY" ]; then
             echo "::error::Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY as repository secrets (see README)."
