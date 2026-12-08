@@ -109,6 +109,9 @@ async function mockSupabase(ctx, { db = sampleDb(), meta = {}, profile, adminToo
       if (table === 'claim_referral') return ok(true);
       if (table === 'signups_open') return ok(!!db.app_settings?.[0]?.open_signups);
       if (table === 'join_if_open') return ok(false);
+      if (table === 'set_newsletter') { Object.assign(db.profiles[0], { newsletter: !!args.subscribe, newsletter_lang: args.language }); return ok(null); }
+      if (table === 'newsletter_unsubscribe') { db.unsubscribed = (db.unsubscribed ?? []).concat(args.token); return ok(true); }
+      if (table === 'newsletter_counts') return ok([{ lang: 'pl', subscribers: 3 }]);
       if (table === 'public_pricing') { const st = db.app_settings?.[0] ?? {}; return ok({ paywall: !!st.paywall_enabled, open_signups: st.open_signups !== false, trial_days: st.trial_days ?? 0, plans: { plus: { name: st.plans?.plus?.name ?? 'Plus', monthly: st.plans?.plus?.monthly_amount ?? 2.99, yearly: st.plans?.plus?.yearly_amount ?? null }, pro: { enabled: st.plans?.pro?.enabled !== false, name: st.plans?.pro?.name ?? 'Pro', monthly: st.plans?.pro?.monthly_amount ?? null, yearly: st.plans?.pro?.yearly_amount ?? null } }, features: st.feature_tiers ?? Object.fromEntries((st.premium_features ?? []).map((f) => [f, 'plus'])) }); }
       if (table === 'admin_set_open_signups') { db.app_settings[0].open_signups = args.open; let n = 0; if (args.open) for (const p of db.profiles) if (!p.approved && !p.rejected) { p.approved = true; n++; } return ok(n); }
       if (table === 'admin_set_growth') { Object.assign(db.app_settings[0], { referral_days: args.days, gifts_enabled: args.gifts }); return ok(null); }

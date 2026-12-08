@@ -72,6 +72,7 @@ export function Privacy({ onBack, onTerms }: { onBack: () => void; onTerms?: () 
             <li>{tx("{0} if you turn it on, a secret shared with your authenticator app (stored by our sign-in provider).", [<strong>{t("Two-factor sign-in:")}</strong>])}</li>
             <li>{tx("{0} if you subscribe: your Premium status, renewal date and Stripe customer and subscription ids – never your card details.", [<strong>{t("Premium:")}</strong>])}</li>
             <li>{tx("{0} through Contact & complaints, and our replies.", [<strong>{t("Messages you send us")}</strong>])}</li>
+            <li>{tx("{0} only if you turn it on: that you want it, in which language, when you changed it, and a random code for the unsubscribe link.", [<strong>{t("Newsletter:")}</strong>])}</li>
             <li>{tx("{0} kept by our hosting providers, such as IP addresses and sign-in times, for security and reliability.", [<strong>{t("Technical logs")}</strong>])}</li>
           </ul>
           <p>
@@ -89,6 +90,7 @@ export function Privacy({ onBack, onTerms }: { onBack: () => void; onTerms?: () 
               <tr><td>{t("Creating your account, storing what you enter and showing it back to you, including the analytics and suggestions")}</td><td>{t("Contract – it's the service you asked for")}</td></tr>
               <tr><td>{t("Deciding whether to approve an account, keeping accounts secure, logging admin actions, preventing abuse")}</td><td>{t("Legitimate interests – keeping the service and everyone's data safe")}</td></tr>
               <tr><td>{t("Taking payment for Premium and keeping your subscription in step")}</td><td>{t("Contract, and legal obligation to keep sales records")}</td></tr>
+              <tr><td>{t("Sending the monthly newsletter, if you turned it on")}</td><td>{t("Consent – turn it off in Settings or with the link in any newsletter")}</td></tr>
               <tr><td>{t("Answering your messages and complaints")}</td><td>{t("Legitimate interests, and our legal duty to handle data protection complaints")}</td></tr>
               <tr><td>{t("Keeping records needed by law, or responding to lawful requests")}</td><td>{t("Legal obligation")}</td></tr>
             </tbody>
