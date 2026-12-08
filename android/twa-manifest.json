@@ -1,0 +1,28 @@
+{
+  "_comment": "Template for Bubblewrap (docs/google-play.md). Replace YOUR-DOMAIN and the packageId, then run `bubblewrap init --manifest https://YOUR-DOMAIN/manifest.webmanifest` and copy these values over.",
+  "packageId": "uk.kasafinance.app",
+  "host": "YOUR-DOMAIN",
+  "name": "Kasa Finance",
+  "launcherName": "Kasa Finance",
+  "display": "standalone",
+  "orientation": "portrait",
+  "themeColor": "#0b0b0c",
+  "navigationColor": "#0b0b0c",
+  "navigationColorDark": "#0b0b0c",
+  "backgroundColor": "#0b0b0c",
+  "enableNotifications": true,
+  "startUrl": "/?source=twa",
+  "iconUrl": "https://YOUR-DOMAIN/pwa-512.png",
+  "maskableIconUrl": "https://YOUR-DOMAIN/pwa-maskable-512.png",
+  "webManifestUrl": "https://YOUR-DOMAIN/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "signingKey": {
+    "path": "./android.keystore",
+    "alias": "kasa"
+  },
+  "minSdkVersion": 21
+}

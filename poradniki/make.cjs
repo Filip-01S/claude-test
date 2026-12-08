@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const { articles, updated } = require('./content.cjs');
 
+// Built pages are rewritten to the custom domain at build time (see siteUrl() in vite.config.ts).
 const SITE = 'https://filip-01s.github.io/claude-test/';
 const DIR = __dirname;
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);

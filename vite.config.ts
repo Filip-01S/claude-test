@@ -1,4 +1,5 @@
-import { readdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -74,6 +75,42 @@ function siteContactEmail(): Plugin {
 
 const base = process.env.VITE_BASE ?? '/claude-test/';
 
+// The public address. Set VITE_SITE_URL (the deploy workflow does it from the SITE_DOMAIN variable)
+// to move canonical links, social images, the sitemap and robots.txt to a custom domain.
+const DEFAULT_SITE = 'https://filip-01s.github.io/claude-test/';
+const SITE = (process.env.VITE_SITE_URL || DEFAULT_SITE).replace(/\/?$/, '/');
+
+function siteUrl(): Plugin {
+  let outDir = 'dist';
+  const swap = (text: string) => (SITE === DEFAULT_SITE ? text : text.split(DEFAULT_SITE).join(SITE));
+  return {
+    name: 'site-url',
+    apply: 'build',
+    configResolved(c) {
+      outDir = resolve(c.root, c.build.outDir);
+    },
+    transformIndexHtml: swap,
+    closeBundle() {
+      const sitemap = join(outDir, 'sitemap.xml');
+      if (existsSync(sitemap)) writeFileSync(sitemap, swap(readFileSync(sitemap, 'utf8')));
+      writeFileSync(join(outDir, 'robots.txt'), `User-agent: *\nDisallow: ${base}admin/\nSitemap: ${SITE}sitemap.xml\n`);
+      // Digital Asset Links for the Google Play app. Needs the site at the root of its domain.
+      const pkg = (process.env.TWA_PACKAGE ?? '').trim();
+      const prints = (process.env.TWA_SHA256 ?? '')
+        .split(/[\s,]+/)
+        .map((x) => x.trim().toUpperCase())
+        .filter((x) => /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(x));
+      if (/^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/.test(pkg) && prints.length) {
+        mkdirSync(join(outDir, '.well-known'), { recursive: true });
+        writeFileSync(
+          join(outDir, '.well-known', 'assetlinks.json'),
+          JSON.stringify([{ relation: ['delegate_permission/common.handle_all_urls'], target: { namespace: 'android_app', package_name: pkg, sha256_cert_fingerprints: prints } }], null, 2),
+        );
+      }
+    },
+  };
+}
+
 export default defineConfig({
   base,
   build: {
@@ -94,6 +131,7 @@ export default defineConfig({
     reminderCalendars(),
     captchaCsp(),
     siteContactEmail(),
+    siteUrl(),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
@@ -102,6 +140,8 @@ export default defineConfig({
         short_name: 'Kasa Finance',
         description: 'Know what’s left – budgeting that never sees your bank login.',
         lang: 'en-GB',
+        id: base,
+        categories: ['finance', 'productivity'],
         start_url: base,
         scope: base,
         display: 'standalone',

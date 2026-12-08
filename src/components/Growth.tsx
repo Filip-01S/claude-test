@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { isPlayApp } from '../lib/playApp';
 import { supabase } from '../lib/supabase';
 import { money, plansOf, usePremium, type Tier } from '../lib/premium';
 import { useProfile } from '../lib/profile';
@@ -136,9 +137,11 @@ export function GiftCard() {
   return (
     <section className="card growth-card" id="gifts">
       <h3>{t('Gifts')}</h3>
-      <button type="button" className="btn soft wide" onClick={() => setBuying(true)}>
-        <Icon name="star" size={16} /> {t('Give Kasa Finance Premium as a gift')}
-      </button>
+      {!isPlayApp() && (
+        <button type="button" className="btn soft wide" onClick={() => setBuying(true)}>
+          <Icon name="star" size={16} /> {t('Give Kasa Finance Premium as a gift')}
+        </button>
+      )}
       {bought.length > 0 && (
         <ul className="gift-list">
           {bought.map((g) => (

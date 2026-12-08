@@ -249,4 +249,5 @@ export const plToolkit: Record<string, string | string[]> = {
   "Newsletter:": "Newsletter:",
   "Sending the monthly newsletter, if you turned it on": "Wysyłka miesięcznego newslettera, jeśli został włączony",
   "Consent – turn it off in Settings or with the link in any newsletter": "Zgoda – wyłączysz go w Ustawieniach lub linkiem w każdym newsletterze",
+  "Premium can’t be bought in the Android app. If you already have Premium on your account, sign in and it works here too.": "Premium nie można kupić w aplikacji na Androida. Jeśli konto ma już Premium, po zalogowaniu działa ono także tutaj.",
 };

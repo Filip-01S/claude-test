@@ -50,6 +50,8 @@ The SQL tests need a local Postgres (set `PGHOST` and friends). All three run on
 - Payments: [docs/stripe-setup.md](docs/stripe-setup.md)
 - Push notifications: [docs/notifications-setup.md](docs/notifications-setup.md)
 - Emails: [docs/emails-setup.md](docs/emails-setup.md)
+- Your own domain: [docs/custom-domain.md](docs/custom-domain.md)
+- Google Play app: [docs/google-play.md](docs/google-play.md)
 - Before going public: [docs/launch-checklist.md](docs/launch-checklist.md)
 
 ## On an iPhone
