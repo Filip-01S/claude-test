@@ -8,7 +8,7 @@ import { MfaChallenge, TwoFactorSettings, useMfa } from '../components/TwoFactor
 import { AdminInbox } from './AdminInbox';
 import { AdminPremium } from './AdminPremium';
 import { PreviewSwitch, plansOf, usePremium, type Tier } from '../lib/premium';
-import { AdminAnnouncement, AdminFeatureSwitches, AdminGrowth, AdminRevenue, AdminEmailTest, AdminSignups, AdminStripe, SignupTrend, sendEmail } from './AdminExtras';
+import { AdminAnnouncement, AdminFeatureSwitches, AdminGrowth, AdminRevenue, AdminEmailTest, AdminNewsletter, AdminSignups, AdminStripe, SignupTrend, sendEmail } from './AdminExtras';
 import { t, tx, locale, tp } from '../lib/i18n';
 
 interface Account {
@@ -261,6 +261,7 @@ function AdminBody() {
 
       <AdminSignups onChange={() => void load()} />
       <AdminEmailTest />
+      <AdminNewsletter />
 
       <section className="card" id="admin-users">
         <div className="admin-tools">

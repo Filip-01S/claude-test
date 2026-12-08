@@ -463,11 +463,11 @@ export function AdminStripe({ target, email }: { target: string; email: string |
   );
 }
 
-type EmailBody = { kind: 'approved'; target: string } | { kind: 'reply'; message: string } | { kind: 'test' };
-type EmailResult = { ok?: boolean; to?: string; error?: string; detail?: string };
+type EmailBody = { kind: 'approved'; target: string } | { kind: 'reply'; message: string } | { kind: 'test' } | { kind: 'newsletter'; subject: string; body: string; test: boolean; lang?: 'en' | 'pl' };
+type EmailResult = { ok?: boolean; to?: string; sent?: number; failed?: number; error?: string; detail?: string };
 
 async function invokeEmail(body: EmailBody): Promise<EmailResult> {
-  const { data, error } = await supabase.functions.invoke('send-email', { body: { ...body, lang: lang() } });
+  const { data, error } = await supabase.functions.invoke('send-email', { body: { lang: lang(), ...body } });
   if (!error) return (data ?? {}) as EmailResult;
   const res = (error as { context?: Response }).context;
   const parsed = res && typeof res.json === 'function' ? await res.json().catch(() => null) : null;
@@ -523,6 +523,99 @@ export function AdminEmailTest() {
         <button type="button" className="btn small soft" disabled={busy} onClick={() => void test()}>
           {busy ? t('Sending…') : t('Send test email')}
         </button>
+      </div>
+    </section>
+  );
+}
+
+interface SentNewsletter {
+  id: string;
+  subject: string;
+  lang: 'en' | 'pl';
+  recipients: number;
+  sent_at: string;
+}
+
+/** Write and send the monthly newsletter. Admins see only how many people subscribed, never who. */
+export function AdminNewsletter() {
+  const toast = useToast();
+  const [nlLang, setNlLang] = useState<'en' | 'pl'>('pl');
+  const [subject, setSubject] = useState('');
+  const [body, setBody] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [history, setHistory] = useState<SentNewsletter[]>([]);
+  const load = () => {
+    void supabase.rpc('newsletter_counts').then(({ data }) => setCounts(Object.fromEntries(((data ?? []) as { lang: string; subscribers: number }[]).map((r) => [r.lang, Number(r.subscribers)]))));
+    void supabase
+      .from('newsletters')
+      .select('id, subject, lang, recipients, sent_at')
+      .order('sent_at', { ascending: false })
+      .limit(5)
+      .then(({ data }) => setHistory((data ?? []) as SentNewsletter[]));
+  };
+  useEffect(load, []);
+  if (!import.meta.env?.VITE_EMAILS) return null;
+  const n = counts[nlLang] ?? 0;
+  const ready = subject.trim() && body.trim();
+
+  async function send(test: boolean) {
+    if (!test && !window.confirm(t('Send “{0}” to {1} subscribers?', [subject.trim(), n]))) return;
+    setBusy(true);
+    const r = await invokeEmail({ kind: 'newsletter', subject: subject.trim(), body: body.trim(), test, lang: nlLang }).catch(() => ({ error: 'network' }) as EmailResult);
+    setBusy(false);
+    const p = emailProblem(r);
+    if (p) return toast({ text: p, error: true });
+    if (test) toast({ text: t('Test sent to {0}.', [r.to ?? '']) });
+    else {
+      toast({ text: t('Newsletter sent to {0} people.', [r.sent ?? 0]) + (r.failed ? ' ' + t('{0} failed.', [r.failed]) : '') });
+      setSubject('');
+      setBody('');
+      load();
+    }
+  }
+
+  return (
+    <section className="card" id="admin-newsletter">
+      <h3>{t('Newsletter')}</h3>
+      <div className="stack">
+        <div className="segmented" role="tablist">
+          {(['pl', 'en'] as const).map((l) => (
+            <button key={l} type="button" role="tab" aria-selected={nlLang === l} className={nlLang === l ? 'on' : ''} onClick={() => setNlLang(l)}>
+              {l === 'pl' ? t('Polish ({0})', [counts.pl ?? 0]) : t('English ({0})', [counts.en ?? 0])}
+            </button>
+          ))}
+        </div>
+        <label className="field">
+          <span>{t('Subject')}</span>
+          <input maxLength={150} value={subject} onChange={(e) => setSubject(e.target.value)} />
+        </label>
+        <label className="field">
+          <span>{t('Message')}</span>
+          <textarea rows={8} maxLength={10000} value={body} onChange={(e) => setBody(e.target.value)} placeholder={t('Plain text. Leave a blank line between paragraphs.')} />
+        </label>
+        <p className="muted small">{t('Only people who turned the newsletter on get it, in the language they chose. Every email has a one-click unsubscribe link.')}</p>
+        <div className="row-2">
+          <button type="button" className="btn soft" disabled={busy || !ready} onClick={() => void send(true)}>
+            {t('Send me a test')}
+          </button>
+          <button type="button" className="btn primary" id="send-newsletter" disabled={busy || !ready || n === 0} onClick={() => void send(false)}>
+            {busy ? t('Sending…') : t('Send to {0}', [n])}
+          </button>
+        </div>
+        {history.length > 0 && (
+          <ul className="list">
+            {history.map((h) => (
+              <li key={h.id} className="row">
+                <span className="row-main">
+                  <span className="row-title">{h.subject}</span>
+                  <span className="row-sub">{`${new Date(h.sent_at).toLocaleDateString('en-GB')} · ${h.lang.toUpperCase()}`}</span>
+                </span>
+                <span className="row-amount">{h.recipients}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </section>
   );

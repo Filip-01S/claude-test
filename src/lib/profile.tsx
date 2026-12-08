@@ -22,6 +22,7 @@ export interface Profile {
   stripe_customer_id?: string | null;
   premium_tier?: 'plus' | 'pro' | null;
   premium_interval?: 'month' | 'year' | null;
+  newsletter?: boolean;
 }
 
 interface Ctx {

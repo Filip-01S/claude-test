@@ -1,4 +1,5 @@
 import { cautiousIncome, normaliseVariableIncome } from '../lib/variableIncome';
+import { NewsletterCard } from '../components/Newsletter';
 import { ChangePasswordCard } from '../components/Password';
 import { AccountantPack } from '../components/AccountantPack';
 import { GiftCard, ReferralCard } from '../components/Growth';
@@ -132,6 +133,7 @@ export function Settings({ email, theme, setTheme, onPrivacy, onTerms }: { email
 
         <SettingsGroup id="reminders" icon="bills" title={t("Reminders & Siri")} sub={t("Notifications, daily nudge in your calendar, log by voice")}>
           <NotificationSettings />
+          <NewsletterCard />
           <ReminderCard />
           <ShortcutSettings />
         </SettingsGroup>

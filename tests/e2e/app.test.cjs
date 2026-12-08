@@ -761,6 +761,22 @@ async function test(name, fn) {
     await ctx.close();
   });
 
+  await test('newsletter unsubscribe', async () => {
+    const ctx = await newCtx();
+    const { db } = await mockSupabase(ctx, { meta: { onboarded: true } });
+    const page = await ctx.newPage();
+    const errs = errorsOf(page);
+    const token = '0b3f6c1e-8d2a-4f5b-9c7e-1a2b3c4d5e6f';
+    await page.goto(BASE + '#unsubscribe=' + token);
+    await page.waitForSelector('#unsubscribe:has-text("unsubscribed")');
+    ok((db.unsubscribed ?? []).includes(token), 'newsletter: the link unsubscribes with its token');
+    await page.click('#unsubscribe .btn');
+    await page.waitForSelector('.fab');
+    ok(!page.url().includes('unsubscribe'), 'newsletter: then opens the app');
+    ok(errs.length === 0, 'newsletter: no console errors ' + errs.join(' | '));
+    await ctx.close();
+  });
+
   await test('toolkit', async () => {
     const ctx = await newCtx();
     await ctx.route('https://api.nbp.pl/**', (route) => {

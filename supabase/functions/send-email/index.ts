@@ -24,7 +24,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const LOGO = `${APP_URL.replace(/\/?$/, '/')}pwa-192.png`;
 
 // Same look as the Supabase sign-in emails in supabase/email-templates.
-function page(lines: string[], button?: { href: string; label: string }) {
+function page(lines: string[], button?: { href: string; label: string }, unsubscribe?: { href: string; pl: boolean }) {
   const body = lines.map((l) => `<p style="margin:0 0 14px;font-size:16px;line-height:1.5">${esc(l).replace(/\n/g, '<br>')}</p>`).join('');
   const btn = button
     ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0"><tr><td style="background:#12b76a;border-radius:12px"><a href="${esc(button.href)}" style="display:inline-block;padding:13px 24px;color:#ffffff;text-decoration:none;font-weight:700;font-size:16px">${esc(button.label)}</a></td></tr></table>`
@@ -39,14 +39,20 @@ function page(lines: string[], button?: { href: string; label: string }) {
 </tr></table></td></tr>
 <tr><td style="height:4px;background:#12b76a;font-size:0;line-height:0">&nbsp;</td></tr>
 <tr><td style="background:#ffffff;border-radius:0 0 18px 18px;padding:28px">${body}${btn}</td></tr>
-<tr><td style="padding:18px 8px 0;color:#77777f;font-size:12px;line-height:1.5">You get this because you have a Kasa Finance account. We never ask for your bank login or password by email.<br><a href="${esc(APP_URL)}" style="color:#77777f">Kasa Finance</a> · Budgeting for life in the UK, in pounds or złoty</td></tr>
+<tr><td style="padding:18px 8px 0;color:#77777f;font-size:12px;line-height:1.5">${
+    unsubscribe
+      ? unsubscribe.pl
+        ? `Dostajesz ten e-mail, bo zapisano się na newsletter Kasa Finance. <a href="${esc(unsubscribe.href)}" style="color:#77777f">Wypisz się jednym kliknięciem</a>.`
+        : `You get this because you signed up to the Kasa Finance newsletter. <a href="${esc(unsubscribe.href)}" style="color:#77777f">Unsubscribe in one click</a>.`
+      : 'You get this because you have a Kasa Finance account.'
+  } We never ask for your bank login or password by email.<br><a href="${esc(APP_URL)}" style="color:#77777f">Kasa Finance</a> · Budgeting for life in the UK, in pounds or złoty</td></tr>
 </table></td></tr></table></body></html>`;
 }
 
 type Sent = { ok: true } | { error: string; status?: number; detail?: string };
 
 /** Sends through SMTP (e.g. Gmail) when SMTP_* secrets are set, otherwise through Resend. */
-async function deliver(to: string, subject: string, html: string, idem: string): Promise<Sent> {
+async function deliver(to: string, subject: string, html: string, idem: string, headers: Record<string, string> = {}): Promise<Sent> {
   const smtpHost = env('SMTP_HOST');
   const smtpUser = env('SMTP_USER');
   const smtpPass = env('SMTP_PASS');
@@ -54,7 +60,7 @@ async function deliver(to: string, subject: string, html: string, idem: string):
     const port = Number(env('SMTP_PORT') || '465');
     try {
       const transport = nodemailer.createTransport({ host: smtpHost, port, secure: port === 465, auth: { user: smtpUser, pass: smtpPass } });
-      await transport.sendMail({ from: env('EMAIL_FROM') || `Kasa Finance <${smtpUser}>`, to, subject, html });
+      await transport.sendMail({ from: env('EMAIL_FROM') || `Kasa Finance <${smtpUser}>`, to, subject, html, headers });
       return { ok: true };
     } catch (e) {
       const detail = String((e as Error)?.message ?? e).slice(0, 300);
@@ -67,7 +73,7 @@ async function deliver(to: string, subject: string, html: string, idem: string):
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', 'Idempotency-Key': idem },
-    body: JSON.stringify({ from: env('EMAIL_FROM') || 'Kasa Finance <onboarding@resend.dev>', to: [to], subject, html }),
+    body: JSON.stringify({ from: env('EMAIL_FROM') || 'Kasa Finance <onboarding@resend.dev>', to: [to], subject, html, headers }),
   });
   if (res.ok) return { ok: true };
   const text = await res.text().catch(() => '');
@@ -94,9 +100,12 @@ Deno.serve(async (req) => {
   });
   const { data: who } = await asCaller.auth.getUser(authHeader.replace(/^Bearer\s+/i, ''));
   if (!who?.user) return reply({ error: 'signin' }, 401, origin);
-  let kind = '', target = '', message = '', lang = 'en';
+  let kind = '', target = '', message = '', lang = 'en', subjectIn = '', bodyIn = '', testOnly = false;
   try {
     const b = await req.json();
+    subjectIn = String(b?.subject ?? '').trim().slice(0, 150);
+    bodyIn = String(b?.body ?? '').trim().slice(0, 10000);
+    testOnly = b?.test === true;
     kind = String(b?.kind ?? '');
     target = String(b?.target ?? '');
     message = String(b?.message ?? '');
@@ -148,6 +157,47 @@ Deno.serve(async (req) => {
 
   const { data: isAdmin } = await asCaller.rpc('is_admin');
   if (isAdmin !== true) return reply({ error: 'not_admin' }, 403, origin);
+
+  // Newsletter: to everyone who opted in for that language (or just to the admin, as a test).
+  if (kind === 'newsletter') {
+    if (!subjectIn || !bodyIn) return reply({ error: 'bad_request' }, 400, origin);
+    const paras = bodyIn.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean);
+    const unsubLink = (token: string) => `${APP_URL.replace(/\/?$/, '/')}#unsubscribe=${token}`;
+    const mail = (token: string) => page(paras, { href: APP_URL, label: pl ? 'Otwórz Kasa Finance' : 'Open Kasa Finance' }, { href: unsubLink(token), pl });
+    if (testOnly) {
+      const { data: me } = await service.from('profiles').select('email, newsletter_token').eq('id', who.user.id).maybeSingle();
+      if (!me?.email) return reply({ error: 'not_found' }, 404, origin);
+      const sent = await deliver(me.email, `[Test] ${subjectIn}`, mail(me.newsletter_token), `kasa-nl-test-${who.user.id}-${Date.now()}`);
+      return reply('ok' in sent ? { ok: true, to: me.email } : sent, 200, origin);
+    }
+    const { data: subs } = await service
+      .from('profiles')
+      .select('email, newsletter_token')
+      .eq('newsletter', true)
+      .eq('newsletter_lang', lang)
+      .eq('approved', true)
+      .eq('rejected', false)
+      .not('email', 'is', null)
+      .limit(400);
+    const { data: row } = await service.from('newsletters').insert({ subject: subjectIn, body: bodyIn, lang, sent_by: who.user.id, recipients: 0 }).select('id').single();
+    let ok = 0, failed = 0;
+    let firstError: Sent | null = null;
+    for (const s of subs ?? []) {
+      const link = unsubLink(s.newsletter_token);
+      const sent = await deliver(s.email, subjectIn, mail(s.newsletter_token), `kasa-nl-${row?.id}-${s.newsletter_token}`, {
+        'List-Unsubscribe': `<${link}>`,
+      });
+      if ('ok' in sent) ok++;
+      else {
+        failed++;
+        firstError ??= sent;
+        if ((sent as { error: string }).error === 'not_configured') break;
+      }
+    }
+    if (row?.id) await service.from('newsletters').update({ recipients: ok }).eq('id', row.id);
+    if (!ok && firstError) return reply(firstError, 200, origin);
+    return reply({ ok: true, sent: ok, failed }, 200, origin);
+  }
 
   let to = '', subject = '', html = '';
   if (kind === 'approved') {

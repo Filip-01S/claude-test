@@ -1,4 +1,5 @@
 import type { Session } from '@supabase/supabase-js';
+import { Unsubscribe, unsubscribeToken } from './components/Newsletter';
 import { useEffect, useRef, useState } from 'react';
 import { EntrySheet, type EntryTarget } from './components/EntrySheet';
 import { Icon, ToastProvider, rememberOpener, Wordmark } from './components/ui';
@@ -97,6 +98,7 @@ export default function App() {
   if (location.hash === '#install' && isStandalone()) history.replaceState(null, '', location.pathname);
   const [legalPage, setLegalPage] = useState<LegalPage | null>(hashPage);
   const [returnHash, setReturnHash] = useState('');
+  const [unsub, setUnsub] = useState(unsubscribeToken);
   useEffect(() => {
     const onHash = () => {
       const p = hashPage();
@@ -143,6 +145,16 @@ export default function App() {
     if (userId && savedLang !== lang()) void supabase.auth.updateUser({ data: { lang: lang() } }).then(() => undefined, () => undefined);
   }, [userId, savedLang]);
 
+  if (unsub && !configError)
+    return (
+      <Unsubscribe
+        token={unsub}
+        onDone={() => {
+          history.replaceState(null, '', location.pathname);
+          setUnsub(null);
+        }}
+      />
+    );
   if (configError) return <div className="login"><div className="login-card"><h1>{t("Setup needed")}</h1><p className="error-text">{configError}</p></div></div>;
   if (session === undefined) return <div className="splash" aria-label={t("Loading")} />;
   if (!session)
