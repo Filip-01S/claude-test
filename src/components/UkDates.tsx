@@ -28,6 +28,18 @@ export function ukDateText(id: UkDateId): { title: string; detail: string; link:
       return { title: t('Passport expires'), detail: t('Renew early: many countries want 3–6 months left on your passport when you arrive.'), link: 'https://www.gov.uk/renew-adult-passport' };
     case 'licence':
       return { title: t('Driving licence photocard expires'), detail: t('The photocard has to be renewed every 10 years – you can do it online.'), link: 'https://www.gov.uk/renew-driving-licence' };
+    case 'pl-id':
+      return { title: t('Polish ID card expires'), detail: t('A new dowód osobisty can be applied for at a Polish consulate in the UK – you usually need to book an appointment well ahead, so start early.'), link: 'https://www.gov.pl/web/wielkabrytania' };
+    case 'pl-passport':
+      return { title: t('Polish passport expires'), detail: t('Polish passports are issued by the consulates and you need to apply in person. Appointments can be weeks away – book as soon as you can.'), link: 'https://www.gov.pl/web/wielkabrytania' };
+    case 'ghic':
+      return { title: t('GHIC expires'), detail: t('The Global Health Insurance Card is free from the NHS website. Other sites charge for the same application – don’t pay them.'), link: 'https://www.nhs.uk/using-the-nhs/healthcare-abroad/apply-for-a-free-uk-global-health-insurance-card-ghic/' };
+    case 'euss':
+      return { title: t('EU Settlement Scheme check'), detail: t('Check your status on GOV.UK and keep your UKVI account up to date when you get a new passport or ID card. With pre-settled status you can apply for settled status once you have 5 years’ continuous residence.'), link: 'https://www.gov.uk/view-prove-immigration-status' };
+    case 'car-insurance':
+      return { title: t('Car insurance renewal'), detail: t('Quotes are usually cheapest about 3–4 weeks before renewal. Compare, then ask your insurer to match – don’t let it auto-renew.'), link: 'https://www.moneyhelper.org.uk/en/everyday-money/insurance/car-insurance-explained' };
+    case 'home-insurance':
+      return { title: t('Home or contents insurance renewal'), detail: t('Check what you’re covered for and compare quotes a few weeks before renewal rather than letting it roll over.'), link: 'https://www.moneyhelper.org.uk/en/everyday-money/insurance/home-insurance-explained' };
   }
 }
 
@@ -95,7 +107,7 @@ export function UkDatesCard() {
   );
 }
 
-function UkDatesSheet({ prefs, onSave, onClose }: { prefs: UkDatePrefs; onSave: (p: UkDatePrefs) => Promise<void>; onClose: () => void }) {
+export function UkDatesSheet({ prefs, onSave, onClose }: { prefs: UkDatePrefs; onSave: (p: UkDatePrefs) => Promise<void>; onClose: () => void }) {
   const toast = useToast();
   const [p, setP] = useState(prefs);
   const [busy, setBusy] = useState(false);
@@ -119,7 +131,7 @@ function UkDatesSheet({ prefs, onSave, onClose }: { prefs: UkDatePrefs; onSave: 
       <span>{label}</span>
     </label>
   );
-  const date = (key: 'mot' | 'carTax' | 'tvLicence' | 'passport' | 'licence', label: string) => (
+  const date = (key: 'mot' | 'carTax' | 'tvLicence' | 'passport' | 'licence' | 'plId' | 'plPassport' | 'ghic' | 'carInsurance' | 'homeInsurance' | 'euss', label: string) => (
     <label className="field">
       <span>{label}</span>
       <input type="date" value={p[key]} onChange={(e) => set({ [key]: e.target.value })} />
@@ -134,7 +146,7 @@ function UkDatesSheet({ prefs, onSave, onClose }: { prefs: UkDatePrefs; onSave: 
         {check('isa', t('Remind me to use my ISA allowance before the tax year ends'))}
         {check('councilTax', t('Remind me when the new council tax year starts'))}
         <h3 className="sheet-sub">{t('Your renewal dates')}</h3>
-        <p className="muted small">{t('Leave any you don’t need blank. MOT, car tax and TV licence repeat every year.')}</p>
+        <p className="muted small">{t('Leave any you don’t need blank. MOT, car tax, TV licence and insurance dates repeat every year.')}</p>
         <div className="row-2">
           {date('mot', t('MOT due'))}
           {date('carTax', t('Car tax due'))}
@@ -143,7 +155,20 @@ function UkDatesSheet({ prefs, onSave, onClose }: { prefs: UkDatePrefs; onSave: 
           {date('tvLicence', t('TV licence renewal'))}
           {date('passport', t('Passport expiry'))}
         </div>
-        {date('licence', t('Driving licence photocard expiry'))}
+        <div className="row-2">
+          {date('licence', t('Driving licence photocard expiry'))}
+          {date('ghic', t('GHIC expiry'))}
+        </div>
+        <div className="row-2">
+          {date('carInsurance', t('Car insurance renewal'))}
+          {date('homeInsurance', t('Home insurance renewal'))}
+        </div>
+        <h3 className="sheet-sub">{t('Polish documents and status')}</h3>
+        <div className="row-2">
+          {date('plId', t('Polish ID card expiry'))}
+          {date('plPassport', t('Polish passport expiry'))}
+        </div>
+        {date('euss', t('EU Settlement Scheme: date to check your status'))}
         <button type="button" className="btn primary wide" disabled={busy} onClick={() => void save()}>
           <Icon name="check" size={18} /> {t('Save')}
         </button>

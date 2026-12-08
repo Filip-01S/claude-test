@@ -78,7 +78,7 @@ export const plMore: Record<string, string | string[]> = {
   "Remind me to use my ISA allowance before the tax year ends": "Przypomnij mi o wykorzystaniu limitu ISA przed końcem roku podatkowego",
   "Remind me when the new council tax year starts": "Przypomnij mi o początku nowego roku council tax",
   "Your renewal dates": "Twoje daty odnowień",
-  "Leave any you don’t need blank. MOT, car tax and TV licence repeat every year.": "Zostaw puste te, których nie potrzebujesz. MOT, podatek drogowy i licencja TV powtarzają się co roku.",
+  "Leave any you don’t need blank. MOT, car tax, TV licence and insurance dates repeat every year.": "Zostaw puste te, których nie potrzebujesz. MOT, podatek drogowy, licencja TV i ubezpieczenia powtarzają się co roku.",
   "Passport expiry": "Ważność paszportu",
   "Driving licence photocard expiry": "Ważność karty prawa jazdy",
   "Tomorrow: {0}": "Jutro: {0}",

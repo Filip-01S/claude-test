@@ -28,6 +28,9 @@ export const PREMIUM_FEATURES = [
   { id: 'tax_refunds', label: () => t('Tax refund finder'), pitch: () => t('Find tax relief you may be owed – uniforms, mileage, Marriage Allowance and more – with how to claim it.') },
   { id: 'bill_check', label: () => t('Bill check'), pitch: () => t('Ways to cut the bills you already pay, from council tax discounts to old contracts.') },
   { id: 'money_home', label: () => t('Sending money home'), pitch: () => t('See what each transfer to Poland really cost against the NBP rate.') },
+  { id: 'credit_history', label: () => t('Credit history builder'), pitch: () => t('A step-by-step checklist to build a UK credit file, so renting and borrowing get easier.') },
+  { id: 'documents', label: () => t('Documents'), pitch: () => t('Expiry dates for your passports, Polish ID card, GHIC, insurance and settled status, with reminders.') },
+  { id: 'pensions', label: () => t('Pensions'), pitch: () => t('All your pension pots in one place, with a State Pension estimate and how years in Poland count.') },
 ] as const;
 export type FeatureId = (typeof PREMIUM_FEATURES)[number]['id'];
 export type Tier = 'plus' | 'pro';

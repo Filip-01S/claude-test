@@ -4,9 +4,12 @@ import { PremiumTeaser, usePremium, LockBadge, type FeatureId } from '../lib/pre
 import { TaxRefunds } from '../components/tools/TaxRefunds';
 import { BillCheck } from '../components/tools/BillCheck';
 import { MoneyHome } from '../components/tools/MoneyHome';
+import { CreditHistory } from '../components/tools/CreditHistory';
+import { Documents } from '../components/tools/Documents';
+import { Pensions } from '../components/tools/Pensions';
 import { t } from '../lib/i18n';
 
-export type ToolId = 'tax_refunds' | 'bill_check' | 'money_home';
+export type ToolId = 'tax_refunds' | 'bill_check' | 'money_home' | 'credit_history' | 'documents' | 'pensions';
 
 interface Tool {
   id: ToolId & FeatureId;
@@ -20,6 +23,9 @@ const TOOLS: Tool[] = [
   { id: 'tax_refunds', emoji: '💷', title: () => t('Tax refund finder'), sub: () => t('Tax relief people often miss – uniforms, mileage, Marriage Allowance and more.'), render: () => <TaxRefunds /> },
   { id: 'bill_check', emoji: '🔎', title: () => t('Bill check'), sub: () => t('Ways to cut the bills you already pay.'), render: () => <BillCheck /> },
   { id: 'money_home', emoji: '🇵🇱', title: () => t('Sending money home'), sub: () => t('What your transfers to Poland really cost, against the NBP rate.'), render: () => <MoneyHome /> },
+  { id: 'credit_history', emoji: '📈', title: () => t('Credit history builder'), sub: () => t('Build a UK credit file step by step.'), render: () => <CreditHistory /> },
+  { id: 'documents', emoji: '🪪', title: () => t('Documents'), sub: () => t('Passports, Polish ID, GHIC, insurance and settled status – never let one lapse.'), render: () => <Documents /> },
+  { id: 'pensions', emoji: '🏦', title: () => t('Pensions'), sub: () => t('Your pots, State Pension estimate and ZUS.'), render: () => <Pensions /> },
 ];
 
 const KEY = 'toolkit-open';
