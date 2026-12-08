@@ -25,6 +25,9 @@ export const PREMIUM_FEATURES = [
   { id: 'receipts', label: () => t('Receipt photos'), pitch: () => t('Snap the receipt and keep it with the spending – handy for returns, warranties and expenses.') },
   { id: 'household', label: () => t('Shared household'), pitch: () => t('Share spending with the people you live with, see who owes what, and cover everyone with your Pro plan.') },
   { id: 'challenges', label: () => t('Savings challenges'), pitch: () => t('The 52-week challenge, no-spend days and round-ups – little games that build a saving habit.') },
+  { id: 'tax_refunds', label: () => t('Tax refund finder'), pitch: () => t('Find tax relief you may be owed – uniforms, mileage, Marriage Allowance and more – with how to claim it.') },
+  { id: 'bill_check', label: () => t('Bill check'), pitch: () => t('Ways to cut the bills you already pay, from council tax discounts to old contracts.') },
+  { id: 'money_home', label: () => t('Sending money home'), pitch: () => t('See what each transfer to Poland really cost against the NBP rate.') },
 ] as const;
 export type FeatureId = (typeof PREMIUM_FEATURES)[number]['id'];
 export type Tier = 'plus' | 'pro';

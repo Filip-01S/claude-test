@@ -8,16 +8,17 @@ import { useTargets } from '../lib/targets';
 import { Goals } from './Goals';
 import { Tax } from './Tax';
 import { DebtPlanner } from './Debt';
+import { Toolkit } from './Toolkit';
 import { PremiumTeaser, usePremium, LockBadge } from '../lib/premium';
 import { t, tx, tp } from '../lib/i18n';
 
-type View = 'potential' | 'targets' | 'goals' | 'debt' | 'tax';
+type View = 'potential' | 'targets' | 'goals' | 'debt' | 'tax' | 'tools';
 
 export function Savings() {
   const [view, setView] = useState<View>(() => {
     try {
       const v = localStorage.getItem('savings-view');
-      return v === 'targets' || v === 'goals' || v === 'debt' || v === 'tax' ? v : 'potential';
+      return v === 'targets' || v === 'goals' || v === 'debt' || v === 'tax' || v === 'tools' ? v : 'potential';
     } catch {
       return 'potential';
     }
@@ -45,6 +46,9 @@ export function Savings() {
         <button type="button" role="tab" aria-selected={shown === 'goals'} className={shown === 'goals' ? 'on' : ''} onClick={() => pick('goals')}>
           {t("Goals")}
         </button>
+        <button type="button" role="tab" id="tab-tools" aria-selected={shown === 'tools'} className={shown === 'tools' ? 'on' : ''} onClick={() => pick('tools')}>
+          {t("Tools")}
+        </button>
         {enabled('debt') && (
           <button type="button" role="tab" aria-selected={shown === 'debt'} className={shown === 'debt' ? 'on' : ''} onClick={() => pick('debt')}>
             {t("Debt")}
@@ -62,6 +66,7 @@ export function Savings() {
       {shown === 'targets' && <TargetsView a={analysis} />}
       {shown === 'goals' && <Goals embedded />}
       {shown === 'debt' && (locked('debt') ? <PremiumTeaser feature="debt" /> : <DebtPlanner onAddAccounts={() => pick('goals')} />)}
+      {shown === 'tools' && <Toolkit />}
       {shown === 'tax' && (locked('tax') ? <PremiumTeaser feature="tax" /> : <Tax />)}
     </div>
   );

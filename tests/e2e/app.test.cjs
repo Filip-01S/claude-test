@@ -761,6 +761,56 @@ async function test(name, fn) {
     await ctx.close();
   });
 
+  await test('toolkit', async () => {
+    const ctx = await newCtx();
+    await ctx.route('https://api.nbp.pl/**', (route) => {
+      const url = route.request().url();
+      const parts = url.split('?')[0].split('/').filter(Boolean);
+      const [from, to] = parts.slice(-2);
+      const rates = [];
+      for (let t = new Date(from + 'T12:00:00Z'); t <= new Date(to + 'T12:00:00Z'); t = new Date(+t + 864e5)) rates.push({ effectiveDate: t.toISOString().slice(0, 10), mid: 5 });
+      return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ rates: rates.length ? rates : [{ effectiveDate: to, mid: 5 }] }) });
+    });
+    const db = sampleDb();
+    db.bills.push({ id: 'b-ct', name: 'Council tax', amount: 150, frequency: 'monthly', next_due: d(5), category_id: null, note: null });
+    const { authPuts } = await mockSupabase(ctx, { db, meta: { onboarded: true } });
+    const page = await ctx.newPage();
+    const errs = errorsOf(page);
+    await page.goto(BASE + '#goals');
+    await page.reload();
+    await page.click('#tab-tools');
+    await page.waitForSelector('#tool-tax_refunds');
+    ok((await page.locator('.tool-card').count()) === 3, 'toolkit: three tools listed');
+
+    await page.click('#tool-tax_refunds');
+    await page.click('[data-q="uniform"] input');
+    await page.click('[data-q="marriage"] input');
+    await page.waitForSelector('#refunds-found li[data-refund="marriage"]');
+    const total = await page.textContent('#refunds-found .refund-total');
+    ok(total.includes('£264') && total.includes('£1,320'), 'tax refunds: yearly total and 4 back years ' + total);
+    ok(authPuts.some((p) => p?.tax_refunds?.marriage === true), 'tax refunds: answers saved to the account');
+    await page.click('.tool-back');
+
+    await page.click('#tool-bill_check');
+    ok((await page.locator('#bill-tips li[data-tip="insurance"]').count()) === 1, 'bill check: spots the insurance bill');
+    ok((await page.locator('li[data-tip="council_single"]').count()) === 0, 'bill check: no single-person tip until asked');
+    await page.click('.check-row:has-text("only adult") input');
+    await page.waitForSelector('li[data-tip="council_single"]');
+    ok((await page.textContent('li[data-tip="council_single"]')).includes('£450'), 'bill check: 25% of £1,800 a year');
+    await page.click('.tool-back');
+
+    await page.click('#tool-money_home');
+    await page.fill('label:has-text("You paid") input', '200');
+    await page.fill('label:has-text("Arrived") input', '980');
+    await page.click('#add-transfer');
+    await page.waitForSelector('#transfer-summary');
+    ok((await page.textContent('#transfer-summary')).includes('£4.00'), 'money home: £4 lost against the NBP rate');
+    ok((await page.textContent('[data-transfer]')).includes('cost £4.00'), 'money home: cost per transfer');
+    ok(authPuts.some((p) => Array.isArray(p?.transfers) && p.transfers.length === 1), 'money home: saved to the account');
+    ok(errs.length === 0, 'toolkit: no console errors ' + errs.join(' | '));
+    await ctx.close();
+  });
+
   await test('invoices', async () => {
     const ctx = await newCtx({ acceptDownloads: true });
     const mk = await mockSupabase(ctx, { meta: { onboarded: true } });
